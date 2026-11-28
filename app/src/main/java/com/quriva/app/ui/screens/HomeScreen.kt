@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -36,6 +35,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
@@ -105,13 +105,13 @@ import com.quriva.app.ui.HomeViewModelFactory
 import com.quriva.app.ui.LocalReduceMotion
 import com.quriva.app.ui.ProgressViewModel
 import com.quriva.app.ui.StreakStats
-import com.quriva.app.ui.theme.ArabicFontFamily
 import com.quriva.app.ui.components.GlassBottomDock
 import com.quriva.app.ui.components.GlassCard
 import com.quriva.app.ui.components.GlassDockItem
 import com.quriva.app.ui.components.GlassIconButton
 import com.quriva.app.ui.components.GlassPill
 import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.theme.ArabicFontFamily
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -257,7 +257,7 @@ fun HomeScreen(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing),
             state = listState,
-            contentPadding = PaddingValues(bottom = 128.dp)
+            contentPadding = PaddingValues(bottom = 92.dp)
         ) {
             item(key = "header") {
                 HomeHeader(
@@ -504,11 +504,12 @@ private fun HomeHeader(
 @Composable
 private fun HomeStatStrip(hasDueReview: Boolean) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(modifier = Modifier.fillMaxWidth(), radius = 22.dp, tint = 0.10f) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
             HomeStatCell("114", "Surah", Modifier.weight(1f))
             HomeStatDivider()
             HomeStatCell("30", "Juz", Modifier.weight(1f))
@@ -521,7 +522,6 @@ private fun HomeStatStrip(hasDueReview: Boolean) {
                 modifier = Modifier.weight(1f),
                 highlight = hasDueReview
             )
-        }
     }
 }
 
@@ -579,13 +579,22 @@ private fun HomeQuickActions(actions: HomeActions) {
                 modifier = Modifier.weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                GlassIconButton(
-                    icon = icon,
-                    contentDescription = label,
-                    onClick = onClick,
-                    modifier = Modifier.size(52.dp),
-                    iconSize = 21.dp
-                )
+                LiquidGlass(
+                    modifier = Modifier.size(48.dp),
+                    radius = 15.dp,
+                    tint = 0.025f,
+                    frost = 0.12f,
+                    onClick = onClick
+                ) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(icon),
+                            contentDescription = label,
+                            tint = colors.onBackground,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = label,
@@ -913,13 +922,14 @@ private fun NextPrayerCard(prefs: AppPreferences, onOpen: () -> Unit) {
     val next = schedule.next(now)
     val remaining = next?.millis?.minus(now) ?: 0L
 
-    LiquidGlass(
+    Surface(
         onClick = onOpen,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp),
-        radius = 20.dp,
-        tint = 0.08f
+        shape = RoundedCornerShape(18.dp),
+        color = colors.surfaceVariant.copy(alpha = 0.52f),
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.45f))
     ) {
         Row(
             Modifier.padding(start = 14.dp, end = 12.dp, top = 11.dp, bottom = 11.dp),
@@ -1115,26 +1125,16 @@ private fun ContinueReadingCard(
         label = "continueScale"
     )
 
-    LiquidGlass(
+    Surface(
         onClick = { onOpen(surahNumber, ayah) },
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp),
-        radius = 28.dp,
-        tint = 0.18f
+        shape = RoundedCornerShape(26.dp),
+        color = colors.surface.copy(alpha = 0.90f),
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f))
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            if (arabicName.isNotBlank()) {
-                Text(
-                    text = arabicName,
-                    fontFamily = ArabicFontFamily,
-                    fontSize = 68.sp,
-                    lineHeight = 76.sp,
-                    color = colors.onBackground.copy(alpha = 0.09f),
-                    maxLines = 1,
-                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 12.dp, y = (-8).dp)
-                )
-            }
             Box(
                 modifier = Modifier
                     .size(190.dp)

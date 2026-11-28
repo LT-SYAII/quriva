@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,7 +38,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -47,8 +47,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.quriva.app.ui.theme.ArabicFontFamily
 
 /**
  * Black-and-white liquid glass surface inspired by the Aceternity component.
@@ -93,13 +91,13 @@ fun LiquidGlass(
     val intensity = (scale / 48f).coerceIn(0.45f, 1.6f)
     val white = Color.White
     val base = if (dark) {
-        Color(0xFF0A0A0A).copy(alpha = (0.48f + frost * 0.22f + tint * 0.2f).coerceAtMost(0.92f))
+        Color(0xFF161616).copy(alpha = (0.15f + frost * 0.08f + tint * 0.25f).coerceIn(0.14f, 0.38f))
     } else {
-        white.copy(alpha = (0.42f + frost * 0.3f + tint * 0.25f).coerceAtMost(0.9f))
+        white.copy(alpha = (0.24f + frost * 0.08f + tint * 0.18f).coerceIn(0.22f, 0.52f))
     }
-    val rim = if (dark) white.copy(alpha = 0.22f) else white.copy(alpha = 0.92f)
-    val rimSoft = if (dark) white.copy(alpha = 0.06f) else white.copy(alpha = 0.14f)
-    val sheen = if (dark) white.copy(alpha = 0.10f * intensity) else white.copy(alpha = 0.30f * intensity)
+    val rim = if (dark) white.copy(alpha = 0.13f) else white.copy(alpha = 0.42f)
+    val rimSoft = if (dark) white.copy(alpha = 0.035f) else white.copy(alpha = 0.08f)
+    val sheen = if (dark) white.copy(alpha = 0.045f * intensity) else white.copy(alpha = 0.12f * intensity)
     val clickable = if (onClick == null) {
         Modifier
     } else {
@@ -117,11 +115,11 @@ fun LiquidGlass(
                 scaleY = pressScale
             }
             .shadow(
-                elevation = if (dark) 12.dp else 18.dp,
+                elevation = if (dark) 6.dp else 10.dp,
                 shape = shape,
                 clip = false,
-                ambientColor = Color.Black.copy(alpha = if (dark) 0.45f else 0.16f),
-                spotColor = Color.Black.copy(alpha = if (dark) 0.55f else 0.22f)
+                ambientColor = Color.Black.copy(alpha = if (dark) 0.22f else 0.08f),
+                spotColor = Color.Black.copy(alpha = if (dark) 0.28f else 0.12f)
             )
             .clip(shape)
             .background(base)
@@ -130,56 +128,31 @@ fun LiquidGlass(
                 val h = size.height
                 val corner = CornerRadius(radius.toPx())
                 val rimStroke = Stroke(width = 1.dp.toPx())
-                val innerStroke = Stroke(width = 1.dp.toPx())
                 val bevel = bevelDepth.toPx().coerceAtMost(h * 0.42f)
-                val aberrationPx = aberration.dp.toPx()
 
                 onDrawBehind {
-                    // Frosted body: a soft vertical wash keeps the surface readable.
+                    // One quiet wash plus one highlight: the backdrop remains visible.
                     drawRect(
                         Brush.verticalGradient(
                             colors = listOf(
-                                white.copy(alpha = if (dark) 0.08f else 0.22f),
+                                white.copy(alpha = if (dark) 0.045f else 0.12f),
                                 Color.Transparent,
-                                if (dark) Color.Black.copy(alpha = 0.10f) else white.copy(alpha = 0.06f)
+                                Color.Transparent
                             )
                         )
                     )
 
-                    // The long diagonal reflection band.
+                    // A restrained top-left reflection, not a full-card sheen.
                     drawRect(
                         Brush.linearGradient(
                             colors = listOf(
                                 Color.Transparent,
                                 sheen,
-                                Color.Transparent,
-                                white.copy(alpha = if (dark) 0.04f else 0.10f)
+                                Color.Transparent
                             ),
                             start = Offset.Zero,
-                            end = Offset(w, h)
+                            end = Offset(w * 0.72f, h * 0.34f)
                         )
-                    )
-
-                    // Specular bloom near the top-left corner.
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(white.copy(alpha = if (dark) 0.14f else 0.42f), Color.Transparent),
-                            center = Offset(w * 0.18f, 0f),
-                            radius = w * 0.72f
-                        ),
-                        radius = w * 0.72f,
-                        center = Offset(w * 0.18f, 0f)
-                    )
-
-                    // Cool bottom-right bounce light, still monochrome.
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(white.copy(alpha = if (dark) 0.05f else 0.12f), Color.Transparent),
-                            center = Offset(w * 0.92f, h),
-                            radius = w * 0.62f
-                        ),
-                        radius = w * 0.62f,
-                        center = Offset(w * 0.92f, h)
                     )
 
                     // Bevelled top edge, the "thick glass" cue.
@@ -210,29 +183,6 @@ fun LiquidGlass(
                         style = rimStroke
                     )
 
-                    // Inner rim adds the double-edge look of a real lens.
-                    val inset = 1.5.dp.toPx()
-                    drawRoundRect(
-                        color = white.copy(alpha = if (dark) 0.06f else 0.20f),
-                        topLeft = Offset(inset, inset),
-                        size = Size((w - inset * 2).coerceAtLeast(0f), (h - inset * 2).coerceAtLeast(0f)),
-                        cornerRadius = CornerRadius((radius.toPx() - inset).coerceAtLeast(0f)),
-                        style = innerStroke
-                    )
-
-                    // Subtle chromatic fringe, kept almost colourless for the B/W theme.
-                    if (aberrationPx > 0f) {
-                        drawRoundRect(
-                            color = white.copy(alpha = if (dark) 0.04f else 0.10f),
-                            topLeft = Offset(aberrationPx * 0.5f, aberrationPx * 0.25f),
-                            size = Size(
-                                (w - aberrationPx).coerceAtLeast(0f),
-                                (h - aberrationPx * 0.5f).coerceAtLeast(0f)
-                            ),
-                            cornerRadius = CornerRadius((radius.toPx() - aberrationPx * 0.5f).coerceAtLeast(0f)),
-                            style = Stroke(width = 1.dp.toPx())
-                        )
-                    }
                 }
             }
             .then(clickable)
@@ -249,10 +199,14 @@ fun GlassCard(
     contentPadding: PaddingValues = PaddingValues(20.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
-    LiquidGlass(
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick ?: {},
+        enabled = onClick != null,
         modifier = modifier.fillMaxWidth(),
-        radius = radius,
-        onClick = onClick
+        shape = RoundedCornerShape(radius),
+        color = colors.surfaceVariant.copy(alpha = 0.32f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f))
     ) {
         Column(
             modifier = Modifier
@@ -275,7 +229,8 @@ fun GlassIconButton(
     LiquidGlass(
         modifier = modifier.size(46.dp),
         radius = 999.dp,
-        tint = 0.12f,
+        tint = 0.035f,
+        frost = 0.15f,
         onClick = onClick
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -386,7 +341,8 @@ fun GlassBottomDock(
     LiquidGlass(
         modifier = modifier.fillMaxWidth(),
         radius = 30.dp,
-        tint = 0.22f
+        tint = 0.10f,
+        frost = 0.18f
     ) {
         Row(
             modifier = Modifier
@@ -395,7 +351,7 @@ fun GlassBottomDock(
             verticalAlignment = Alignment.CenterVertically
         ) {
             items.forEach { item ->
-                val background = if (item.selected) colors.onBackground else Color.Transparent
+                val background = if (item.selected) colors.onBackground.copy(alpha = 0.14f) else Color.Transparent
                 val foreground = if (item.selected) colors.background else colors.onSurfaceVariant
                 Column(
                     modifier = Modifier
@@ -403,7 +359,7 @@ fun GlassBottomDock(
                         .clip(RoundedCornerShape(20.dp))
                         .clickable(onClick = item.onClick)
                         .background(background)
-                        .padding(vertical = 9.dp),
+                        .padding(vertical = 7.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(
@@ -457,44 +413,25 @@ fun QurivaBackdrop(
                 radius = size.width * 0.75f,
                 center = Offset(size.width * 0.08f, size.height * 0.92f)
             )
-            val step = 64.dp.toPx()
-            var x = 0f
-            while (x <= size.width) {
-                drawLine(
-                    color = light.copy(alpha = if (dark) 0.035f else 0.045f),
-                    start = Offset(x, 0f),
-                    end = Offset(x, size.height),
-                    strokeWidth = 1f
-                )
-                x += step
-            }
-            var y = 0f
-            while (y <= size.height) {
-                drawLine(
-                    color = light.copy(alpha = if (dark) 0.035f else 0.045f),
-                    start = Offset(0f, y),
-                    end = Offset(size.width, y),
-                    strokeWidth = 1f
-                )
-                y += step
-            }
             drawCircle(
-                color = light.copy(alpha = if (dark) 0.07f else 0.10f),
-                radius = size.width * 0.46f,
-                center = Offset(size.width * 0.86f, size.height * 0.18f),
-                style = Stroke(width = 1.dp.toPx())
+                brush = Brush.radialGradient(
+                    colors = listOf(light.copy(alpha = if (dark) 0.07f else 0.18f), Color.Transparent),
+                    center = Offset(size.width * 0.88f, size.height * 0.10f),
+                    radius = size.width * 0.72f
+                ),
+                radius = size.width * 0.72f,
+                center = Offset(size.width * 0.88f, size.height * 0.10f)
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(light.copy(alpha = if (dark) 0.035f else 0.10f), Color.Transparent),
+                    center = Offset(size.width * 0.12f, size.height * 0.82f),
+                    radius = size.width * 0.62f
+                ),
+                radius = size.width * 0.62f,
+                center = Offset(size.width * 0.12f, size.height * 0.82f)
             )
         }
-        Text(
-            text = "ق",
-            fontFamily = ArabicFontFamily,
-            fontSize = 220.sp,
-            lineHeight = 240.sp,
-            color = colors.onBackground.copy(alpha = if (dark) 0.035f else 0.028f),
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 18.dp, end = 10.dp)
-        )
         content()
     }
 }
