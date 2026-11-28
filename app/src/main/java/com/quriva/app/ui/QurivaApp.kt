@@ -54,6 +54,7 @@ import com.quriva.app.ui.screens.IslamicCalendarScreen
 import com.quriva.app.ui.screens.FridayScreen
 import com.quriva.app.ui.screens.KhatamScreen
 import com.quriva.app.ui.screens.PrayerScreen
+import com.quriva.app.ui.components.QurivaBackdrop
 import com.quriva.app.ui.theme.QurivaTheme
 
 @Composable
@@ -140,7 +141,7 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
         val popExit: ExitTransition = if (prefs.reduceMotion) ExitTransition.None else fadeOut(tween(150, easing = FastOutSlowInEasing)) +
             slideOutHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { it / 22 }
 
-        Surface(modifier = Modifier.fillMaxSize()) {
+        QurivaBackdrop {
             NavHost(
                 navController = navController,
                 startDestination = "home",

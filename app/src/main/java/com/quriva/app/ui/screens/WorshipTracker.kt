@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quriva.app.R
 import com.quriva.app.data.AppPreferences
+import com.quriva.app.ui.components.LiquidGlass
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -67,11 +68,10 @@ fun WorshipTrackerCard(
         SimpleDateFormat("EEEE, d MMMM", Locale.forLanguageTag("id-ID")).format(Date())
     }
 
-    Surface(
+    LiquidGlass(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant)
+        radius = 24.dp,
+        tint = 0.08f
     ) {
         Column(Modifier.padding(16.dp).animateContentSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {

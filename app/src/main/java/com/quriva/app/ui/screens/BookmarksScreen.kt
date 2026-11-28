@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.quriva.app.R
 import com.quriva.app.data.AppPreferences
 import com.quriva.app.model.Bookmark
+import com.quriva.app.ui.components.LiquidGlass
 import com.quriva.app.ui.AnimatedListItem
 import com.quriva.app.ui.interactiveClickable
 import com.quriva.app.ui.theme.ArabicFontFamily
@@ -76,7 +77,7 @@ fun BookmarksScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = colors.background
+        color = colors.background.copy(alpha = 0f)
     ) {
         Column(
             modifier = Modifier
@@ -186,12 +187,11 @@ private fun BookmarkRow(
     onEdit: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(
+    LiquidGlass(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(21.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant)
+        radius = 21.dp,
+        tint = 0.08f
     ) {
         Column(
             modifier = Modifier

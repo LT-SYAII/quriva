@@ -76,6 +76,7 @@ import com.quriva.app.data.ReminderScheduler
 import com.quriva.app.data.Translations
 import com.quriva.app.data.UpdateCheckResult
 import com.quriva.app.data.UpdateRepository
+import com.quriva.app.ui.components.LiquidGlass
 import com.quriva.app.ui.theme.ArabicFontFamily
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -395,11 +396,10 @@ fun SettingsSheet(
                 prefs.reminderEnabled
             ) { toggleReminder() }
             Spacer(Modifier.height(8.dp))
-            Surface(
+            LiquidGlass(
                 onClick = { pickReminderTime() },
-                shape = RoundedCornerShape(14.dp),
-                color = colors.surfaceVariant,
-                border = BorderStroke(1.dp, colors.outlineVariant),
+                radius = 14.dp,
+                tint = 0.06f,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -435,10 +435,9 @@ fun SettingsSheet(
             }
             if (notificationAccess != NotificationAccess.GRANTED) {
                 Spacer(Modifier.height(8.dp))
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = colors.surfaceVariant,
-                    border = BorderStroke(1.dp, colors.outline),
+                LiquidGlass(
+                    radius = 14.dp,
+                    tint = 0.10f,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
@@ -504,10 +503,9 @@ fun SettingsSheet(
             PreviewCard(prefs)
 
             Spacer(Modifier.height(24.dp))
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = colors.surfaceVariant,
-                border = BorderStroke(1.dp, colors.outlineVariant),
+            LiquidGlass(
+                radius = 18.dp,
+                tint = 0.06f,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp).animateContentSize()) {
@@ -656,11 +654,10 @@ private fun sliderColors() = SliderDefaults.colors(
 @Composable
 private fun PreviewCard(prefs: AppPreferences) {
     val colors = MaterialTheme.colorScheme
-    Surface(
+    LiquidGlass(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant)
+        radius = 20.dp,
+        tint = 0.10f
     ) {
         Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {

@@ -49,6 +49,7 @@ import com.quriva.app.R
 import com.quriva.app.data.QuranNavigationRepository
 import com.quriva.app.data.QuranRepository
 import com.quriva.app.model.QuranNavPoint
+import com.quriva.app.ui.components.LiquidGlass
 
 private enum class NavKind(val label: String, val description: String) {
     HIZB("Hizb", "60 bagian bacaan"),
@@ -88,7 +89,7 @@ fun QuranNavigationScreen(
     }
     val colors = MaterialTheme.colorScheme
 
-    Surface(Modifier.fillMaxSize(), color = colors.background) {
+    Surface(Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             FeatureTopBar("Navigasi Al-Qur'an", "6.236 ayat · seluruh data offline", onBack)
             LazyColumn(
@@ -96,16 +97,15 @@ fun QuranNavigationScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 34.dp)
             ) {
                 item(key = "navigation-hero") {
-                    Surface(
-                        shape = RoundedCornerShape(25.dp),
-                        color = colors.inverseSurface,
-                        contentColor = colors.inverseOnSurface,
+                    LiquidGlass(
+                        radius = 25.dp,
+                        tint = 0.18f,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(Modifier.padding(19.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(
-                                    Modifier.size(42.dp).background(colors.inverseOnSurface.copy(alpha = .12f), RoundedCornerShape(14.dp)),
+                                    Modifier.size(42.dp).background(colors.onBackground.copy(alpha = .12f), RoundedCornerShape(14.dp)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(painterResource(R.drawable.ic_navigation), null, Modifier.size(20.dp))
@@ -113,7 +113,7 @@ fun QuranNavigationScreen(
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text("Temukan titik bacaan", style = MaterialTheme.typography.titleLarge)
-                                    Text("Hizb, rub, manzil, ruku, dan sajdah", style = MaterialTheme.typography.labelSmall, color = colors.inverseOnSurface.copy(alpha = .62f))
+                                    Text("Hizb, rub, manzil, ruku, dan sajdah", style = MaterialTheme.typography.labelSmall, color = colors.onBackground.copy(alpha = .62f))
                                 }
                             }
                             Spacer(Modifier.height(15.dp))
@@ -122,8 +122,8 @@ fun QuranNavigationScreen(
                                 shape = CircleShape,
                                 modifier = Modifier.fillMaxWidth().height(50.dp),
                                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                                    containerColor = colors.inverseOnSurface,
-                                    contentColor = colors.inverseSurface
+                                    containerColor = colors.onBackground,
+                                    contentColor = colors.background
                                 )
                             ) {
                                 Icon(painterResource(R.drawable.ic_layers), null, Modifier.size(17.dp))
@@ -213,11 +213,10 @@ private fun NavCard(
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(
+    LiquidGlass(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant),
+        radius = 20.dp,
+        tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {

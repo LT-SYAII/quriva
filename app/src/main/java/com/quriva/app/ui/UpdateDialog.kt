@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.quriva.app.ui.components.LiquidGlass
 import com.quriva.app.R
 import com.quriva.app.data.AppUpdateInfo
 import com.quriva.app.data.UpdateDownloader
@@ -137,14 +138,12 @@ fun UpdateAvailableDialog(
             enter = fadeIn() + scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)),
             exit = fadeOut() + scaleOut(targetScale = 0.96f)
         ) {
-            Surface(
+            LiquidGlass(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp),
-                shape = RoundedCornerShape(28.dp),
-                color = colors.surface,
-                tonalElevation = 2.dp,
-                border = BorderStroke(1.dp, colors.outlineVariant)
+                radius = 28.dp,
+                tint = 0.16f
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Box(

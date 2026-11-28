@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quriva.app.R
 import com.quriva.app.data.AppPreferences
+import com.quriva.app.ui.components.LiquidGlass
 import com.quriva.app.ui.ProgressViewModel
 import com.quriva.app.ui.StreakRange
 import com.quriva.app.ui.StreakStats
@@ -72,7 +73,7 @@ fun ProgressScreen(
     val stats = ProgressViewModel.compute(prefs)
     var range by remember { mutableStateOf(StreakRange.DAILY) }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = colors.background) {
+    Surface(modifier = Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
         Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             FeatureTopBar(
                 title = "Aktivitas Tilawah",
@@ -159,10 +160,10 @@ private fun HeroStreakCard(stats: StreakStats) {
     val target = 30f
     val targetProgress = (stats.streakDays / target).coerceIn(0f, 1f)
     val progress by animateFloatAsState(targetProgress, tween(900), label = "heroRing")
-    Surface(
-        shape = RoundedCornerShape(30.dp),
-        color = colors.inverseSurface,
-        modifier = Modifier.fillMaxWidth()
+    LiquidGlass(
+        modifier = Modifier.fillMaxWidth(),
+        radius = 30.dp,
+        tint = 0.20f
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Box(
@@ -171,7 +172,7 @@ private fun HeroStreakCard(stats: StreakStats) {
                     .align(Alignment.TopEnd)
                     .background(
                         Brush.radialGradient(
-                            listOf(colors.inverseOnSurface.copy(alpha = 0.12f), Color.Transparent)
+                            listOf(colors.onBackground.copy(alpha = 0.10f), Color.Transparent)
                         ),
                         CircleShape
                     )
@@ -184,24 +185,24 @@ private fun HeroStreakCard(stats: StreakStats) {
                     Canvas(modifier = Modifier.size(104.dp)) {
                         val stroke = 10.dp.toPx()
                         drawArc(
-                            color = colors.inverseOnSurface.copy(alpha = 0.15f),
+                            color = colors.onBackground.copy(alpha = 0.14f),
                             startAngle = -220f, sweepAngle = 260f, useCenter = false,
                             style = Stroke(width = stroke, cap = StrokeCap.Round)
                         )
                         drawArc(
-                            color = colors.inverseOnSurface,
+                            color = colors.onBackground,
                             startAngle = -220f, sweepAngle = 260f * progress, useCenter = false,
                             style = Stroke(width = stroke, cap = StrokeCap.Round)
                         )
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("${stats.streakDays}", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = colors.inverseOnSurface)
-                        Text("hari", style = MaterialTheme.typography.labelSmall, color = colors.inverseOnSurface.copy(alpha = 0.7f))
+                        Text("${stats.streakDays}", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = colors.onBackground)
+                        Text("hari", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                     }
                 }
                 Spacer(Modifier.width(18.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Streak Saat Ini", style = MaterialTheme.typography.labelMedium, color = colors.inverseOnSurface.copy(alpha = 0.7f), letterSpacing = 1.sp)
+                    Text("STREAK SAAT INI", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, letterSpacing = 1.2.sp)
                     Spacer(Modifier.height(4.dp))
                     val status = when {
                         stats.streakDays >= 30 -> "Luar biasa, istiqamah!"
@@ -209,12 +210,12 @@ private fun HeroStreakCard(stats: StreakStats) {
                         stats.streakDays >= 1 -> "Bagus, jaga ritmenya"
                         else -> "Mulai hari ini"
                     }
-                    Text(status, style = MaterialTheme.typography.titleLarge, color = colors.inverseOnSurface)
+                    Text(status, style = MaterialTheme.typography.titleLarge, color = colors.onBackground)
                     Spacer(Modifier.height(8.dp))
                     Text(
                         "Target 30 hari · ${stats.activeDays30} hari aktif (30 hari)",
                         style = MaterialTheme.typography.bodySmall,
-                        color = colors.inverseOnSurface.copy(alpha = 0.7f)
+                        color = colors.onSurfaceVariant
                     )
                 }
             }
@@ -229,10 +230,9 @@ private fun TodayDashboard(stats: StreakStats) {
     val goal = 20
     val targetP = (todayTotal / goal.toFloat()).coerceIn(0f, 1f)
     val p by animateFloatAsState(targetP, tween(700), label = "todayGoal")
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant),
+    LiquidGlass(
+        radius = 24.dp,
+        tint = 0.10f,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(18.dp).animateContentSize()) {
@@ -263,7 +263,7 @@ private fun TodayDashboard(stats: StreakStats) {
 @Composable
 private fun MiniMetric(title: String, value: String, unit: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Surface(modifier = modifier, shape = RoundedCornerShape(16.dp), color = colors.background, border = BorderStroke(1.dp, colors.outlineVariant)) {
+    LiquidGlass(modifier = modifier, radius = 16.dp, tint = 0.06f) {
         Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(title, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
@@ -285,7 +285,7 @@ private fun InsightRow(stats: StreakStats) {
 @Composable
 private fun InsightCard(title: String, value: String, sub: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Surface(modifier = modifier, shape = RoundedCornerShape(18.dp), color = colors.surfaceVariant, border = BorderStroke(1.dp, colors.outlineVariant)) {
+    LiquidGlass(modifier = modifier, radius = 18.dp, tint = 0.06f) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(title, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
@@ -298,7 +298,7 @@ private fun InsightCard(title: String, value: String, sub: String, modifier: Mod
 @Composable
 private fun DailyView(stats: StreakStats) {
     val colors = MaterialTheme.colorScheme
-    Surface(shape = RoundedCornerShape(24.dp), color = colors.surfaceVariant, border = BorderStroke(1.dp, colors.outlineVariant), modifier = Modifier.fillMaxWidth()) {
+    LiquidGlass(radius = 24.dp, tint = 0.08f, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp).animateContentSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Kalender Aktivitas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onBackground)
@@ -375,7 +375,7 @@ private fun Legend() {
 private fun WeeklyView(stats: StreakStats) {
     val colors = MaterialTheme.colorScheme
     val maxVal = max(1, stats.weeks.maxOfOrNull { it.readCount + it.playCount } ?: 1)
-    Surface(shape = RoundedCornerShape(24.dp), color = colors.surfaceVariant, border = BorderStroke(1.dp, colors.outlineVariant), modifier = Modifier.fillMaxWidth()) {
+    LiquidGlass(radius = 24.dp, tint = 0.08f, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp).animateContentSize()) {
             Text("Tren 8 Minggu", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onBackground)
             Spacer(Modifier.height(14.dp))
@@ -414,7 +414,7 @@ private fun WeeklyView(stats: StreakStats) {
 private fun MonthlyView(stats: StreakStats) {
     val colors = MaterialTheme.colorScheme
     val maxVal = max(1, stats.months.maxOfOrNull { it.readCount + it.playCount } ?: 1)
-    Surface(shape = RoundedCornerShape(24.dp), color = colors.surfaceVariant, border = BorderStroke(1.dp, colors.outlineVariant), modifier = Modifier.fillMaxWidth()) {
+    LiquidGlass(radius = 24.dp, tint = 0.08f, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp).animateContentSize()) {
             Text("Ringkasan 6 Bulan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onBackground)
             Spacer(Modifier.height(14.dp))

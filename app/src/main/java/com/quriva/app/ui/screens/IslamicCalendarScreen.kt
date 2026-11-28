@@ -64,6 +64,7 @@ import com.quriva.app.data.IslamicCalendar
 import com.quriva.app.data.IslamicReminderScheduler
 import com.quriva.app.data.NotificationCenter
 import com.quriva.app.model.UpcomingIslamicEvent
+import com.quriva.app.ui.components.LiquidGlass
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -86,10 +87,10 @@ fun IslamicCalendarScreen(prefs: AppPreferences, onBack: () -> Unit) {
     val events = remember(now, prefs.hijriAdjustment) { IslamicCalendar.upcoming(prefs.hijriAdjustment) }
     val colors = MaterialTheme.colorScheme
 
-    Surface(Modifier.fillMaxSize(), color = colors.background) {
+    Surface(Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
         Scaffold(
             modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-            containerColor = colors.background,
+            containerColor = colors.surface.copy(alpha = 0f),
             topBar = {
                 FeatureTopBar(
                     title = "Kalender Islam",
@@ -206,24 +207,23 @@ private fun HijriDateHero(
     now: Long
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = colors.inverseSurface,
-        contentColor = colors.inverseOnSurface,
-        modifier = Modifier.fillMaxWidth()
+    LiquidGlass(
+        modifier = Modifier.fillMaxWidth(),
+        radius = 28.dp,
+        tint = 0.20f
     ) {
         Box(Modifier.fillMaxWidth()) {
             Box(
                 Modifier.size(210.dp).align(Alignment.TopEnd).background(
                     Brush.radialGradient(
-                        listOf(colors.inverseOnSurface.copy(alpha = .14f), Color.Transparent)
+                        listOf(colors.onBackground.copy(alpha = .14f), Color.Transparent)
                     ),
                     CircleShape
                 )
             )
             Column(Modifier.padding(21.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(shape = CircleShape, color = colors.inverseOnSurface.copy(alpha = .11f)) {
+                    Surface(shape = CircleShape, color = colors.onBackground.copy(alpha = .11f)) {
                         Text(
                             "PERKIRAAN",
                             Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -233,19 +233,19 @@ private fun HijriDateHero(
                         )
                     }
                     Spacer(Modifier.weight(1f))
-                    Icon(painterResource(R.drawable.ic_schedule), null, Modifier.size(21.dp), tint = colors.inverseOnSurface.copy(alpha = .78f))
+                    Icon(painterResource(R.drawable.ic_schedule), null, Modifier.size(21.dp), tint = colors.onBackground.copy(alpha = .78f))
                 }
                 Spacer(Modifier.height(18.dp))
                 Text(hijri, style = MaterialTheme.typography.headlineMedium, maxLines = 2)
                 Spacer(Modifier.height(4.dp))
-                Text(gregorian, style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface.copy(alpha = .66f))
+                Text(gregorian, style = MaterialTheme.typography.bodyMedium, color = colors.onBackground.copy(alpha = .66f))
                 if (nextEvent != null) {
                     Spacer(Modifier.height(19.dp))
-                    HorizontalDivider(color = colors.inverseOnSurface.copy(alpha = .12f))
+                    HorizontalDivider(color = colors.onBackground.copy(alpha = .12f))
                     Spacer(Modifier.height(13.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Berikutnya", style = MaterialTheme.typography.labelSmall, color = colors.inverseOnSurface.copy(alpha = .58f))
+                            Text("Berikutnya", style = MaterialTheme.typography.labelSmall, color = colors.onBackground.copy(alpha = .58f))
                             Text(nextEvent.event.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Text(
@@ -403,10 +403,10 @@ fun FridayScreen(prefs: AppPreferences, onBack: () -> Unit, onOpenKahf: () -> Un
     )
     val colors = MaterialTheme.colorScheme
 
-    Surface(Modifier.fillMaxSize(), color = colors.background) {
+    Surface(Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
         Scaffold(
             modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-            containerColor = colors.background,
+            containerColor = colors.surface.copy(alpha = 0f),
             snackbarHost = { SnackbarHost(snackbar) },
             topBar = {
                 FeatureTopBar(
@@ -546,14 +546,13 @@ fun FridayScreen(prefs: AppPreferences, onBack: () -> Unit, onOpenKahf: () -> Un
 @Composable
 private fun FridayCountdownHero(days: Long, hours: Long, minutes: Long) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = colors.inverseSurface,
-        contentColor = colors.inverseOnSurface,
-        modifier = Modifier.fillMaxWidth()
+    LiquidGlass(
+        modifier = Modifier.fillMaxWidth(),
+        radius = 28.dp,
+        tint = 0.18f
     ) {
         Column(Modifier.padding(21.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("JUMAT BERIKUTNYA", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp, color = colors.inverseOnSurface.copy(alpha = .62f))
+            Text("JUMAT BERIKUTNYA", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp, color = colors.onSurfaceVariant.copy(alpha = .62f))
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 CountdownMetric(days.toString(), "hari", Modifier.weight(1f))
@@ -561,7 +560,7 @@ private fun FridayCountdownHero(days: Long, hours: Long, minutes: Long) {
                 CountdownMetric(minutes.toString().padStart(2, '0'), "menit", Modifier.weight(1f))
             }
             Spacer(Modifier.height(14.dp))
-            Text("Siapkan ruang untuk Al-Kahf, selawat, dan doa.", style = MaterialTheme.typography.bodySmall, color = colors.inverseOnSurface.copy(alpha = .63f), textAlign = TextAlign.Center)
+            Text("Siapkan ruang untuk Al-Kahf, selawat, dan doa.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant.copy(alpha = .63f), textAlign = TextAlign.Center)
         }
     }
 }
@@ -569,10 +568,10 @@ private fun FridayCountdownHero(days: Long, hours: Long, minutes: Long) {
 @Composable
 private fun CountdownMetric(value: String, label: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Surface(modifier = modifier, shape = RoundedCornerShape(18.dp), color = colors.inverseOnSurface.copy(alpha = .1f)) {
+    LiquidGlass(modifier = modifier, radius = 18.dp, tint = 0.06f) {
         Column(Modifier.padding(vertical = 13.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = colors.inverseOnSurface.copy(alpha = .6f))
+            Text(label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant.copy(alpha = .6f))
         }
     }
 }

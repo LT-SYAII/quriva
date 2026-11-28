@@ -61,10 +61,10 @@ object TajweedRules {
 private fun stripTags(s: String): String = s.replace(Regex("<[^>]+>"), "")
 
 private fun tajweedColor(cls: String, base: Color): Color = when {
-    cls.contains("ghunnah") || cls.contains("madda") -> Color(0xFF2E7D32) // green
-    cls.contains("ikhafa") || cls.contains("iqlab") || cls.contains("idgh") -> Color(0xFFD84315) // deep orange
-    cls.contains("qalqalah") -> Color(0xFF1565C0) // blue
+    cls.contains("ghunnah") || cls.contains("madda") -> base.copy(alpha = 0.92f)
+    cls.contains("ikhafa") || cls.contains("iqlab") || cls.contains("idgh") -> base.copy(alpha = 0.72f)
+    cls.contains("qalqalah") -> base.copy(alpha = 0.58f)
     cls.contains("ham_wasl") || cls.contains("silent") || cls.contains("laam_shamsiyah") -> base.copy(alpha = 0.55f)
     cls.contains("slnt") -> base.copy(alpha = 0.55f)
-    else -> Color(0xFF6A1B9A) // purple fallback for other rules
+    else -> base.copy(alpha = 0.82f)
 }

@@ -2,6 +2,7 @@ package com.quriva.app.ui.screens
 
 import android.app.Application
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -57,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.quriva.app.R
 import com.quriva.app.model.SearchResult
+import com.quriva.app.ui.components.LiquidGlass
 import com.quriva.app.ui.AnimatedListItem
 import com.quriva.app.ui.SearchViewModel
 import com.quriva.app.ui.SearchViewModelFactory
@@ -77,7 +80,7 @@ fun SearchScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = colors.background
+        color = colors.background.copy(alpha = 0f)
     ) {
         Column(
             modifier = Modifier
@@ -85,6 +88,46 @@ fun SearchScreen(
                 .windowInsetsPadding(WindowInsets.safeDrawing)
         ) {
             FeatureTopBar("Cari ayat", "6.236 ayat · pencarian offline", onBack)
+
+            LiquidGlass(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 10.dp),
+                radius = 24.dp,
+                tint = 0.14f
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .background(colors.onBackground, RoundedCornerShape(14.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_search),
+                            contentDescription = null,
+                            tint = colors.background,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "PENCARIAN OFFLINE",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.3.sp,
+                            color = colors.onSurfaceVariant
+                        )
+                        Text("Arab · terjemahan · referensi", style = MaterialTheme.typography.bodyMedium, color = colors.onBackground)
+                    }
+                    Text("6.236", style = MaterialTheme.typography.headlineSmall, color = colors.onBackground)
+                }
+            }
 
             OutlinedTextField(
                 value = viewModel.query,
@@ -248,15 +291,18 @@ private fun SearchResultRow(
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    Column(
+    LiquidGlass(
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .interactiveClickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 5.dp),
+        radius = 20.dp,
+        tint = 0.06f
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 18.dp)
+                .padding(horizontal = 16.dp, vertical = 15.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -296,10 +342,6 @@ private fun SearchResultRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        HorizontalDivider(
-            modifier = Modifier.padding(horizontal = 24.dp),
-            color = colors.outlineVariant
-        )
     }
 }
 

@@ -79,6 +79,7 @@ import com.quriva.app.data.SurahAudioPlayer
 import com.quriva.app.model.Ayah
 import com.quriva.app.model.MemorizationEntry
 import com.quriva.app.model.MemorizationStatus
+import com.quriva.app.ui.components.LiquidGlass
 import com.quriva.app.ui.theme.ArabicFontFamily
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -133,10 +134,10 @@ fun MemorizationScreen(
         status = entry.status
     }
 
-    Surface(Modifier.fillMaxSize(), color = colors.background) {
+    Surface(Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
         Scaffold(
             modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-            containerColor = colors.background,
+            containerColor = colors.surface.copy(alpha = 0f),
             snackbarHost = { SnackbarHost(snackbar) },
             topBar = {
                 FeatureTopBar(
@@ -160,10 +161,9 @@ fun MemorizationScreen(
                 item(key = "session") {
                     SectionEyebrow("SUSUN SESI", "Pilih surah dan rentang ayat")
                     Spacer(Modifier.height(10.dp))
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = colors.surfaceVariant,
-                        border = BorderStroke(1.dp, colors.outlineVariant),
+                    LiquidGlass(
+                        radius = 24.dp,
+                        tint = 0.10f,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(Modifier.padding(16.dp)) {
@@ -336,16 +336,15 @@ fun MemorizationScreen(
                 item(key = "repeat") {
                     SectionEyebrow("PENGULANGAN", "Dengarkan, tirukan, lalu tandai progres")
                     Spacer(Modifier.height(10.dp))
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = colors.inverseSurface,
-                        contentColor = colors.inverseOnSurface,
+                    LiquidGlass(
+                        radius = 24.dp,
+                        tint = 0.18f,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(Modifier.padding(18.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("Target sesi", style = MaterialTheme.typography.labelSmall, color = colors.inverseOnSurface.copy(alpha = .65f))
+                                    Text("Target sesi", style = MaterialTheme.typography.labelSmall, color = colors.onBackground.copy(alpha = .65f))
                                     Text("$completed dari $repetitions pengulangan", style = MaterialTheme.typography.titleLarge)
                                 }
                                 Text(
@@ -358,11 +357,11 @@ fun MemorizationScreen(
                             LinearProgressIndicator(
                                 progress = { completed.toFloat() / repetitions.coerceAtLeast(1) },
                                 modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
-                                color = colors.inverseOnSurface,
-                                trackColor = colors.inverseOnSurface.copy(alpha = .16f)
+                                color = colors.onBackground,
+                                trackColor = colors.onBackground.copy(alpha = .16f)
                             )
                             Spacer(Modifier.height(13.dp))
-                            Text("Ubah target · $repetitions×", style = MaterialTheme.typography.labelSmall, color = colors.inverseOnSurface.copy(alpha = .7f))
+                            Text("Ubah target · $repetitions×", style = MaterialTheme.typography.labelSmall, color = colors.onBackground.copy(alpha = .7f))
                             androidx.compose.material3.Slider(
                                 value = repetitions.toFloat(),
                                 onValueChange = {
@@ -413,7 +412,7 @@ fun MemorizationScreen(
                                 modifier = Modifier.fillMaxWidth().height(52.dp),
                                 shape = CircleShape,
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = colors.inverseOnSurface,
+                                    containerColor = colors.onBackground,
                                     contentColor = colors.inverseSurface
                                 )
                             ) {
@@ -431,10 +430,10 @@ fun MemorizationScreen(
                                 enabled = completed < repetitions,
                                 modifier = Modifier.fillMaxWidth().height(50.dp),
                                 shape = CircleShape,
-                                border = BorderStroke(1.dp, colors.inverseOnSurface.copy(alpha = .34f)),
+                                border = BorderStroke(1.dp, colors.onBackground.copy(alpha = .34f)),
                                 colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = colors.inverseOnSurface,
-                                    disabledContentColor = colors.inverseOnSurface.copy(alpha = .45f)
+                                    contentColor = colors.onBackground,
+                                    disabledContentColor = colors.onBackground.copy(alpha = .45f)
                                 )
                             ) {
                                 Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp))
@@ -526,16 +525,15 @@ private fun SectionEyebrow(label: String, subtitle: String) {
 @Composable
 private fun DueReviewCard(entries: List<MemorizationEntry>, onSelect: (MemorizationEntry) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(26.dp),
-        color = colors.inverseSurface,
-        contentColor = colors.inverseOnSurface,
+    LiquidGlass(
+        radius = 26.dp,
+        tint = 0.18f,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(vertical = 18.dp)) {
             Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    modifier = Modifier.size(38.dp).background(colors.inverseOnSurface.copy(alpha = .12f), CircleShape),
+                    modifier = Modifier.size(38.dp).background(colors.onBackground.copy(alpha = .12f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(painterResource(R.drawable.ic_schedule), null, Modifier.size(19.dp))
@@ -543,17 +541,17 @@ private fun DueReviewCard(entries: List<MemorizationEntry>, onSelect: (Memorizat
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Murajaah hari ini", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("${entries.size} sesi siap diulang", style = MaterialTheme.typography.labelSmall, color = colors.inverseOnSurface.copy(alpha = .65f))
+                    Text("${entries.size} sesi siap diulang", style = MaterialTheme.typography.labelSmall, color = colors.onBackground.copy(alpha = .65f))
                 }
             }
             Spacer(Modifier.height(10.dp))
             entries.forEachIndexed { index, entry ->
-                if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = colors.inverseOnSurface.copy(alpha = .1f))
+                if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = colors.onBackground.copy(alpha = .1f))
                 Surface(onClick = { onSelect(entry) }, color = Color.Transparent) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("${entry.surahName} ${entry.startAyah}–${entry.endAyah}", fontWeight = FontWeight.Medium)
-                            Text(entry.status.label, style = MaterialTheme.typography.labelSmall, color = colors.inverseOnSurface.copy(alpha = .62f))
+                            Text(entry.status.label, style = MaterialTheme.typography.labelSmall, color = colors.onBackground.copy(alpha = .62f))
                         }
                         Text("Mulai", style = MaterialTheme.typography.labelLarge)
                         Spacer(Modifier.width(5.dp))
@@ -609,11 +607,10 @@ private fun PracticeAyahCard(
     onReveal: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(
+    LiquidGlass(
         onClick = onReveal,
-        shape = RoundedCornerShape(22.dp),
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.outlineVariant),
+        radius = 22.dp,
+        tint = 0.08f,
         modifier = Modifier.fillMaxWidth().animateContentSize()
     ) {
         Column(Modifier.padding(17.dp)) {
@@ -672,10 +669,9 @@ private fun QuizCard(
     onNext: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant),
+    LiquidGlass(
+        radius = 24.dp,
+        tint = 0.08f,
         modifier = Modifier.fillMaxWidth().animateContentSize()
     ) {
         Column(Modifier.padding(17.dp)) {
@@ -717,11 +713,10 @@ private fun QuizCard(
 private fun SavedMemorizationCard(entry: MemorizationEntry, onOpen: () -> Unit, onDelete: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val days = TimeUnit.MILLISECONDS.toDays((entry.reviewAt - System.currentTimeMillis()).coerceAtLeast(0))
-    Surface(
+    LiquidGlass(
         onClick = onOpen,
-        shape = RoundedCornerShape(20.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant),
+        radius = 20.dp,
+        tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(Modifier.padding(start = 15.dp, end = 7.dp, top = 13.dp, bottom = 13.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -750,10 +745,9 @@ private fun SavedMemorizationCard(entry: MemorizationEntry, onOpen: () -> Unit, 
 @Composable
 private fun EmptyMemorizationCard() {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant),
+    LiquidGlass(
+        radius = 20.dp,
+        tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {

@@ -44,6 +44,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quriva.app.R
 import com.quriva.app.model.JuzMeta
+import com.quriva.app.ui.components.LiquidGlass
 import com.quriva.app.ui.JuzUiState
 import com.quriva.app.ui.JuzViewModel
 import com.quriva.app.ui.JuzViewModelFactory
@@ -62,7 +63,7 @@ fun JuzScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = colors.background
+        color = colors.background.copy(alpha = 0f)
     ) {
         Column(
             modifier = Modifier
@@ -151,13 +152,13 @@ fun JuzScreen(
 @Composable
 private fun JuzIntro() {
     val colors = MaterialTheme.colorScheme
-    Surface(
+    LiquidGlass(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
             .padding(top = 10.dp, bottom = 18.dp),
-        shape = RoundedCornerShape(26.dp),
-        color = colors.inverseSurface
+        radius = 26.dp,
+        tint = 0.18f
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
@@ -168,25 +169,25 @@ private fun JuzIntro() {
                     text = "AL-QUR'AN",
                     style = MaterialTheme.typography.labelSmall,
                     letterSpacing = 1.8.sp,
-                    color = colors.inverseOnSurface.copy(alpha = 0.55f)
+                    color = colors.onBackground.copy(alpha = 0.55f)
                 )
                 Spacer(Modifier.height(7.dp))
                 Text(
                     text = "30 juz, satu perjalanan.",
                     style = MaterialTheme.typography.headlineSmall,
-                    color = colors.inverseOnSurface
+                    color = colors.onBackground
                 )
                 Spacer(Modifier.height(5.dp))
                 Text(
                     text = "6.236 ayat · 114 surah",
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.inverseOnSurface.copy(alpha = 0.65f)
+                    color = colors.onBackground.copy(alpha = 0.65f)
                 )
             }
             Text(
                 text = "30",
                 style = MaterialTheme.typography.displayMedium,
-                color = colors.inverseOnSurface
+                color = colors.onBackground
             )
         }
     }

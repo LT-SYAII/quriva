@@ -57,6 +57,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.quriva.app.ui.components.LiquidGlass
 import com.quriva.app.R
 import com.quriva.app.data.AppPreferences
 import com.quriva.app.data.AyahAudio
@@ -201,11 +202,10 @@ fun AudioSheet(
                 }
                 Spacer(Modifier.height(14.dp))
 
-                Surface(
+                LiquidGlass(
                     modifier = Modifier.fillMaxWidth().animateContentSize(),
-                    shape = RoundedCornerShape(24.dp),
-                    color = colors.surfaceVariant,
-                    border = BorderStroke(1.dp, colors.outlineVariant)
+                    radius = 24.dp,
+                    tint = 0.10f
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(

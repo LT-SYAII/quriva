@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quriva.app.R
 import com.quriva.app.data.AppPreferences
+import com.quriva.app.ui.components.LiquidGlass
 import com.quriva.app.ui.AnimatedListItem
 import com.quriva.app.ui.interactiveClickable
 
@@ -53,7 +54,7 @@ fun NotesScreen(
     var query by remember { mutableStateOf("") }
     val visible = remember(notes, query) { notes.filter { query.isBlank() || it.surahName.contains(query, true) || it.text.contains(query, true) } }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = colors.background) {
+    Surface(modifier = Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
         Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             FeatureTopBar(
                 "Catatan pribadi",
@@ -82,12 +83,11 @@ fun NotesScreen(
                 LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
                     itemsIndexed(visible, key = { _, note -> "${note.surahNumber}:${note.ayahNumber}" }) { index, note ->
                         AnimatedListItem(index = index) {
-                            Surface(
+                            LiquidGlass(
                                 onClick = { onOpenAyah(note.surahNumber, note.ayahNumber) },
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
-                                color = colors.surfaceVariant,
-                                border = BorderStroke(1.dp, colors.outlineVariant)
+                                radius = 20.dp,
+                                tint = 0.08f
                             ) {
                                 Column(modifier = Modifier.fillMaxWidth().padding(start = 15.dp, end = 7.dp, top = 12.dp, bottom = 15.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {

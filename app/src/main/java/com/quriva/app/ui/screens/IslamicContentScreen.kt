@@ -68,6 +68,7 @@ import com.quriva.app.data.IslamicContentRepository
 import com.quriva.app.model.AsmaName
 import com.quriva.app.model.HadithItem
 import com.quriva.app.model.IslamicContentItem
+import com.quriva.app.ui.components.LiquidGlass
 import com.quriva.app.ui.theme.ArabicFontFamily
 
 private enum class ContentTab(val label: String) {
@@ -117,7 +118,7 @@ fun IslamicContentScreen(prefs: AppPreferences, onBack: () -> Unit) {
         ContentTab.HADITH -> filteredHadith.size
     }
 
-    Surface(Modifier.fillMaxSize(), color = colors.background) {
+    Surface(Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             FeatureTopBar("Koleksi Islami", "Bacaan tepercaya · tersedia offline", onBack)
             LazyColumn(
@@ -284,24 +285,23 @@ fun IslamicContentScreen(prefs: AppPreferences, onBack: () -> Unit) {
 @Composable
 private fun ContentOverviewCard(total: Int, favorites: Int) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(27.dp),
-        color = colors.inverseSurface,
-        contentColor = colors.inverseOnSurface,
+    LiquidGlass(
+        radius = 27.dp,
+        tint = 0.20f,
         modifier = Modifier.fillMaxWidth()
     ) {
         Box(Modifier.fillMaxWidth()) {
             Box(
                 Modifier.size(180.dp).align(Alignment.TopEnd).background(
-                    Brush.radialGradient(listOf(colors.inverseOnSurface.copy(alpha = .13f), Color.Transparent)),
+                    Brush.radialGradient(listOf(colors.onBackground.copy(alpha = .13f), Color.Transparent)),
                     CircleShape
                 )
             )
             Column(Modifier.padding(20.dp)) {
-                Text("PUSTAKA OFFLINE", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = colors.inverseOnSurface.copy(alpha = .62f))
+                Text("PUSTAKA OFFLINE", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = colors.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
                 Text("$total bacaan", style = MaterialTheme.typography.headlineMedium)
-                Text("Doa, dzikir, nama Allah, dan hadis pilihan.", style = MaterialTheme.typography.bodySmall, color = colors.inverseOnSurface.copy(alpha = .65f))
+                Text("Doa, dzikir, nama Allah, dan hadis pilihan.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OverviewPill("97", "doa & dzikir", Modifier.weight(1f))
@@ -316,10 +316,10 @@ private fun ContentOverviewCard(total: Int, favorites: Int) {
 @Composable
 private fun OverviewPill(value: String, label: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Surface(modifier = modifier, shape = RoundedCornerShape(15.dp), color = colors.inverseOnSurface.copy(alpha = .1f)) {
+    LiquidGlass(modifier = modifier, radius = 15.dp, tint = 0.06f) {
         Column(Modifier.padding(10.dp)) {
             Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = colors.inverseOnSurface.copy(alpha = .6f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -335,11 +335,10 @@ private fun ContentCard(
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(
+    LiquidGlass(
         onClick = onClick,
-        shape = RoundedCornerShape(21.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant),
+        radius = 21.dp,
+        tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(Modifier.padding(start = 15.dp, end = 6.dp, top = 13.dp, bottom = 13.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -426,7 +425,7 @@ private fun DuaSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.background
+        containerColor = colors.surface
     ) {
         Column(
             Modifier.fillMaxWidth().heightIn(max = 700.dp).verticalScroll(rememberScrollState())
@@ -434,7 +433,7 @@ private fun DuaSheet(
         ) {
             DetailHeader(item.title, item.categoryName, favorite, onFavorite)
             Spacer(Modifier.height(18.dp))
-            Surface(shape = RoundedCornerShape(23.dp), color = colors.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
+            LiquidGlass(radius = 23.dp, tint = 0.06f, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     item.arabic,
                     fontFamily = ArabicFontFamily,
@@ -510,17 +509,17 @@ private fun AsmaSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val colors = MaterialTheme.colorScheme
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = colors.background) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = colors.surface) {
         Column(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 38.dp)) {
             DetailHeader(item.latin, "Asmaul Husna · ${item.number} dari 99", favorite, onFavorite)
             Spacer(Modifier.height(22.dp))
-            Surface(shape = RoundedCornerShape(26.dp), color = colors.inverseSurface, contentColor = colors.inverseOnSurface, modifier = Modifier.fillMaxWidth()) {
+            LiquidGlass(radius = 26.dp, tint = 0.18f, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(27.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(item.arabic, fontFamily = ArabicFontFamily, fontSize = 52.sp, lineHeight = 72.sp, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(9.dp))
                     Text(item.latin, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(6.dp))
-                    Text(item.meaning, style = MaterialTheme.typography.bodyLarge, color = colors.inverseOnSurface.copy(alpha = .68f), textAlign = TextAlign.Center)
+                    Text(item.meaning, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
             }
             Spacer(Modifier.height(17.dp))
@@ -539,14 +538,14 @@ private fun HadithSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val colors = MaterialTheme.colorScheme
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = colors.background) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = colors.surface) {
         Column(
             Modifier.fillMaxWidth().heightIn(max = 700.dp).verticalScroll(rememberScrollState())
                 .padding(start = 20.dp, end = 20.dp, bottom = 38.dp)
         ) {
             DetailHeader(item.title, "Arbain Nawawi · Hadis ${item.number}", favorite, onFavorite)
             Spacer(Modifier.height(18.dp))
-            Surface(shape = RoundedCornerShape(23.dp), color = colors.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
+            LiquidGlass(radius = 23.dp, tint = 0.06f, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     item.arabic,
                     fontFamily = ArabicFontFamily,
@@ -611,45 +610,10 @@ internal fun FeatureTopBar(
     onBack: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().height(66.dp).padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Box(
-                    modifier = Modifier.size(39.dp).background(colors.surfaceVariant, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_back),
-                        contentDescription = "Kembali",
-                        modifier = Modifier.size(20.dp),
-                        tint = colors.onBackground
-                    )
-                }
-            }
-            Spacer(Modifier.width(8.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            actions()
-            Spacer(Modifier.width(2.dp))
-        }
-        HorizontalDivider(color = colors.outlineVariant.copy(alpha = .72f))
-    }
+    com.quriva.app.ui.components.GlassTopBar(
+        title = title,
+        subtitle = subtitle,
+        onBack = onBack,
+        trailing = actions
+    )
 }

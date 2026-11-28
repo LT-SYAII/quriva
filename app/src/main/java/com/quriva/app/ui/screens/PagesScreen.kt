@@ -30,7 +30,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.quriva.app.R
+import com.quriva.app.ui.components.LiquidGlass
 import com.quriva.app.ui.AnimatedListItem
 
 @Composable
@@ -40,9 +42,36 @@ fun PagesScreen(
 ) {
     val colors = MaterialTheme.colorScheme
     val pages = (1..604).toList()
-    Surface(modifier = Modifier.fillMaxSize(), color = colors.background) {
+    Surface(modifier = Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
         Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             FeatureTopBar("Halaman Mushaf", "604 halaman · Madinah", onBack)
+            LiquidGlass(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 10.dp, bottom = 4.dp),
+                radius = 24.dp,
+                tint = 0.14f
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "MUSHAF MADINAH",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.3.sp,
+                            color = colors.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text("604 halaman", style = MaterialTheme.typography.headlineSmall, color = colors.onBackground)
+                        Text("Ketuk nomor untuk membuka halaman", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                    Text("604", style = MaterialTheme.typography.displayMedium, color = colors.onBackground)
+                }
+            }
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 72.dp),
                 modifier = Modifier.fillMaxSize(),
@@ -55,7 +84,7 @@ fun PagesScreen(
                         Surface(
                             onClick = { onOpenPage(page) },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = colors.surfaceVariant,
                             border = BorderStroke(1.dp, colors.outlineVariant)
                         ) {

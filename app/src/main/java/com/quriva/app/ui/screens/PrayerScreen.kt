@@ -99,6 +99,7 @@ import com.quriva.app.data.PrayerCity
 import com.quriva.app.data.PrayerMethod
 import com.quriva.app.data.PrayerReminderScheduler
 import com.quriva.app.data.PrayerTimes
+import com.quriva.app.ui.components.LiquidGlass
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -171,10 +172,10 @@ fun PrayerScreen(prefs: AppPreferences, onBack: () -> Unit) {
         }
     }
 
-    Surface(Modifier.fillMaxSize(), color = colors.background) {
+    Surface(Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
         Scaffold(
             modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-            containerColor = colors.background,
+            containerColor = colors.surface.copy(alpha = 0f),
             topBar = {
                 FeatureTopBar(
                     title = "Jadwal Salat",
@@ -310,17 +311,16 @@ private fun NextPrayerHero(
         ((next.millis - now).coerceIn(0L, 6L * 60 * 60 * 1000) / (6f * 60 * 60 * 1000)).coerceIn(0f, 1f)
     }
     val progress by animateFloatAsState(progressTarget, tween(800), label = "nextPrayerProgress")
-    Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = colors.inverseSurface,
-        contentColor = colors.inverseOnSurface,
-        modifier = Modifier.fillMaxWidth()
+    LiquidGlass(
+        modifier = Modifier.fillMaxWidth(),
+        radius = 28.dp,
+        tint = 0.22f
     ) {
         Box(Modifier.fillMaxWidth()) {
             Box(
                 Modifier.size(200.dp).align(Alignment.TopEnd).background(
                     Brush.radialGradient(
-                        listOf(colors.inverseOnSurface.copy(alpha = .13f), Color.Transparent)
+                        listOf(colors.onBackground.copy(alpha = .08f), Color.Transparent)
                     ),
                     CircleShape
                 )
@@ -329,12 +329,12 @@ private fun NextPrayerHero(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier.size(40.dp).background(
-                            colors.inverseOnSurface.copy(alpha = .12f),
+                            colors.onBackground.copy(alpha = .08f),
                             RoundedCornerShape(13.dp)
                         ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(painterResource(R.drawable.ic_schedule), null, Modifier.size(19.dp))
+                        Icon(painterResource(R.drawable.ic_schedule), null, Modifier.size(19.dp), tint = colors.onBackground)
                     }
                     Spacer(Modifier.width(11.dp))
                     Column(Modifier.weight(1f)) {
@@ -343,27 +343,28 @@ private fun NextPrayerHero(
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.3.sp,
-                            color = colors.inverseOnSurface.copy(alpha = .6f)
+                            color = colors.onSurfaceVariant
                         )
                         Text(
                             city.name,
                             style = MaterialTheme.typography.bodySmall,
-                            color = colors.inverseOnSurface.copy(alpha = .72f)
+                            color = colors.onSurfaceVariant
                         )
                     }
                     if (remindersEnabled) {
-                        Surface(shape = CircleShape, color = colors.inverseOnSurface.copy(alpha = .12f)) {
+                        Surface(shape = CircleShape, color = colors.surfaceVariant) {
                             Text(
                                 "Pengingat aktif",
                                 Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                style = MaterialTheme.typography.labelSmall
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onBackground
                             )
                         }
                     }
                 }
                 Spacer(Modifier.height(20.dp))
                 if (next == null) {
-                    Text("Jadwal tidak tersedia", style = MaterialTheme.typography.headlineSmall)
+                    Text("Jadwal tidak tersedia", style = MaterialTheme.typography.headlineSmall, color = colors.onBackground)
                 } else {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
@@ -371,33 +372,35 @@ private fun NextPrayerHero(
                             style = MaterialTheme.typography.headlineLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            color = colors.onBackground,
                             modifier = Modifier.weight(1f)
                         )
                         Text(
                             next.label(city.timeZoneId),
                             style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onBackground
                         )
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
                         if (next.millis <= now) "Sekarang" else "${PrayerTimes.countdownLabel(next.millis - now)} lagi",
                         style = MaterialTheme.typography.titleMedium,
-                        color = colors.inverseOnSurface.copy(alpha = .78f)
+                        color = colors.onSurfaceVariant
                     )
                     Spacer(Modifier.height(16.dp))
                     androidx.compose.material3.LinearProgressIndicator(
                         progress = { progress },
                         modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
-                        color = colors.inverseOnSurface,
-                        trackColor = colors.inverseOnSurface.copy(alpha = .15f)
+                        color = colors.onBackground,
+                        trackColor = colors.outlineVariant
                     )
                 }
                 Spacer(Modifier.height(14.dp))
                 Text(
                     next?.prayer?.arabic.orEmpty(),
                     fontSize = 22.sp,
-                    color = colors.inverseOnSurface.copy(alpha = .5f),
+                    color = colors.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.End)
                 )
             }

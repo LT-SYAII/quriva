@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quriva.app.R
+import com.quriva.app.ui.components.LiquidGlass
 import com.quriva.app.ui.TajweedRules
 
 @Composable
@@ -65,7 +66,7 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
     }
     val colors = MaterialTheme.colorScheme
 
-    Surface(Modifier.fillMaxSize(), color = colors.background) {
+    Surface(Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             FeatureTopBar("Belajar Tajwid", "Warna · penjelasan · latihan", onBack)
             LazyColumn(
@@ -73,22 +74,21 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 38.dp)
             ) {
                 item(key = "tajweed-hero") {
-                    Surface(
-                        shape = RoundedCornerShape(27.dp),
-                        color = colors.inverseSurface,
-                        contentColor = colors.inverseOnSurface,
+                    LiquidGlass(
+                        radius = 27.dp,
+                        tint = 0.20f,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Box(Modifier.fillMaxWidth()) {
                             Box(
                                 Modifier.size(180.dp).align(Alignment.TopEnd).background(
-                                    Brush.radialGradient(listOf(colors.inverseOnSurface.copy(alpha = .13f), Color.Transparent)),
+                                    Brush.radialGradient(listOf(colors.onBackground.copy(alpha = .13f), Color.Transparent)),
                                     CircleShape
                                 )
                             )
                             Column(Modifier.padding(20.dp)) {
                                 Box(
-                                    Modifier.size(42.dp).background(colors.inverseOnSurface.copy(alpha = .12f), RoundedCornerShape(14.dp)),
+                                    Modifier.size(42.dp).background(colors.onBackground.copy(alpha = .12f), RoundedCornerShape(14.dp)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text("ن", fontSize = 24.sp, fontWeight = FontWeight.Bold)
@@ -99,7 +99,7 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                                 Text(
                                     "Ketuk teks tajwid berwarna saat membaca. Quriva akan menjelaskan hukum dan cara membacanya.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = colors.inverseOnSurface.copy(alpha = .67f)
+                                    color = colors.onBackground.copy(alpha = .67f)
                                 )
                             }
                         }
@@ -112,12 +112,10 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
 
                 items(rules, key = { it.first }) { (id, info) ->
                     val expanded = expandedRule == id
-                    Surface(
+                    LiquidGlass(
                         onClick = { expandedRule = if (expanded) null else id },
-                        shape = RoundedCornerShape(19.dp),
-                        border = BorderStroke(1.dp, colors.outlineVariant),
-                        color = if (expanded) colors.inverseSurface else colors.surfaceVariant,
-                        contentColor = if (expanded) colors.inverseOnSurface else colors.onBackground,
+                        radius = 19.dp,
+                        tint = if (expanded) 0.20f else 0.06f,
                         modifier = Modifier.fillMaxWidth().animateContentSize()
                     ) {
                         Column(Modifier.padding(14.dp)) {
@@ -139,9 +137,9 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                             ) {
                                 Column {
                                     Spacer(Modifier.height(12.dp))
-                                    androidx.compose.material3.HorizontalDivider(color = colors.inverseOnSurface.copy(alpha = .12f))
+                                    androidx.compose.material3.HorizontalDivider(color = colors.onBackground.copy(alpha = .12f))
                                     Spacer(Modifier.height(11.dp))
-                                    Text(info.explanation, style = MaterialTheme.typography.bodyMedium, color = colors.inverseOnSurface.copy(alpha = .72f))
+                                    Text(info.explanation, style = MaterialTheme.typography.bodyMedium, color = colors.onBackground.copy(alpha = .72f))
                                 }
                             }
                         }
@@ -159,10 +157,9 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                         Text("Skor $score", style = MaterialTheme.typography.labelLarge)
                     }
                     Spacer(Modifier.height(11.dp))
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = colors.surfaceVariant,
-                        border = BorderStroke(1.dp, colors.outlineVariant),
+                    LiquidGlass(
+                        radius = 24.dp,
+                        tint = 0.10f,
                         modifier = Modifier.fillMaxWidth().animateContentSize()
                     ) {
                         Column(Modifier.padding(17.dp)) {
@@ -180,24 +177,20 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                                 val chosen = selectedAnswer == option.first
                                 val correct = option.first == current.first
                                 val answered = selectedAnswer != null
-                                val container = when {
-                                    answered && correct -> colors.inverseSurface
-                                    chosen -> colors.outline
-                                    else -> colors.background
-                                }
-                                val content = if (answered && correct) colors.inverseOnSurface else colors.onBackground
-                                Surface(
+                                val content = colors.onBackground
+                                LiquidGlass(
                                     onClick = {
                                         if (!answered) {
                                             selectedAnswer = option.first
                                             if (correct) score++
                                         }
                                     },
-                                    enabled = !answered,
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = container,
-                                    contentColor = content,
-                                    border = BorderStroke(1.dp, if (answered && correct) colors.inverseSurface else colors.outlineVariant),
+                                    radius = 16.dp,
+                                    tint = when {
+                                        answered && correct -> 0.24f
+                                        chosen -> 0.16f
+                                        else -> 0.04f
+                                    },
                                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                                 ) {
                                     Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -241,10 +234,10 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
 }
 
 private fun ruleColor(id: String): Color = when {
-    "madda" in id -> Color(0xFF2563EB)
-    "ghunnah" in id -> Color(0xFF7C3AED)
-    "ikhafa" in id -> Color(0xFF059669)
-    "idgham" in id -> Color(0xFFD97706)
-    "qalqalah" in id -> Color(0xFFDC2626)
-    else -> Color(0xFF6B7280)
+    "madda" in id -> Color(0xFF303030)
+    "ghunnah" in id -> Color(0xFF5A5A5A)
+    "ikhafa" in id -> Color(0xFF777777)
+    "idgham" in id -> Color(0xFF969696)
+    "qalqalah" in id -> Color(0xFFB5B5B5)
+    else -> Color(0xFF6B6B6B)
 }

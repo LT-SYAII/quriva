@@ -47,6 +47,7 @@ import com.quriva.app.data.AppPreferences
 import com.quriva.app.data.QuranApi
 import com.quriva.app.data.QuranNavigationRepository
 import com.quriva.app.data.QuranRepository
+import com.quriva.app.ui.components.LiquidGlass
 import com.quriva.app.ui.AnimatedListItem
 import com.quriva.app.ui.interactiveClickable
 import com.quriva.app.ui.theme.ArabicFontFamily
@@ -113,7 +114,7 @@ fun PageDetailScreen(
             }
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = colors.background) {
+    Surface(modifier = Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
         Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             val pageMeta = verses.firstOrNull()
             FeatureTopBar(
@@ -150,6 +151,37 @@ fun PageDetailScreen(
                     state = listState,
                     contentPadding = PaddingValues(bottom = 28.dp)
                 ) {
+                    item(key = "page-meta") {
+                        LiquidGlass(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp)
+                                .padding(top = 8.dp, bottom = 10.dp),
+                            radius = 22.dp,
+                            tint = 0.12f
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "HALAMAN $page",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.3.sp,
+                                    color = colors.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (pageMeta != null) {
+                                    Text(
+                                        "Juz ${pageMeta.juz} · Hizb ${pageMeta.hizb}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.onBackground
+                                    )
+                                }
+                            }
+                        }
+                    }
                     itemsIndexed(verses, key = { _, v -> v.verseKey }) { index, v ->
                         AnimatedListItem(index = index) {
                             Column(

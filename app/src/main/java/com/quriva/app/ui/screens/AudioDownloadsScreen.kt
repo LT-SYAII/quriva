@@ -72,6 +72,7 @@ import com.quriva.app.data.QuranRepository
 import com.quriva.app.data.Reciters
 import com.quriva.app.data.SurahAudioPlayer
 import com.quriva.app.model.SurahMeta
+import com.quriva.app.ui.components.LiquidGlass
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -165,10 +166,10 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
         scope.launch { snackbar.showSnackbar("${surah.latinName} ditambahkan ke antrean") }
     }
 
-    Surface(Modifier.fillMaxSize(), color = colors.background) {
+    Surface(Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
         Scaffold(
             modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-            containerColor = colors.background,
+            containerColor = colors.surface.copy(alpha = 0f),
             snackbarHost = { SnackbarHost(snackbar) },
             topBar = {
                 FeatureTopBar(
@@ -194,10 +195,9 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                 }
 
                 item(key = "queue-controls") {
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = colors.surfaceVariant,
-                        border = BorderStroke(1.dp, colors.outlineVariant),
+                    LiquidGlass(
+                        radius = 24.dp,
+                        tint = 0.10f,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(Modifier.padding(16.dp)) {
@@ -406,17 +406,16 @@ private fun AudioStorageHero(
     reciter: String
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = colors.inverseSurface,
-        contentColor = colors.inverseOnSurface,
-        modifier = Modifier.fillMaxWidth()
+    LiquidGlass(
+        modifier = Modifier.fillMaxWidth(),
+        radius = 28.dp,
+        tint = 0.20f
     ) {
         Box(Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier.size(170.dp).align(Alignment.TopEnd).background(
                     androidx.compose.ui.graphics.Brush.radialGradient(
-                        listOf(colors.inverseOnSurface.copy(alpha = .13f), Color.Transparent)
+                        listOf(colors.onBackground.copy(alpha = .13f), Color.Transparent)
                     ),
                     CircleShape
                 )
@@ -424,18 +423,18 @@ private fun AudioStorageHero(
             Column(Modifier.padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        modifier = Modifier.size(43.dp).background(colors.inverseOnSurface.copy(alpha = .12f), RoundedCornerShape(14.dp)),
+                        modifier = Modifier.size(43.dp).background(colors.onBackground.copy(alpha = .12f), RoundedCornerShape(14.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(painterResource(R.drawable.ic_headphones), null, Modifier.size(21.dp))
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Audio siap offline", style = MaterialTheme.typography.labelSmall, color = colors.inverseOnSurface.copy(alpha = .65f))
+                        Text("Audio siap offline", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                         Text("$downloadedCount surah", style = MaterialTheme.typography.headlineMedium)
                     }
                     if (activeCount > 0) {
-                        Surface(shape = CircleShape, color = colors.inverseOnSurface.copy(alpha = .12f)) {
+                        Surface(shape = CircleShape, color = colors.onBackground.copy(alpha = .12f)) {
                             Text("$activeCount antre", Modifier.padding(horizontal = 10.dp, vertical = 6.dp), style = MaterialTheme.typography.labelSmall)
                         }
                     }
@@ -446,7 +445,7 @@ private fun AudioStorageHero(
                     AudioMetric("Ruang kosong", formatStorage(freeBytes), Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(12.dp))
-                Text("Qari · $reciter", style = MaterialTheme.typography.labelSmall, color = colors.inverseOnSurface.copy(alpha = .62f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Qari · $reciter", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -455,9 +454,9 @@ private fun AudioStorageHero(
 @Composable
 private fun AudioMetric(label: String, value: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Surface(modifier = modifier, shape = RoundedCornerShape(15.dp), color = colors.inverseOnSurface.copy(alpha = .1f)) {
+    LiquidGlass(modifier = modifier, radius = 15.dp, tint = 0.06f) {
         Column(Modifier.padding(11.dp)) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = colors.inverseOnSurface.copy(alpha = .62f))
+            Text(label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         }
     }

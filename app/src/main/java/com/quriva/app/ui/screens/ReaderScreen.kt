@@ -85,6 +85,8 @@ import com.quriva.app.model.Ayah
 import com.quriva.app.model.SurahDetail
 import com.quriva.app.model.SurahMeta
 import com.quriva.app.ui.AudioSheet
+import com.quriva.app.ui.components.GlassPill
+import com.quriva.app.ui.components.LiquidGlass
 import com.quriva.app.ui.ReaderUiState
 import com.quriva.app.ui.ReaderViewModel
 import com.quriva.app.ui.ReaderViewModelFactory
@@ -246,7 +248,7 @@ fun ReaderScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.colorScheme.background.copy(alpha = 0f),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             ReaderTopBar(
@@ -506,71 +508,76 @@ private fun ReaderTopBar(
     onOpenSettings: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    Column(
+    LiquidGlass(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.background)
             .statusBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        radius = 24.dp,
+        tint = 0.10f
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(58.dp)
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_back),
-                    contentDescription = "Kembali",
-                    tint = colors.onBackground,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.onSurfaceVariant
-                    )
-                }
-            }
-            IconButton(onClick = onOpenAudio) {
-                Box(contentAlignment = Alignment.TopEnd) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_headphones),
-                        contentDescription = "Murottal surah",
+                        painter = painterResource(R.drawable.ic_back),
+                        contentDescription = "Kembali",
                         tint = colors.onBackground,
                         modifier = Modifier.size(21.dp)
                     )
-                    if (audioPlaying) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .background(colors.onBackground, CircleShape)
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (subtitle != null) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onSurfaceVariant
                         )
                     }
                 }
+                IconButton(onClick = onOpenAudio) {
+                    Box(contentAlignment = Alignment.TopEnd) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_headphones),
+                            contentDescription = "Murottal surah",
+                            tint = colors.onBackground,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        if (audioPlaying) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .background(colors.onBackground, CircleShape)
+                            )
+                        }
+                    }
+                }
+                IconButton(onClick = onOpenSettings) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_tune),
+                        contentDescription = "Pengaturan teks",
+                        tint = colors.onBackground,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
-            IconButton(onClick = onOpenSettings) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_tune),
-                    contentDescription = "Pengaturan teks",
-                    tint = colors.onBackground,
-                    modifier = Modifier.size(21.dp)
-                )
-            }
+            ReaderProgressBar(totalAyah = totalAyah, listState = listState)
+            Spacer(Modifier.height(4.dp))
         }
-        ReaderProgressBar(totalAyah = totalAyah, listState = listState)
     }
 }
 
@@ -734,16 +741,21 @@ private fun NowPlayingBar(
     onOpen: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = colors.background,
-        border = BorderStroke(1.dp, colors.outlineVariant)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
+        LiquidGlass(
+            modifier = Modifier.fillMaxWidth(),
+            radius = 24.dp,
+            tint = 0.18f,
+            onClick = onOpen
+        ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .clickable(onClick = onOpen)
                 .padding(start = 16.dp, end = 8.dp, top = 9.dp, bottom = 9.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -796,96 +808,120 @@ private fun NowPlayingBar(
                 }
             }
         }
+        }
     }
 }
 
 @Composable
 private fun SurahHeader(surah: SurahMeta, onOpenAudio: () -> Unit) {
-    Column(
+    val colors = MaterialTheme.colorScheme
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp)
-            .padding(top = 26.dp, bottom = 18.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(horizontal = 18.dp)
+            .padding(top = 18.dp, bottom = 10.dp)
     ) {
-        Text(
-            text = "SURAH ${surah.number}",
-            style = MaterialTheme.typography.labelSmall,
-            letterSpacing = 2.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(14.dp))
-        Text(
-            text = surah.nameArabic,
-            fontFamily = ArabicFontFamily,
-            fontSize = 46.sp,
-            lineHeight = 62.sp,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = surah.latinName,
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = surah.translation,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(18.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetaChip(surah.place)
-            MetaChip("${surah.ayahCount} ayat")
-            MetaChip("Hal. ${surah.pageStart}")
-        }
-        Spacer(Modifier.height(18.dp))
-        Surface(
-            onClick = onOpenAudio,
-            shape = CircleShape,
-            color = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.onBackground,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        LiquidGlass(
+            modifier = Modifier.fillMaxWidth(),
+            radius = 30.dp,
+            tint = 0.14f
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_headphones),
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(Modifier.width(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    GlassPill("SURAH ${surah.number}", selected = true)
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        text = "HALAMAN ${surah.pageStart}",
+                        style = MaterialTheme.typography.labelSmall,
+                        letterSpacing = 1.4.sp,
+                        color = colors.onSurfaceVariant
+                    )
+                }
+                Spacer(Modifier.height(20.dp))
                 Text(
-                    text = "Dengarkan murottal",
-                    style = MaterialTheme.typography.labelLarge
+                    text = surah.nameArabic,
+                    fontFamily = ArabicFontFamily,
+                    fontSize = 50.sp,
+                    lineHeight = 68.sp,
+                    color = colors.onBackground,
+                    textAlign = TextAlign.Center
                 )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = surah.latinName,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = colors.onBackground,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = surah.translation,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(16.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    MetaChip(surah.place)
+                    MetaChip("${surah.ayahCount} ayat")
+                    MetaChip("${surah.pageStart}")
+                }
+                Spacer(Modifier.height(16.dp))
+                LiquidGlass(
+                    modifier = Modifier.fillMaxWidth(),
+                    radius = 999.dp,
+                    tint = 0.30f,
+                    onClick = onOpenAudio
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 11.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_headphones),
+                            contentDescription = null,
+                            tint = colors.onBackground,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "Dengarkan murottal",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.onBackground
+                        )
+                    }
+                }
+                if (surah.bismillah) {
+                    Spacer(Modifier.height(24.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(44.dp)
+                            .height(1.dp)
+                            .background(colors.outline)
+                    )
+                    Spacer(Modifier.height(18.dp))
+                    Text(
+                        text = BISMILLAH,
+                        fontFamily = ArabicFontFamily,
+                        fontSize = 27.sp,
+                        lineHeight = 46.sp,
+                        color = colors.onBackground,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
-        if (surah.bismillah) {
-            Spacer(Modifier.height(28.dp))
-            Text(
-                text = BISMILLAH,
-                fontFamily = ArabicFontFamily,
-                fontSize = 27.sp,
-                lineHeight = 46.sp,
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(16.dp))
-            Box(
-                modifier = Modifier
-                    .width(44.dp)
-                    .height(1.dp)
-                    .background(MaterialTheme.colorScheme.outline)
-            )
-        }
-        Spacer(Modifier.height(20.dp))
     }
 }
 
@@ -1092,7 +1128,7 @@ private fun AyahCardTemplateSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.background
+        containerColor = colors.surface
     ) {
         Column(
             Modifier
