@@ -35,6 +35,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -48,8 +50,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -102,6 +106,7 @@ import com.quriva.app.ui.LocalReduceMotion
 import com.quriva.app.ui.ProgressViewModel
 import com.quriva.app.ui.StreakStats
 import com.quriva.app.ui.theme.ArabicFontFamily
+import com.quriva.app.ui.components.LiquidGlass
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -352,6 +357,7 @@ fun HomeScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeHeader(
     greeting: String,
@@ -408,12 +414,10 @@ private fun HomeHeader(
             }
             Spacer(Modifier.width(4.dp))
             Box {
-                Surface(
+                LiquidGlass(
                     onClick = { menuOpen = true },
                     modifier = Modifier.height(46.dp),
                     shape = RoundedCornerShape(14.dp),
-                    color = colors.surfaceVariant,
-                    border = BorderStroke(1.dp, colors.outlineVariant)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp).fillMaxSize(),
@@ -432,18 +436,6 @@ private fun HomeHeader(
                             Box(Modifier.size(6.dp).background(colors.onBackground, CircleShape))
                         }
                     }
-                }
-                DropdownMenu(
-                    expanded = menuOpen,
-                    onDismissRequest = { menuOpen = false },
-                    modifier = Modifier.width(314.dp).heightIn(max = 548.dp),
-                    shape = RoundedCornerShape(24.dp),
-                    containerColor = colors.surface,
-                    tonalElevation = 0.dp,
-                    shadowElevation = 10.dp,
-                    border = BorderStroke(1.dp, colors.outlineVariant)
-                ) {
-                    HomeFeatureMenu(actions = actions, onClose = { menuOpen = false })
                 }
             }
         }
@@ -485,6 +477,25 @@ private fun HomeHeader(
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurfaceVariant
         )
+    }
+
+    if (menuOpen) {
+        ModalBottomSheet(
+            onDismissRequest = { menuOpen = false },
+            containerColor = colors.background,
+            shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+            dragHandle = { BottomSheetDefaults.DragHandle(color = colors.outline) }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 640.dp)
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+            ) {
+                HomeFeatureMenu(actions = actions, onClose = { menuOpen = false })
+            }
+        }
     }
 }
 
