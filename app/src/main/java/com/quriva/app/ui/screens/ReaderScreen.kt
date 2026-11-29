@@ -978,7 +978,7 @@ private fun AyahBlock(
 ) {
     val colors = MaterialTheme.colorScheme
     val bg by animateColorAsState(
-        targetValue = if (isPlaying) colors.surfaceVariant.copy(alpha = 0.55f) else Color.Transparent,
+        targetValue = if (isPlaying) colors.onBackground.copy(alpha = 0.06f) else Color.Transparent,
         animationSpec = tween(260),
         label = "playingAyahBackground"
     )

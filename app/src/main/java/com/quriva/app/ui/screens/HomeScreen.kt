@@ -909,7 +909,7 @@ private fun ContinueReadingCard(
             .fillMaxWidth()
             .padding(horizontal = 20.dp),
         shape = RoundedCornerShape(26.dp),
-        color = colors.surface.copy(alpha = 0.90f),
+        color = colors.surface,
         border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f))
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
@@ -1416,7 +1416,7 @@ private fun SearchSkeleton() {
 @Composable
 private fun SkeletonSurahRow() {
     val colors = MaterialTheme.colorScheme
-    val placeholder = colors.surfaceVariant.copy(alpha = 0.62f)
+    val placeholder = colors.surfaceVariant
     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 17.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(modifier = Modifier.size(43.dp).clip(RoundedCornerShape(14.dp)).background(placeholder))
         Spacer(Modifier.width(15.dp))
