@@ -18,6 +18,18 @@ import com.quriva.app.R
 
 val ArabicFontFamily = FontFamily(Font(R.font.amiri, FontWeight.Normal))
 
+/** Playfair Display (OFL), used only for the display headline and surah names. */
+val DisplayFontFamily = FontFamily(Font(R.font.playfair_display, FontWeight.Normal))
+
+val DisplaySerifStyle = TextStyle.Default.copy(
+    color = Color.Unspecified,
+    fontFamily = DisplayFontFamily,
+    fontWeight = FontWeight.SemiBold
+)
+
+/** Multiply an existing alpha instead of replacing it. Theme colors must stay opaque. */
+fun androidx.compose.ui.graphics.Color.fade(f: Float) = copy(alpha = alpha * f)
+
 val QurivaTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = FontFamily.Default,

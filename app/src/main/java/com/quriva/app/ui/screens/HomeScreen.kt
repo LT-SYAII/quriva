@@ -112,6 +112,8 @@ import com.quriva.app.ui.components.GlassIconButton
 import com.quriva.app.ui.components.GlassPill
 import com.quriva.app.ui.components.LiquidGlass
 import com.quriva.app.ui.theme.ArabicFontFamily
+import com.quriva.app.ui.theme.DisplaySerifStyle
+import com.quriva.app.ui.theme.fade
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -253,29 +255,45 @@ fun HomeScreen(
             contentPadding = PaddingValues(bottom = 136.dp)
         ) {
             item(key = "header") {
-                HomeHeader(
-                    greeting = greeting,
-                    hijriLabel = hijriLabel,
-                    hasDueReview = dueReviews > 0,
-                    actions = actions
-                )
+                HomeHeader(actions = actions)
             }
 
-            item(key = "quick_actions") {
-                HomeQuickActions(actions = actions)
+            item(key = "intro") {
+                HomeIntro(greeting = greeting, hijriLabel = hijriLabel)
+            }
+
+            item(key = "continue") {
+                ContinueReadingCard(
+                    lastRead = prefs.lastRead,
+                    arabicName = resumeArabicName,
+                    onOpen = onOpenSurah
+                )
             }
 
             item(key = "prayer") {
                 NextPrayerCard(prefs = prefs, onOpen = onOpenPrayer)
             }
 
+            val ayat = ayahOfDay
+            if (ayat != null) {
+                item(key = "ayah_of_day") {
+                    AyatOfDayCard(ayat, onOpen = { onOpenSurah(ayat.surahNumber, ayat.ayahNumber) })
+                }
+            }
+
             item(key = "metrics") {
                 HomeMetricsRow(
                     streak = streak,
                     prefs = prefs,
+                    dueReviews = dueReviews,
                     onOpenProgress = onOpenProgress,
-                    onOpenKhatam = onOpenKhatam
+                    onOpenKhatam = onOpenKhatam,
+                    onOpenMemorization = onOpenMemorization
                 )
+            }
+
+            item(key = "quick_actions") {
+                HomeQuickActions(actions = actions)
             }
 
             when (val uiState = state) {
@@ -304,19 +322,6 @@ fun HomeScreen(
                                 message = skipMessage,
                                 onDismiss = { prefs.dismissSkipMessage() }
                             )
-                        }
-                    }
-                    item(key = "continue") {
-                        ContinueReadingCard(
-                            lastRead = prefs.lastRead,
-                            arabicName = resumeArabicName,
-                            onOpen = onOpenSurah
-                        )
-                    }
-                    val ayat = ayahOfDay
-                    if (ayat != null) {
-                        item(key = "ayah_of_day") {
-                            AyatOfDayCard(ayat, onOpen = { onOpenSurah(ayat.surahNumber, ayat.ayahNumber) })
                         }
                     }
                     item(key = "rhythm") {
@@ -387,33 +392,27 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeHeader(
-    greeting: String,
-    hijriLabel: String,
-    hasDueReview: Boolean,
-    actions: HomeActions
-) {
+private fun HomeHeader(actions: HomeActions) {
     val colors = MaterialTheme.colorScheme
-
-    Column(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .padding(top = 14.dp, bottom = 6.dp)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(26.dp),
+        color = colors.surfaceVariant,
+        border = BorderStroke(1.dp, colors.outlineVariant)
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            LiquidGlass(
-                modifier = Modifier.size(48.dp),
-                radius = 16.dp,
-                tint = 0.18f
-            ) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Image(
-                        painter = painterResource(R.mipmap.ic_launcher_foreground),
-                        contentDescription = null,
-                        modifier = Modifier.size(31.dp)
-                    )
-                }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(shape = RoundedCornerShape(16.dp), color = colors.surface) {
+                Image(
+                    painter = painterResource(R.mipmap.ic_launcher_foreground),
+                    contentDescription = null,
+                    modifier = Modifier.size(48.dp).padding(8.dp)
+                )
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -431,14 +430,6 @@ private fun HomeHeader(
                 )
             }
             GlassIconButton(
-                icon = R.drawable.ic_search,
-                contentDescription = "Cari ayat",
-                onClick = actions.openSearch,
-                modifier = Modifier.size(44.dp),
-                iconSize = 19.dp
-            )
-            Spacer(Modifier.width(7.dp))
-            GlassIconButton(
                 icon = R.drawable.ic_tune,
                 contentDescription = "Pengaturan",
                 onClick = actions.openSettings,
@@ -446,8 +437,18 @@ private fun HomeHeader(
                 iconSize = 19.dp
             )
         }
+    }
+}
 
-        Spacer(Modifier.height(26.dp))
+@Composable
+private fun HomeIntro(greeting: String, hijriLabel: String) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .padding(top = 22.dp, bottom = 2.dp)
+    ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = greeting.uppercase(Locale.forLanguageTag("id-ID")),
@@ -462,8 +463,13 @@ private fun HomeHeader(
         Spacer(Modifier.height(14.dp))
         Text(
             text = "Baca dengan tenang.",
-            style = MaterialTheme.typography.displaySmall,
-            color = colors.onBackground
+            style = com.quriva.app.ui.theme.DisplaySerifStyle.copy(
+                fontSize = 34.sp,
+                lineHeight = 44.sp
+            ),
+            color = colors.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
         Spacer(Modifier.height(8.dp))
         Text(
@@ -471,75 +477,16 @@ private fun HomeHeader(
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurfaceVariant
         )
-        Spacer(Modifier.height(18.dp))
-        HomeStatStrip(hasDueReview = hasDueReview)
     }
-}
-
-@Composable
-private fun HomeStatStrip(hasDueReview: Boolean) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-            HomeStatCell("114", "Surah", Modifier.weight(1f))
-            HomeStatDivider()
-            HomeStatCell("30", "Juz", Modifier.weight(1f))
-            HomeStatDivider()
-            HomeStatCell("604", "Halaman", Modifier.weight(1f))
-            HomeStatDivider()
-            HomeStatCell(
-                value = if (hasDueReview) "!" else "0",
-                label = "Review",
-                modifier = Modifier.weight(1f),
-                highlight = hasDueReview
-            )
-    }
-}
-
-@Composable
-private fun HomeStatCell(
-    value: String,
-    label: String,
-    modifier: Modifier = Modifier,
-    highlight: Boolean = false
-) {
-    val colors = MaterialTheme.colorScheme
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = if (highlight) colors.onBackground else colors.onBackground
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
-private fun HomeStatDivider() {
-    Box(
-        Modifier
-            .width(1.dp)
-            .height(28.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant)
-    )
 }
 
 @Composable
 private fun HomeQuickActions(actions: HomeActions) {
     val colors = MaterialTheme.colorScheme
     val items = listOf(
-        Triple(R.drawable.ic_search, "Cari", actions.openSearch),
-        Triple(R.drawable.ic_bookmark, "Simpan", actions.openBookmarks),
+        Triple(R.drawable.ic_headphones, "Murottal", actions.openAudioDownloads),
         Triple(R.drawable.ic_layers, "Juz", actions.openJuz),
+        Triple(R.drawable.ic_book_open, "Mushaf", actions.openPages),
         Triple(R.drawable.ic_copy, "Catatan", actions.openNotes)
     )
     Row(
@@ -588,8 +535,10 @@ private fun HomeQuickActions(actions: HomeActions) {
 private fun HomeMetricsRow(
     streak: StreakStats,
     prefs: AppPreferences,
+    dueReviews: Int,
     onOpenProgress: () -> Unit,
-    onOpenKhatam: () -> Unit
+    onOpenKhatam: () -> Unit,
+    onOpenMemorization: () -> Unit
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
@@ -655,12 +604,12 @@ private fun HomeMetricsRow(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "$percent%",
+                text = if (khatam.started) "$percent%" else "—",
                 style = MaterialTheme.typography.headlineLarge,
                 color = colors.onBackground
             )
             Text(
-                text = if (khatam.started) "perjalanan" else "mulai rencana",
+                text = if (khatam.started) "perjalanan" else "Buat rencana khatam",
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant
             )
@@ -670,6 +619,23 @@ private fun HomeMetricsRow(
                 modifier = Modifier.fillMaxWidth().height(3.dp).clip(CircleShape),
                 color = colors.onBackground,
                 trackColor = colors.outlineVariant
+            )
+        }
+    }
+    if (dueReviews > 0) {
+        Spacer(Modifier.height(8.dp))
+        Surface(
+            onClick = onOpenMemorization,
+            modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = colors.surfaceVariant,
+            border = BorderStroke(1.dp, colors.outlineVariant)
+        ) {
+            Text(
+                text = "$dueReviews hafalan perlu diulang · buka murajaah",
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurface,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
             )
         }
     }
@@ -894,36 +860,23 @@ private fun ContinueReadingCard(
     val total = lastRead?.totalAyah ?: 7
     val targetProgress = (ayah.toFloat() / total.toFloat()).coerceIn(0f, 1f)
     val progress by animateFloatAsState(targetValue = targetProgress, animationSpec = tween(700), label = "continueProgress")
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val reduceMotion = LocalReduceMotion.current
-    val scale by animateFloatAsState(
-        if (!reduceMotion && pressed) 0.977f else 1f,
-        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
-        label = "continueScale"
-    )
+    val gradient = Brush.linearGradient(listOf(colors.surface, colors.background))
 
     Surface(
         onClick = { onOpen(surahNumber, ayah) },
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         shape = RoundedCornerShape(26.dp),
         color = colors.surface,
-        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f))
+        border = BorderStroke(1.dp, colors.outlineVariant)
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .size(190.dp)
-                    .align(Alignment.BottomEnd)
-                    .offset(x = 66.dp, y = 72.dp)
-                    .background(
-                        Brush.radialGradient(
-                            listOf(colors.onBackground.copy(alpha = 0.12f), Color.Transparent)
-                        ),
-                        CircleShape
-                    )
+        Box(modifier = Modifier.fillMaxWidth().background(gradient)) {
+            Text(
+                text = arabicName.ifBlank { "بِسْمِ اللهِ" },
+                fontFamily = ArabicFontFamily,
+                color = colors.onBackground.fade(0.05f),
+                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 96.sp),
+                maxLines = 1,
+                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 12.dp, y = 18.dp)
             )
             Column(modifier = Modifier.padding(23.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -932,68 +885,68 @@ private fun ContinueReadingCard(
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.5.sp,
-                        color = colors.onBackground.copy(alpha = 0.58f)
+                        color = colors.onSurfaceVariant
                     )
                     Spacer(Modifier.weight(1f))
-                    Surface(
-                        shape = CircleShape,
-                        color = colors.onBackground.copy(alpha = 0.1f)
-                    ) {
+                    Surface(shape = CircleShape, color = colors.surfaceVariant) {
                         Text(
-                            text = "QS $surahNumber",
+                            text = "QS ${surahNumber}",
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                             style = MaterialTheme.typography.labelSmall,
-                            color = colors.onBackground.copy(alpha = 0.8f)
+                            color = colors.onSurfaceVariant
                         )
                     }
                 }
                 Spacer(Modifier.height(13.dp))
                 Text(
                     text = name,
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = DisplaySerifStyle.copy(fontSize = 30.sp, lineHeight = 38.sp),
                     color = colors.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = if (lastRead == null) "$total ayat · mulai dari awal" else "Ayat $ayah dari $total",
+                    text = if (lastRead == null) "${total} ayat · mulai dari awal" else "Ayat ${ayah} dari ${total} · Juz ${((surahNumber - 1) / 20) + 1}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.onBackground.copy(alpha = 0.64f)
+                    color = colors.onSurfaceVariant
                 )
                 Spacer(Modifier.height(22.dp))
                 LinearProgressIndicator(
                     progress = { progress },
-                    modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)),
+                    modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
                     color = colors.onBackground,
-                    trackColor = colors.onBackground.copy(alpha = 0.17f)
+                    trackColor = colors.outlineVariant
                 )
                 Spacer(Modifier.height(16.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = if (lastRead == null) "Bismillah, mulai" else "Lanjutkan tilawah",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = colors.onBackground
-                    )
-                    Spacer(Modifier.width(9.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .background(colors.onBackground.copy(alpha = 0.12f), CircleShape),
-                        contentAlignment = Alignment.Center
+                    Surface(
+                        shape = CircleShape,
+                        color = colors.onBackground,
+                        contentColor = colors.background
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_forward),
-                            contentDescription = null,
-                            tint = colors.onBackground,
-                            modifier = Modifier.size(15.dp)
-                        )
+                        Row(
+                            Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (lastRead == null) "Bismillah, mulai" else "Lanjutkan tilawah",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(Modifier.width(9.dp))
+                            Icon(
+                                painter = painterResource(R.drawable.ic_arrow_forward),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                     Spacer(Modifier.weight(1f))
                     Text(
                         text = "${(targetProgress * 100).roundToInt()}%",
                         style = MaterialTheme.typography.labelSmall,
-                        color = colors.onBackground.copy(alpha = 0.58f)
+                        color = colors.onSurfaceVariant
                     )
                 }
             }
