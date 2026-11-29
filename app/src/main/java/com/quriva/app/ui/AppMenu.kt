@@ -148,11 +148,11 @@ fun AppMenuSheet(
                         .padding(horizontal = 16.dp, vertical = 15.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(shape = CircleShape, color = colors.onSurface) {
+                    Surface(shape = CircleShape, color = colors.surface) {
                         Icon(
                             painter = painterResource(R.drawable.ic_search),
                             contentDescription = null,
-                            tint = colors.surface,
+                            tint = colors.onSurface,
                             modifier = Modifier.padding(9.dp).size(17.dp)
                         )
                     }

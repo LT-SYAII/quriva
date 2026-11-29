@@ -581,13 +581,29 @@ private fun ReaderTopBar(
                     )
                 }
                 if (openMenu != null) {
-                    IconButton(onClick = openMenu) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_menu),
-                            contentDescription = "Menu navigasi",
-                            tint = colors.onBackground,
-                            modifier = Modifier.size(20.dp)
-                        )
+                    Surface(
+                        onClick = openMenu,
+                        shape = RoundedCornerShape(999.dp),
+                        color = colors.surfaceVariant,
+                        border = BorderStroke(1.dp, colors.outlineVariant)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_menu),
+                                contentDescription = null,
+                                tint = colors.onSurface,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = "Menu",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.onSurface
+                            )
+                        }
                     }
                 }
             }
@@ -1012,11 +1028,11 @@ private fun AyahBlock(
                     expanded = moreExpanded,
                     onDismissRequest = { moreExpanded = false }
                 ) {
-                    DropdownMenuItem(text = { Text("Tafsir") }, onClick = { moreExpanded = false; onTafsir() }, leadingIcon = { Icon(painterResource(R.drawable.ic_book_open), contentDescription = null) })
-                    DropdownMenuItem(text = { Text("Catatan") }, onClick = { moreExpanded = false; onNote() }, leadingIcon = { Icon(painterResource(R.drawable.ic_note), contentDescription = null) })
-                    DropdownMenuItem(text = { Text("Bagikan") }, onClick = { moreExpanded = false; onShare() }, leadingIcon = { Icon(painterResource(R.drawable.ic_share), contentDescription = null) })
-                    DropdownMenuItem(text = { Text("Kartu ayat") }, onClick = { moreExpanded = false; onShareImage() }, leadingIcon = { Icon(painterResource(R.drawable.ic_layers), contentDescription = null) })
-                    DropdownMenuItem(text = { Text("Salin") }, onClick = { moreExpanded = false; onCopy() }, leadingIcon = { Icon(painterResource(R.drawable.ic_copy), contentDescription = null) })
+                    DropdownMenuItem(text = { Text("Tafsir") }, onClick = { moreExpanded = false; onTafsir() }, leadingIcon = { Icon(painterResource(R.drawable.ic_book_open), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
+                    DropdownMenuItem(text = { Text("Catatan") }, onClick = { moreExpanded = false; onNote() }, leadingIcon = { Icon(painterResource(R.drawable.ic_note), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
+                    DropdownMenuItem(text = { Text("Bagikan") }, onClick = { moreExpanded = false; onShare() }, leadingIcon = { Icon(painterResource(R.drawable.ic_share), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
+                    DropdownMenuItem(text = { Text("Kartu ayat") }, onClick = { moreExpanded = false; onShareImage() }, leadingIcon = { Icon(painterResource(R.drawable.ic_layers), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
+                    DropdownMenuItem(text = { Text("Salin") }, onClick = { moreExpanded = false; onCopy() }, leadingIcon = { Icon(painterResource(R.drawable.ic_copy), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
                 }
             }
         }

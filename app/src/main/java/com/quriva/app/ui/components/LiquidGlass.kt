@@ -297,14 +297,31 @@ fun GlassTopBar(
             }
             trailing()
             if (openMenu != null) {
-                Spacer(Modifier.width(4.dp))
-                GlassIconButton(
-                    icon = com.quriva.app.R.drawable.ic_menu,
-                    contentDescription = "Menu navigasi",
+                Spacer(Modifier.width(6.dp))
+                Surface(
                     onClick = openMenu,
-                    modifier = Modifier.size(42.dp),
-                    iconSize = 18.dp
-                )
+                    shape = RoundedCornerShape(999.dp),
+                    color = colors.surfaceVariant,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            painter = painterResource(com.quriva.app.R.drawable.ic_menu),
+                            contentDescription = null,
+                            tint = colors.onSurface,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            text = "Menu",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.onSurface
+                        )
+                    }
+                }
             }
         }
     }
