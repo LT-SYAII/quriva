@@ -69,6 +69,10 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.graphics.Shape
 import android.os.Build
 
@@ -132,6 +136,61 @@ fun LiquidGlass(
 
 val LocalGlassBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 val LocalReduceTransparency = staticCompositionLocalOf { false }
+
+/**
+ * Glass bars are registered by screens and rendered by [QurivaBackdrop] as
+ * siblings of the recorded layer. Keeping drawBackdrop out of the layerBackdrop
+ * node is required: a glass composable inside its own recorded layer makes
+ * RenderNode reference itself and crashes RenderThread (SIGSEGV).
+ */
+class GlassOverlaySlots {
+    val topBar = mutableStateOf<(@Composable () -> Unit)?>(null)
+    val bottomBar = mutableStateOf<(@Composable () -> Unit)?>(null)
+    private var topToken: Any? = null
+    private var bottomToken: Any? = null
+
+    fun setTop(token: Any, bar: @Composable () -> Unit) {
+        if (topToken !== token || topBar.value !== bar) {
+            topToken = token
+            topBar.value = bar
+        }
+    }
+
+    fun clearTop(token: Any) {
+        if (topToken === token) {
+            topToken = null
+            topBar.value = null
+        }
+    }
+
+    fun setBottom(token: Any, bar: @Composable () -> Unit) {
+        if (bottomToken !== token || bottomBar.value !== bar) {
+            bottomToken = token
+            bottomBar.value = bar
+        }
+    }
+
+    fun clearBottom(token: Any) {
+        if (bottomToken === token) {
+            bottomToken = null
+            bottomBar.value = null
+        }
+    }
+}
+
+val LocalGlassOverlay = staticCompositionLocalOf { GlassOverlaySlots() }
+
+@Composable
+private fun GlassTopOverlay(slots: GlassOverlaySlots) {
+    val bar = slots.topBar.value
+    if (bar != null) Box(Modifier.fillMaxWidth()) { bar() }
+}
+
+@Composable
+private fun GlassBottomOverlay(slots: GlassOverlaySlots) {
+    val bar = slots.bottomBar.value
+    if (bar != null) Box(Modifier.fillMaxWidth()) { bar() }
+}
 
 @Composable
 fun GlassSurface(
@@ -339,47 +398,55 @@ fun GlassBottomDock(
     items: List<GlassDockItem>,
     modifier: Modifier = Modifier
 ) {
-    val colors = MaterialTheme.colorScheme
-    GlassSurface(
-        backdrop = LocalGlassBackdrop.current,
-        shape = RoundedCornerShape(30.dp),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            items.forEach { item ->
-                val background = if (item.selected) colors.onBackground.fade(0.14f) else Color.Transparent
-                val foreground = if (item.selected) colors.background else colors.onSurfaceVariant
-                Column(
+    val slots = LocalGlassOverlay.current
+    val token = remember { Any() }
+    val dock = remember(items, modifier) {
+        @Composable {
+            val colors = MaterialTheme.colorScheme
+            GlassSurface(
+                backdrop = LocalGlassBackdrop.current,
+                shape = RoundedCornerShape(30.dp),
+                modifier = modifier.fillMaxWidth(),
+            ) {
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(20.dp))
-                        .clickable(onClick = item.onClick)
-                        .background(background)
-                        .padding(vertical = 7.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        painter = painterResource(item.icon),
-                        contentDescription = item.label,
-                        tint = foreground,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        text = item.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = foreground,
-                        maxLines = 1
-                    )
+                    items.forEach { item ->
+                        val background = if (item.selected) colors.onBackground.fade(0.14f) else Color.Transparent
+                        val foreground = if (item.selected) colors.background else colors.onSurfaceVariant
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(20.dp))
+                                .clickable(onClick = item.onClick)
+                                .background(background)
+                                .padding(vertical = 7.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                painter = painterResource(item.icon),
+                                contentDescription = item.label,
+                                tint = foreground,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                text = item.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = foreground,
+                                maxLines = 1
+                            )
+                        }
+                    }
                 }
             }
         }
     }
+    SideEffect { slots.setBottom(token, dock) }
+    DisposableEffect(Unit) { onDispose { slots.clearBottom(token) } }
 }
 
 private fun islamicPatternTile(sizePx: Int, strokePx: Float, color: Color): ImageBitmap {
@@ -434,12 +501,14 @@ fun QurivaBackdrop(
     val warm = Color(0xFFDEBE80)
     val cool = Color(0xFF6EAA9B)
     val backdrop = rememberLayerBackdrop()
+    val slots = LocalGlassOverlay.current
 
     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
         Box(modifier = modifier.fillMaxSize()) {
-            // Only the static background is recorded. Glass controls are
-            // siblings of this layer, never children of it: recording them
-            // here makes RenderNode reference itself and crashes RenderThread.
+            // Recorded layer: static background + screen content, so glass
+            // samples scrolling cards. Glass overlays are siblings below,
+            // never children: recording them here makes RenderNode reference
+            // itself and crashes RenderThread (SIGSEGV).
             Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
                 Canvas(Modifier.fillMaxSize()) {
                     drawRect(if (dark) Color(0xFF070707) else Color(0xFFF2F2F0))
@@ -466,8 +535,16 @@ fun QurivaBackdrop(
                     )
                     drawRect(patternBrush)
                 }
+                content()
             }
-            Box(Modifier.fillMaxSize()) { content() }
+            // Sibling overlays. Read state only inside small children so a bar
+            // update never recomposes the recorded layer or its content.
+            Box(Modifier.fillMaxWidth().statusBarsPadding().align(Alignment.TopCenter)) {
+                GlassTopOverlay(slots)
+            }
+            Box(Modifier.fillMaxWidth().align(Alignment.BottomCenter)) {
+                GlassBottomOverlay(slots)
+            }
         }
     }
 }

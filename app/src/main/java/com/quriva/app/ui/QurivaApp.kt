@@ -55,6 +55,8 @@ import com.quriva.app.ui.screens.FridayScreen
 import com.quriva.app.ui.screens.KhatamScreen
 import com.quriva.app.ui.screens.PrayerScreen
 import com.quriva.app.ui.components.QurivaBackdrop
+import com.quriva.app.ui.components.GlassOverlaySlots
+import com.quriva.app.ui.components.LocalGlassOverlay
 import com.quriva.app.ui.components.LocalReduceTransparency
 import com.quriva.app.ui.theme.QurivaTheme
 
@@ -130,10 +132,12 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
 
     QurivaTheme(darkTheme = darkTheme, highContrast = prefs.highContrast, largeText = prefs.largeControls) {
       var showMenu by rememberSaveable { mutableStateOf(false) }
+      val glassOverlays = remember { GlassOverlaySlots() }
       CompositionLocalProvider(
           LocalReduceMotion provides prefs.reduceMotion,
           LocalReduceTransparency provides prefs.highContrast,
-          LocalOpenAppMenu provides { showMenu = true }
+          LocalOpenAppMenu provides { showMenu = true },
+          LocalGlassOverlay provides glassOverlays
       ) {
         var showSettings by rememberSaveable { mutableStateOf(false) }
         val navController = rememberNavController()

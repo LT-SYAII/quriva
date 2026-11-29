@@ -383,7 +383,6 @@ fun HomeScreen(
                 GlassDockItem(R.drawable.ic_menu, "Menu", onClick = onOpenMenu)
             ),
             modifier = Modifier
-                .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(horizontal = 18.dp, vertical = 12.dp)
         )
