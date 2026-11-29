@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -34,6 +35,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
@@ -992,26 +995,27 @@ private fun AyahBlock(
                 Text(ayah.numberInSurah.toString(), style = MaterialTheme.typography.labelSmall, color = if (isPlaying) colors.background else colors.onBackground)
             }
             Spacer(Modifier.weight(1f))
+            var moreExpanded by remember { mutableStateOf(false) }
             IconButton(onClick = onPlayFrom, modifier = Modifier.size(32.dp)) {
                 Icon(painter = painterResource(R.drawable.ic_play), contentDescription = "Putar dari ayat", tint = if (isPlaying) colors.onBackground else colors.onSurfaceVariant, modifier = Modifier.size(15.dp))
-            }
-            IconButton(onClick = onTafsir, modifier = Modifier.size(32.dp)) {
-                Icon(painter = painterResource(R.drawable.ic_book_open), contentDescription = "Tafsir", tint = colors.onSurfaceVariant, modifier = Modifier.size(15.dp))
-            }
-            IconButton(onClick = onNote, modifier = Modifier.size(32.dp)) {
-                Icon(painter = painterResource(R.drawable.ic_copy), contentDescription = "Catatan", tint = if (hasNote) colors.onBackground else colors.onSurfaceVariant, modifier = Modifier.size(14.dp))
             }
             IconButton(onClick = onBookmark, modifier = Modifier.size(32.dp)) {
                 Icon(painter = painterResource(if (isBookmarked) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark), contentDescription = "Bookmark", tint = if (isBookmarked) colors.onBackground else colors.onSurfaceVariant, modifier = Modifier.size(15.dp))
             }
-            IconButton(onClick = onShare, modifier = Modifier.size(32.dp)) {
-                Icon(painter = painterResource(R.drawable.ic_share), contentDescription = "Bagikan", tint = colors.onSurfaceVariant, modifier = Modifier.size(14.dp))
-            }
-            IconButton(onClick = onShareImage, modifier = Modifier.size(32.dp)) {
-                Icon(painter = painterResource(R.drawable.ic_layers), contentDescription = "Kartu ayat", tint = colors.onSurfaceVariant, modifier = Modifier.size(14.dp))
-            }
-            IconButton(onClick = onCopy, modifier = Modifier.size(32.dp)) {
-                Icon(painter = painterResource(R.drawable.ic_copy), contentDescription = "Salin", tint = colors.onSurfaceVariant, modifier = Modifier.size(14.dp))
+            Box {
+                IconButton(onClick = { moreExpanded = true }, modifier = Modifier.size(32.dp)) {
+                    Icon(painter = painterResource(R.drawable.ic_menu), contentDescription = "Aksi lainnya", tint = colors.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                }
+                DropdownMenu(
+                    expanded = moreExpanded,
+                    onDismissRequest = { moreExpanded = false }
+                ) {
+                    DropdownMenuItem(text = { Text("Tafsir") }, onClick = { moreExpanded = false; onTafsir() }, leadingIcon = { Icon(painterResource(R.drawable.ic_book_open), contentDescription = null) })
+                    DropdownMenuItem(text = { Text("Catatan") }, onClick = { moreExpanded = false; onNote() }, leadingIcon = { Icon(painterResource(R.drawable.ic_note), contentDescription = null) })
+                    DropdownMenuItem(text = { Text("Bagikan") }, onClick = { moreExpanded = false; onShare() }, leadingIcon = { Icon(painterResource(R.drawable.ic_share), contentDescription = null) })
+                    DropdownMenuItem(text = { Text("Kartu ayat") }, onClick = { moreExpanded = false; onShareImage() }, leadingIcon = { Icon(painterResource(R.drawable.ic_layers), contentDescription = null) })
+                    DropdownMenuItem(text = { Text("Salin") }, onClick = { moreExpanded = false; onCopy() }, leadingIcon = { Icon(painterResource(R.drawable.ic_copy), contentDescription = null) })
+                }
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -1035,20 +1039,33 @@ private fun AyahBlock(
         }
         if ((showWordByWord || showTransliteration) && !words.isNullOrEmpty()) {
             Spacer(Modifier.height(10.dp))
-            Column(modifier = Modifier.padding(horizontal = 24.dp)) {
-                words.filter { !it.isEnd }.take(40).forEach { w ->
-                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                        if (showTransliteration && w.transliteration.isNotBlank()) {
-                            Text(w.transliteration, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, modifier = Modifier.weight(1f))
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                FlowRow(
+                    modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    words.filter { !it.isEnd }.take(40).forEach { w ->
+                        Column(
+                            modifier = Modifier
+                                .background(colors.surfaceVariant, RoundedCornerShape(14.dp))
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                w.text,
+                                fontFamily = ArabicFontFamily,
+                                fontSize = (arabicSize * 0.72f).sp,
+                                color = colors.onBackground
+                            )
+                            if (showTransliteration && w.transliteration.isNotBlank()) {
+                                Text(w.transliteration, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                            }
+                            if (showWordByWord && w.translation.isNotBlank()) {
+                                Text(w.translation, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                            }
                         }
-                        if (showWordByWord && w.translation.isNotBlank()) {
-                            Text(w.translation, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant.copy(alpha = 0.9f), modifier = Modifier.weight(1f))
-                        }
-                        Text(w.text, fontFamily = ArabicFontFamily, fontSize = (arabicSize * 0.8f).sp, color = colors.onBackground)
                     }
-                }
-                if (words.size > 41) {
-                    Text("…", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 }
             }
         }

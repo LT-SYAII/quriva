@@ -43,6 +43,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import com.quriva.app.ui.theme.fade
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
@@ -77,6 +82,8 @@ fun SearchScreen(
     )
     val focusManager = LocalFocusManager.current
     val colors = MaterialTheme.colorScheme
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -89,53 +96,14 @@ fun SearchScreen(
         ) {
             FeatureTopBar("Cari ayat", "6.236 ayat · pencarian offline", onBack)
 
-            LiquidGlass(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 10.dp),
-                radius = 24.dp,
-                tint = 0.14f
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .background(colors.onBackground, RoundedCornerShape(14.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_search),
-                            contentDescription = null,
-                            tint = colors.background,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            "PENCARIAN OFFLINE",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.3.sp,
-                            color = colors.onSurfaceVariant
-                        )
-                        Text("Arab · terjemahan · referensi", style = MaterialTheme.typography.bodyMedium, color = colors.onBackground)
-                    }
-                    Text("6.236", style = MaterialTheme.typography.headlineSmall, color = colors.onBackground)
-                }
-            }
-
             OutlinedTextField(
                 value = viewModel.query,
                 onValueChange = viewModel::onQueryChange,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp),
+                    .padding(top = 12.dp)
+                    .focusRequester(focusRequester),
                 placeholder = {
                     Text(
                         text = "Teks Arab, terjemahan, atau 2:255",
@@ -170,7 +138,7 @@ fun SearchScreen(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = colors.surfaceVariant,
                     unfocusedContainerColor = colors.surfaceVariant,
-                    focusedBorderColor = colors.outline,
+                    focusedBorderColor = colors.onBackground.fade(0.4f),
                     unfocusedBorderColor = Color.Transparent,
                     cursorColor = colors.onSurface
                 )
@@ -191,11 +159,6 @@ fun SearchScreen(
                     )
                     !viewModel.isIndexReady -> Text(
                         text = "Menyiapkan indeks...",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colors.onSurfaceVariant
-                    )
-                    viewModel.query.isBlank() -> Text(
-                        text = "Pencarian di seluruh Al-Qur'an",
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurfaceVariant
                     )
