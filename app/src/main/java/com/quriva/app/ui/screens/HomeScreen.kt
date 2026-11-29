@@ -142,13 +142,6 @@ private class HomeActions(
     val openSettings: () -> Unit
 )
 
-private class HomeMenuEntry(
-    val title: String,
-    val subtitle: String,
-    val icon: Int,
-    val onClick: () -> Unit
-)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -169,7 +162,8 @@ fun HomeScreen(
     onOpenFriday: () -> Unit,
     onOpenPrayer: () -> Unit,
     onOpenKhatam: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onOpenMenu: () -> Unit
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
@@ -248,8 +242,6 @@ fun HomeScreen(
     val resumeSurah = prefs.lastRead?.surahNumber ?: 1
     val resumeArabicName = allSurahs.firstOrNull { it.number == resumeSurah }?.nameArabic.orEmpty()
     val dueReviews = prefs.memorizationEntries.count { it.reviewAt <= System.currentTimeMillis() }
-
-    var menuOpen by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
@@ -383,7 +375,7 @@ fun HomeScreen(
                 GlassDockItem(R.drawable.ic_book_open, "Beranda", selected = true) {},
                 GlassDockItem(R.drawable.ic_search, "Cari", onClick = onOpenSearch),
                 GlassDockItem(R.drawable.ic_bookmark, "Simpan", onClick = onOpenBookmarks),
-                GlassDockItem(R.drawable.ic_menu, "Menu", onClick = { menuOpen = true })
+                GlassDockItem(R.drawable.ic_menu, "Menu", onClick = onOpenMenu)
             ),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -392,24 +384,6 @@ fun HomeScreen(
         )
     }
 
-    if (menuOpen) {
-        ModalBottomSheet(
-            onDismissRequest = { menuOpen = false },
-            containerColor = colors.surface,
-            shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-            dragHandle = { BottomSheetDefaults.DragHandle(color = colors.outline) }
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 680.dp)
-                    .verticalScroll(rememberScrollState())
-                    .navigationBarsPadding()
-            ) {
-                HomeFeatureMenu(actions = actions, onClose = { menuOpen = false })
-            }
-        }
-    }
 }
 
 @Composable
@@ -576,32 +550,35 @@ private fun HomeQuickActions(actions: HomeActions) {
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         items.forEach { (icon, label, onClick) ->
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally
+            Surface(
+                onClick = onClick,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(66.dp),
+                shape = RoundedCornerShape(18.dp),
+                color = colors.surfaceVariant,
+                border = BorderStroke(1.dp, colors.outlineVariant)
             ) {
-                LiquidGlass(
-                    modifier = Modifier.size(48.dp),
-                    radius = 15.dp,
-                    tint = 0.025f,
-                    frost = 0.12f,
-                    onClick = onClick
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(icon),
-                            contentDescription = label,
-                            tint = colors.onBackground,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    Icon(
+                        painter = painterResource(icon),
+                        contentDescription = null,
+                        tint = colors.onSurface,
+                        modifier = Modifier.size(21.dp)
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.onSurface,
+                        maxLines = 1
+                    )
                 }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.onSurfaceVariant
-                )
             }
         }
     }
@@ -693,208 +670,6 @@ private fun HomeMetricsRow(
                 modifier = Modifier.fillMaxWidth().height(3.dp).clip(CircleShape),
                 color = colors.onBackground,
                 trackColor = colors.outlineVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun ColumnScope.HomeFeatureMenu(actions: HomeActions, onClose: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val groups = listOf(
-        "Baca" to listOf(
-            HomeMenuEntry("Juz", "30 juz Al-Qur'an", R.drawable.ic_layers, actions.openJuz),
-            HomeMenuEntry("Halaman mushaf", "604 halaman", R.drawable.ic_book_open, actions.openPages),
-            HomeMenuEntry("Navigasi", "Hizb, rub, manzil", R.drawable.ic_navigation, actions.openNavigation)
-        ),
-        "Ibadah" to listOf(
-            HomeMenuEntry("Salat & kiblat", "Jadwal offline dan arah", R.drawable.ic_schedule, actions.openPrayer),
-            HomeMenuEntry("Khatam", "Target dan proyeksi", R.drawable.ic_chart, actions.openKhatam),
-            HomeMenuEntry("Hafalan", "Murajaah dan audio", R.drawable.ic_book_open, actions.openMemorization),
-            HomeMenuEntry("Koleksi Islami", "Doa, dzikir, hadis", R.drawable.ic_bookmark, actions.openContent),
-            HomeMenuEntry("Kalender", "Peristiwa hijriah", R.drawable.ic_schedule, actions.openCalendar),
-            HomeMenuEntry("Hari Jumat", "Al-Kahf dan amalan", R.drawable.ic_notification, actions.openFriday)
-        ),
-        "Belajar & audio" to listOf(
-            HomeMenuEntry("Audio offline", "Unduh surah atau juz", R.drawable.ic_headphones, actions.openAudioDownloads),
-            HomeMenuEntry("Panduan tajwid", "Warna dan latihan", R.drawable.ic_tune, actions.openTajweed)
-        ),
-        "Simpanan" to listOf(
-            HomeMenuEntry("Bookmark", "Folder dan tag", R.drawable.ic_bookmark, actions.openBookmarks),
-            HomeMenuEntry("Catatan", "Refleksi per ayat", R.drawable.ic_copy, actions.openNotes),
-            HomeMenuEntry("Aktivitas", "Streak dan ritme", R.drawable.ic_chart, actions.openProgress)
-        ),
-        "Aplikasi" to listOf(
-            HomeMenuEntry("Pengaturan", "Tampilan dan pengingat", R.drawable.ic_tune, actions.openSettings)
-        )
-    )
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 18.dp)
-            .padding(top = 4.dp, bottom = 20.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Menu Quriva",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = colors.onBackground
-                )
-                Text(
-                    text = "Semua fitur dalam satu lembar kaca.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant
-                )
-            }
-            GlassIconButton(
-                icon = R.drawable.ic_close,
-                contentDescription = "Tutup menu",
-                onClick = onClose,
-                modifier = Modifier.size(42.dp),
-                iconSize = 17.dp
-            )
-        }
-
-        Spacer(Modifier.height(16.dp))
-        LiquidGlass(
-            modifier = Modifier.fillMaxWidth(),
-            radius = 24.dp,
-            tint = 0.24f,
-            onClick = {
-                onClose()
-                actions.openSearch()
-            }
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 15.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(shape = CircleShape, color = colors.onBackground) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_search),
-                        contentDescription = null,
-                        tint = colors.background,
-                        modifier = Modifier.padding(9.dp).size(17.dp)
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Cari ayat",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.onBackground
-                    )
-                    Text(
-                        text = "6.236 ayat, pencarian offline",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.onSurfaceVariant
-                    )
-                }
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_forward),
-                    contentDescription = null,
-                    tint = colors.onBackground,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-        }
-
-        groups.forEach { (title, entries) ->
-            Spacer(Modifier.height(18.dp))
-            Text(
-                text = title.uppercase(Locale.forLanguageTag("id-ID")),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.4.sp,
-                color = colors.onSurfaceVariant
-            )
-            Spacer(Modifier.height(8.dp))
-            entries.chunked(2).forEach { rowEntries ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
-                    rowEntries.forEach { entry ->
-                        MenuGlassTile(
-                            entry = entry,
-                            modifier = Modifier.weight(1f),
-                            onClose = onClose
-                        )
-                    }
-                    if (rowEntries.size == 1) {
-                        Spacer(Modifier.weight(1f))
-                    }
-                }
-                Spacer(Modifier.height(9.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun MenuGlassTile(
-    entry: HomeMenuEntry,
-    modifier: Modifier = Modifier,
-    onClose: () -> Unit
-) {
-    val colors = MaterialTheme.colorScheme
-    LiquidGlass(
-        modifier = modifier.height(116.dp),
-        radius = 22.dp,
-        tint = 0.08f,
-        onClick = {
-            onClose()
-            entry.onClick()
-        }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(13.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    modifier = Modifier.size(34.dp),
-                    shape = RoundedCornerShape(11.dp),
-                    color = colors.surfaceVariant
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(entry.icon),
-                            contentDescription = null,
-                            tint = colors.onBackground,
-                            modifier = Modifier.size(17.dp)
-                        )
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_forward),
-                    contentDescription = null,
-                    tint = colors.onSurfaceVariant,
-                    modifier = Modifier.size(13.dp)
-                )
-            }
-            Spacer(Modifier.weight(1f))
-            Text(
-                text = entry.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = entry.subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
             )
         }
     }

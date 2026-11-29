@@ -128,7 +128,11 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
     }
 
     QurivaTheme(darkTheme = darkTheme, highContrast = prefs.highContrast, largeText = prefs.largeControls) {
-      CompositionLocalProvider(LocalReduceMotion provides prefs.reduceMotion) {
+      var showMenu by rememberSaveable { mutableStateOf(false) }
+      CompositionLocalProvider(
+          LocalReduceMotion provides prefs.reduceMotion,
+          LocalOpenAppMenu provides { showMenu = true }
+      ) {
         var showSettings by rememberSaveable { mutableStateOf(false) }
         val navController = rememberNavController()
 
@@ -171,7 +175,8 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                         onOpenFriday = { navController.navigate("friday") },
                         onOpenPrayer = { navController.navigate("prayer") },
                         onOpenKhatam = { navController.navigate("khatam") },
-                        onOpenSettings = { showSettings = true }
+                        onOpenSettings = { showSettings = true },
+                        onOpenMenu = { showMenu = true }
                     )
                 }
                 composable("search") {
@@ -285,6 +290,21 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                     showSettings = false
                 },
                 onDismiss = { showSettings = false }
+            )
+        }
+
+        if (showMenu) {
+            AppMenuSheet(
+                onDismiss = { showMenu = false },
+                onNavigate = { route ->
+                    val current = navController.currentBackStackEntry?.destination?.route
+                    if (route == "home") {
+                        navController.popBackStack("home", inclusive = false)
+                    } else if (current != route) {
+                        navController.navigate(route) { launchSingleTop = true }
+                    }
+                },
+                onOpenSettings = { showSettings = true }
             )
         }
 

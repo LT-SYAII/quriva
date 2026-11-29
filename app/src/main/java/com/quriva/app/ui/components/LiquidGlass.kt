@@ -90,11 +90,10 @@ fun LiquidGlass(
     )
     val intensity = (scale / 48f).coerceIn(0.45f, 1.6f)
     val white = Color.White
-    val base = if (dark) {
-        Color(0xFF171717).copy(alpha = (0.82f + frost * 0.05f + tint * 0.08f).coerceIn(0.82f, 0.96f))
-    } else {
-        Color(0xFFF7F7F5).copy(alpha = (0.86f + frost * 0.04f + tint * 0.05f).coerceIn(0.86f, 0.98f))
-    }
+    // Android cannot sample the window behind a composable, so transparency
+    // here only lets content ghost through. Keep the pane fully opaque and let
+    // the rim, bevel and sheen carry the glass cue.
+    val base = if (dark) Color(0xFF171717) else Color(0xFFF7F7F5)
     val rim = if (dark) white.copy(alpha = 0.13f) else white.copy(alpha = 0.42f)
     val rimSoft = if (dark) white.copy(alpha = 0.035f) else white.copy(alpha = 0.08f)
     val sheen = if (dark) white.copy(alpha = 0.045f * intensity) else white.copy(alpha = 0.12f * intensity)
@@ -278,6 +277,7 @@ fun GlassTopBar(
     trailing: @Composable RowScope.() -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
+    val openMenu = com.quriva.app.ui.LocalOpenAppMenu.current
     LiquidGlass(
         modifier = modifier
             .fillMaxWidth()
@@ -321,6 +321,16 @@ fun GlassTopBar(
                 }
             }
             trailing()
+            if (openMenu != null) {
+                Spacer(Modifier.width(4.dp))
+                GlassIconButton(
+                    icon = com.quriva.app.R.drawable.ic_menu,
+                    contentDescription = "Menu navigasi",
+                    onClick = openMenu,
+                    modifier = Modifier.size(42.dp),
+                    iconSize = 18.dp
+                )
+            }
         }
     }
 }

@@ -508,6 +508,7 @@ private fun ReaderTopBar(
     onOpenSettings: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val openMenu = com.quriva.app.ui.LocalOpenAppMenu.current
     LiquidGlass(
         modifier = Modifier
             .fillMaxWidth()
@@ -573,6 +574,16 @@ private fun ReaderTopBar(
                         tint = colors.onBackground,
                         modifier = Modifier.size(20.dp)
                     )
+                }
+                if (openMenu != null) {
+                    IconButton(onClick = openMenu) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_menu),
+                            contentDescription = "Menu navigasi",
+                            tint = colors.onBackground,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
             ReaderProgressBar(totalAyah = totalAyah, listState = listState)
