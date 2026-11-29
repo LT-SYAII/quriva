@@ -47,6 +47,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.backdrops.LayerBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Shape
+import android.os.Build
 
 /**
  * Black-and-white liquid glass surface inspired by the Aceternity component.
@@ -190,6 +201,37 @@ fun LiquidGlass(
     }
 }
 
+val LocalGlassBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
+
+@Composable
+fun GlassSurface(
+    backdrop: LayerBackdrop?,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val click = if (onClick == null) Modifier else Modifier.clickable(onClick = onClick)
+    val effectModifier = if (backdrop != null) {
+        modifier.drawBackdrop(
+            backdrop = backdrop,
+            shape = { shape },
+            effects = {
+                vibrancy()
+                blur(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 12.dp.toPx() else 0f)
+                lens(20.dp.toPx(), 28.dp.toPx())
+            },
+            onDrawSurface = {
+                drawRect(colors.onBackground.copy(alpha = 0.16f))
+            }
+        )
+    } else {
+        modifier.background(colors.surface.copy(alpha = 0.92f), shape)
+    }
+    Box(effectModifier.then(click), content = content)
+}
+
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
@@ -278,12 +320,12 @@ fun GlassTopBar(
 ) {
     val colors = MaterialTheme.colorScheme
     val openMenu = com.quriva.app.ui.LocalOpenAppMenu.current
-    LiquidGlass(
+    GlassSurface(
+        backdrop = LocalGlassBackdrop.current,
+        shape = RoundedCornerShape(26.dp),
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        radius = 26.dp,
-        tint = 0.10f
     ) {
         Row(
             modifier = Modifier
@@ -348,11 +390,10 @@ fun GlassBottomDock(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    GlassSurface(
+        backdrop = LocalGlassBackdrop.current,
+        shape = RoundedCornerShape(30.dp),
         modifier = modifier.fillMaxWidth(),
-        radius = 30.dp,
-        tint = 0.10f,
-        frost = 0.18f
     ) {
         Row(
             modifier = Modifier
@@ -398,12 +439,11 @@ fun QurivaBackdrop(
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = colors.background.luminance() < 0.4f
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colors.background)
-    ) {
-        content()
+    val backdrop = rememberLayerBackdrop()
+    CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+        Box(modifier = modifier.fillMaxSize().background(colors.background)) {
+            Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) { content() }
+        }
     }
 }
 
