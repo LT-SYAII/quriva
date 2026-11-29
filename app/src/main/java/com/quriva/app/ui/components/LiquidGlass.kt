@@ -38,6 +38,19 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.ceil
+import com.quriva.app.ui.theme.fade
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -76,6 +89,10 @@ data class LiquidGlassProps(
     val tint: Float = 0.12f
 )
 
+/**
+ * Legacy content surface. Glass is reserved for floating navigation controls;
+ * content cards use an honest opaque tonal surface instead.
+ */
 @Composable
 fun LiquidGlass(
     modifier: Modifier = Modifier,
@@ -90,118 +107,31 @@ fun LiquidGlass(
     content: @Composable BoxScope.() -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val dark = colors.background.luminance() < 0.4f
-    val shape = RoundedCornerShape(radius)
     val interaction = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val reduceMotion = com.quriva.app.ui.LocalReduceMotion.current
     val pressScale by animateFloatAsState(
-        targetValue = if (pressed) 0.985f else 1f,
+        targetValue = if (pressed && !reduceMotion) 0.985f else 1f,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "glassPress"
     )
-    val intensity = (scale / 48f).coerceIn(0.45f, 1.6f)
-    val white = Color.White
-    // Android cannot sample the window behind a composable, so transparency
-    // here only lets content ghost through. Keep the pane fully opaque and let
-    // the rim, bevel and sheen carry the glass cue.
-    val base = if (dark) Color(0xFF171717) else Color(0xFFF7F7F5)
-    val rim = if (dark) white.copy(alpha = 0.13f) else white.copy(alpha = 0.42f)
-    val rimSoft = if (dark) white.copy(alpha = 0.035f) else white.copy(alpha = 0.08f)
-    val sheen = if (dark) white.copy(alpha = 0.045f * intensity) else white.copy(alpha = 0.12f * intensity)
-    val clickable = if (onClick == null) {
-        Modifier
-    } else {
-        Modifier.clickable(
-            interactionSource = interaction,
-            indication = null,
-            onClick = onClick
-        )
-    }
-
-    Box(
-        modifier = modifier
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            }
-            .shadow(
-                elevation = if (dark) 6.dp else 10.dp,
-                shape = shape,
-                clip = false,
-                ambientColor = Color.Black.copy(alpha = if (dark) 0.22f else 0.08f),
-                spotColor = Color.Black.copy(alpha = if (dark) 0.28f else 0.12f)
-            )
-            .clip(shape)
-            .background(base)
-            .drawWithCache {
-                val w = size.width
-                val h = size.height
-                val corner = CornerRadius(radius.toPx())
-                val rimStroke = Stroke(width = 1.dp.toPx())
-                val bevel = bevelDepth.toPx().coerceAtMost(h * 0.42f)
-
-                onDrawBehind {
-                    // One quiet wash plus one highlight: the backdrop remains visible.
-                    drawRect(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                white.copy(alpha = if (dark) 0.025f else 0.06f),
-                                Color.Transparent,
-                                Color.Transparent
-                            )
-                        )
-                    )
-
-                    // A restrained top-left reflection, not a full-card sheen.
-                    drawRect(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                sheen.copy(alpha = sheen.alpha * 0.45f),
-                                Color.Transparent
-                            ),
-                            start = Offset.Zero,
-                            end = Offset(w * 0.72f, h * 0.34f)
-                        )
-                    )
-
-                    // Bevelled top edge, the "thick glass" cue.
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                white.copy(alpha = if (dark) 0.06f else 0.18f),
-                                Color.Transparent
-                            ),
-                            startY = 0f,
-                            endY = bevel
-                        )
-                    )
-
-                    // Outer rim.
-                    drawRoundRect(
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                rim,
-                                rimSoft,
-                                white.copy(alpha = if (dark) 0.12f else 0.55f),
-                                rimSoft
-                            ),
-                            start = Offset.Zero,
-                            end = Offset(w, h)
-                        ),
-                        cornerRadius = corner,
-                        style = rimStroke
-                    )
-
-                }
-            }
-            .then(clickable)
+    val clickable = if (onClick == null) Modifier else Modifier.clickable(
+        interactionSource = interaction,
+        indication = null,
+        onClick = onClick
+    )
+    Surface(
+        modifier = modifier.graphicsLayer { scaleX = pressScale; scaleY = pressScale }.then(clickable),
+        shape = RoundedCornerShape(radius),
+        color = colors.surfaceVariant,
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant)
     ) {
-        content()
+        Box { content() }
     }
 }
 
 val LocalGlassBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
+val LocalReduceTransparency = staticCompositionLocalOf { false }
 
 @Composable
 fun GlassSurface(
@@ -213,21 +143,24 @@ fun GlassSurface(
 ) {
     val colors = MaterialTheme.colorScheme
     val click = if (onClick == null) Modifier else Modifier.clickable(onClick = onClick)
+    val reduceTransparency = LocalReduceTransparency.current
+    val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val fill = if (reduceTransparency || !canBlur) colors.surface.fade(0.94f) else colors.onBackground.fade(0.16f)
     val effectModifier = if (backdrop != null) {
         modifier.drawBackdrop(
             backdrop = backdrop,
             shape = { shape },
             effects = {
-                vibrancy()
-                blur(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 12.dp.toPx() else 0f)
-                lens(20.dp.toPx(), 28.dp.toPx())
+                if (!reduceTransparency) {
+                    vibrancy()
+                    blur(if (canBlur) 12.dp.toPx() else 0f)
+                    lens(20.dp.toPx(), 28.dp.toPx())
+                }
             },
-            onDrawSurface = {
-                drawRect(colors.onBackground.copy(alpha = 0.16f))
-            }
+            onDrawSurface = { drawRect(fill) }
         )
     } else {
-        modifier.background(colors.surface.copy(alpha = 0.92f), shape)
+        modifier.background(fill, shape)
     }
     Box(effectModifier.then(click), content = content)
 }
@@ -432,6 +365,41 @@ fun GlassBottomDock(
     }
 }
 
+private fun islamicPatternTile(sizePx: Int, strokePx: Float, color: Color): ImageBitmap {
+    val bitmap = ImageBitmap(sizePx, sizePx)
+    val c = sizePx / 2f
+    val r = sizePx * 0.36f
+    CanvasDrawScope().draw(
+        Density(1f),
+        LayoutDirection.Ltr,
+        androidx.compose.ui.graphics.Canvas(bitmap),
+        Size(sizePx.toFloat(), sizePx.toFloat())
+    ) {
+        val diamond = Path().apply {
+            moveTo(c, c - r)
+            lineTo(c + r, c)
+            lineTo(c, c + r)
+            lineTo(c - r, c)
+            close()
+        }
+        drawPath(diamond, color, style = Stroke(strokePx))
+        val d = r / 1.4142f
+        val square = Path().apply {
+            moveTo(c - d, c - d)
+            lineTo(c + d, c - d)
+            lineTo(c + d, c + d)
+            lineTo(c - d, c + d)
+            close()
+        }
+        drawPath(square, color, style = Stroke(strokePx))
+        drawLine(color, Offset(0f, c), Offset(c - r, c), strokePx)
+        drawLine(color, Offset(c + r, c), Offset(sizePx.toFloat(), c), strokePx)
+        drawLine(color, Offset(c, 0f), Offset(c, c - r), strokePx)
+        drawLine(color, Offset(c, c + r), Offset(c, sizePx.toFloat()), strokePx)
+    }
+    return bitmap
+}
+
 @Composable
 fun QurivaBackdrop(
     modifier: Modifier = Modifier,
@@ -439,10 +407,47 @@ fun QurivaBackdrop(
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = colors.background.luminance() < 0.4f
+    val density = LocalDensity.current
+    val tilePx = with(density) { 56.dp.toPx() }.toInt().coerceAtLeast(2)
+    val strokePx = with(density) { 1.dp.toPx() }
+    val tile = remember(dark, tilePx, strokePx) {
+        islamicPatternTile(tilePx, strokePx, if (dark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.05f))
+    }
+    val patternBrush = remember(tile) { ShaderBrush(ImageShader(tile, TileMode.Repeated, TileMode.Repeated)) }
+    val warm = Color(0xFFDEBE80)
+    val cool = Color(0xFF6EAA9B)
     val backdrop = rememberLayerBackdrop()
+
     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
-        Box(modifier = modifier.fillMaxSize().background(colors.background)) {
-            Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) { content() }
+        Box(modifier = modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
+                Canvas(Modifier.fillMaxSize()) {
+                    drawRect(if (dark) Color(0xFF070707) else Color(0xFFF2F2F0))
+                    drawRect(
+                        Brush.radialGradient(
+                            listOf(warm.copy(alpha = if (dark) 0.26f else 0.14f), Color.Transparent),
+                            center = Offset(size.width * 0.92f, size.height * 0.06f),
+                            radius = size.width * 0.78f
+                        )
+                    )
+                    drawRect(
+                        Brush.radialGradient(
+                            listOf(cool.copy(alpha = if (dark) 0.14f else 0.08f), Color.Transparent),
+                            center = Offset(size.width * 0.04f, size.height * 0.42f),
+                            radius = size.width * 0.72f
+                        )
+                    )
+                    drawRect(
+                        Brush.radialGradient(
+                            listOf(warm.copy(alpha = if (dark) 0.12f else 0.06f), Color.Transparent),
+                            center = Offset(size.width * 0.5f, size.height),
+                            radius = size.width * 0.8f
+                        )
+                    )
+                    drawRect(patternBrush)
+                }
+                Box(Modifier.fillMaxSize()) { content() }
+            }
         }
     }
 }

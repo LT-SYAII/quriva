@@ -55,6 +55,7 @@ import com.quriva.app.ui.screens.FridayScreen
 import com.quriva.app.ui.screens.KhatamScreen
 import com.quriva.app.ui.screens.PrayerScreen
 import com.quriva.app.ui.components.QurivaBackdrop
+import com.quriva.app.ui.components.LocalReduceTransparency
 import com.quriva.app.ui.theme.QurivaTheme
 
 @Composable
@@ -131,6 +132,7 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
       var showMenu by rememberSaveable { mutableStateOf(false) }
       CompositionLocalProvider(
           LocalReduceMotion provides prefs.reduceMotion,
+          LocalReduceTransparency provides prefs.highContrast,
           LocalOpenAppMenu provides { showMenu = true }
       ) {
         var showSettings by rememberSaveable { mutableStateOf(false) }
