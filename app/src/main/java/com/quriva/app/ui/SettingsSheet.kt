@@ -1,6 +1,7 @@
 package com.quriva.app.ui
 
 import com.quriva.app.ui.theme.fade
+import com.quriva.app.ui.components.GlassCard
 
 import android.Manifest
 import android.app.Activity
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -398,10 +400,10 @@ fun SettingsSheet(
                 prefs.reminderEnabled
             ) { toggleReminder() }
             Spacer(Modifier.height(8.dp))
-            LiquidGlass(
+            GlassCard(
                 onClick = { pickReminderTime() },
                 radius = 14.dp,
-                tint = 0.06f,
+                contentPadding = PaddingValues(0.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -437,9 +439,9 @@ fun SettingsSheet(
             }
             if (notificationAccess != NotificationAccess.GRANTED) {
                 Spacer(Modifier.height(8.dp))
-                LiquidGlass(
+                GlassCard(
                     radius = 14.dp,
-                    tint = 0.10f,
+                    contentPadding = PaddingValues(0.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
@@ -505,9 +507,9 @@ fun SettingsSheet(
             PreviewCard(prefs)
 
             Spacer(Modifier.height(24.dp))
-            LiquidGlass(
+            GlassCard(
                 radius = 18.dp,
-                tint = 0.06f,
+                contentPadding = PaddingValues(0.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp).animateContentSize()) {
@@ -656,10 +658,10 @@ private fun sliderColors() = SliderDefaults.colors(
 @Composable
 private fun PreviewCard(prefs: AppPreferences) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    GlassCard(
         modifier = Modifier.fillMaxWidth(),
         radius = 20.dp,
-        tint = 0.10f
+        contentPadding = PaddingValues(0.dp),
     ) {
         Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
