@@ -1,5 +1,7 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.theme.fade
+
 import android.Manifest
 import android.app.AlarmManager
 import android.content.Context
@@ -172,10 +174,10 @@ fun PrayerScreen(prefs: AppPreferences, onBack: () -> Unit) {
         }
     }
 
-    Surface(Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
+    Surface(Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
         Scaffold(
             modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-            containerColor = colors.surface.copy(alpha = 0f),
+            containerColor = colors.surface.fade(0f),
             topBar = {
                 FeatureTopBar(
                     title = "Jadwal Salat",
@@ -320,7 +322,7 @@ private fun NextPrayerHero(
             Box(
                 Modifier.size(200.dp).align(Alignment.TopEnd).background(
                     Brush.radialGradient(
-                        listOf(colors.onBackground.copy(alpha = .08f), Color.Transparent)
+                        listOf(colors.onBackground.fade(.08f), Color.Transparent)
                     ),
                     CircleShape
                 )
@@ -329,7 +331,7 @@ private fun NextPrayerHero(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier.size(40.dp).background(
-                            colors.onBackground.copy(alpha = .08f),
+                            colors.onBackground.fade(.08f),
                             RoundedCornerShape(13.dp)
                         ),
                         contentAlignment = Alignment.Center
@@ -446,7 +448,7 @@ private fun DayScheduleCard(
                 if (index > 0) {
                     HorizontalDivider(
                         Modifier.padding(horizontal = 17.dp),
-                        color = colors.outlineVariant.copy(alpha = .7f)
+                        color = colors.outlineVariant.fade(.7f)
                     )
                 }
                 Row(

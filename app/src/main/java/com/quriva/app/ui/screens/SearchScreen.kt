@@ -87,7 +87,7 @@ fun SearchScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = colors.background.copy(alpha = 0f)
+        color = colors.background.fade(0f)
     ) {
         Column(
             modifier = Modifier

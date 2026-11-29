@@ -1,5 +1,7 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.theme.fade
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -154,7 +156,7 @@ private fun WorshipRow(
                             modifier = Modifier
                                 .size(20.dp)
                                 .background(
-                                    if (done) colors.inverseOnSurface.copy(alpha = .16f)
+                                    if (done) colors.inverseOnSurface.fade(.16f)
                                     else Color.Transparent,
                                     CircleShape
                                 ),

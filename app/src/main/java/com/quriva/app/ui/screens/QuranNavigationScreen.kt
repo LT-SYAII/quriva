@@ -1,5 +1,7 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.theme.fade
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -89,7 +91,7 @@ fun QuranNavigationScreen(
     }
     val colors = MaterialTheme.colorScheme
 
-    Surface(Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
+    Surface(Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             FeatureTopBar("Navigasi Al-Qur'an", "6.236 ayat · seluruh data offline", onBack)
             LazyColumn(
@@ -105,7 +107,7 @@ fun QuranNavigationScreen(
                         Column(Modifier.padding(19.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(
-                                    Modifier.size(42.dp).background(colors.onBackground.copy(alpha = .12f), RoundedCornerShape(14.dp)),
+                                    Modifier.size(42.dp).background(colors.onBackground.fade(.12f), RoundedCornerShape(14.dp)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(painterResource(R.drawable.ic_navigation), null, Modifier.size(20.dp))
@@ -113,7 +115,7 @@ fun QuranNavigationScreen(
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text("Temukan titik bacaan", style = MaterialTheme.typography.titleLarge)
-                                    Text("Hizb, rub, manzil, ruku, dan sajdah", style = MaterialTheme.typography.labelSmall, color = colors.onBackground.copy(alpha = .62f))
+                                    Text("Hizb, rub, manzil, ruku, dan sajdah", style = MaterialTheme.typography.labelSmall, color = colors.onBackground.fade(.62f))
                                 }
                             }
                             Spacer(Modifier.height(15.dp))

@@ -1,5 +1,7 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.theme.fade
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,7 +44,7 @@ fun PagesScreen(
 ) {
     val colors = MaterialTheme.colorScheme
     val pages = (1..604).toList()
-    Surface(modifier = Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
+    Surface(modifier = Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
         Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             FeatureTopBar("Halaman Mushaf", "604 halaman · Madinah", onBack)
             LiquidGlass(

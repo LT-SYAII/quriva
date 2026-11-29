@@ -981,7 +981,7 @@ private fun AyatOfDayCard(item: SearchResult, onOpen: () -> Unit) {
                 fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
                 fontSize = 104.sp,
                 lineHeight = 86.sp,
-                color = colors.onBackground.copy(alpha = 0.06f),
+                color = colors.onBackground.fade(0.06f),
                 modifier = Modifier.align(Alignment.TopEnd).padding(end = 14.dp)
             )
             Column(modifier = Modifier.padding(20.dp)) {
@@ -1135,7 +1135,7 @@ private fun TodayRhythmCard(stats: StreakStats, onOpen: () -> Unit) {
                     val barColor = when {
                         total == 0 -> colors.outlineVariant
                         isToday -> colors.onBackground
-                        else -> colors.onSurfaceVariant.copy(alpha = 0.5f)
+                        else -> colors.onSurfaceVariant.fade(0.5f)
                     }
                     Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(

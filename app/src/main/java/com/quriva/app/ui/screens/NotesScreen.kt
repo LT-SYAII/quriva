@@ -1,5 +1,7 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.theme.fade
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -54,7 +56,7 @@ fun NotesScreen(
     var query by remember { mutableStateOf("") }
     val visible = remember(notes, query) { notes.filter { query.isBlank() || it.surahName.contains(query, true) || it.text.contains(query, true) } }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
+    Surface(modifier = Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
         Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             FeatureTopBar(
                 "Catatan pribadi",

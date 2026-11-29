@@ -1,5 +1,7 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.theme.fade
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -73,7 +75,7 @@ fun ProgressScreen(
     val stats = ProgressViewModel.compute(prefs)
     var range by remember { mutableStateOf(StreakRange.DAILY) }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
+    Surface(modifier = Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
         Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             FeatureTopBar(
                 title = "Aktivitas Tilawah",
@@ -172,7 +174,7 @@ private fun HeroStreakCard(stats: StreakStats) {
                     .align(Alignment.TopEnd)
                     .background(
                         Brush.radialGradient(
-                            listOf(colors.onBackground.copy(alpha = 0.10f), Color.Transparent)
+                            listOf(colors.onBackground.fade(0.10f), Color.Transparent)
                         ),
                         CircleShape
                     )
@@ -185,7 +187,7 @@ private fun HeroStreakCard(stats: StreakStats) {
                     Canvas(modifier = Modifier.size(104.dp)) {
                         val stroke = 10.dp.toPx()
                         drawArc(
-                            color = colors.onBackground.copy(alpha = 0.14f),
+                            color = colors.onBackground.fade(0.14f),
                             startAngle = -220f, sweepAngle = 260f, useCenter = false,
                             style = Stroke(width = stroke, cap = StrokeCap.Round)
                         )
@@ -341,9 +343,9 @@ private fun Heatmap(stats: StreakStats) {
                     val total = d.readCount + d.playCount
                     val (bg, fg) = when {
                         total >= 40 -> colors.onBackground to colors.background
-                        total >= 20 -> colors.onBackground.copy(alpha = 0.7f) to colors.background
-                        total >= 5 -> colors.onBackground.copy(alpha = 0.4f) to colors.onBackground
-                        total > 0 -> colors.onBackground.copy(alpha = 0.18f) to colors.onBackground
+                        total >= 20 -> colors.onBackground.fade(0.7f) to colors.background
+                        total >= 5 -> colors.onBackground.fade(0.4f) to colors.onBackground
+                        total > 0 -> colors.onBackground.fade(0.18f) to colors.onBackground
                         else -> colors.background to colors.onSurfaceVariant
                     }
                     val dayNum = try { SimpleDateFormat("d", Locale.forLanguageTag("id-ID")).format(SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(d.date)!!) } catch (_: Throwable) { "" }
@@ -365,7 +367,7 @@ private fun Legend() {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Sedikit", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         listOf(0.18f, 0.4f, 0.7f, 1f).forEach { a ->
-            Box(modifier = Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(colors.onBackground.copy(alpha = a)))
+            Box(modifier = Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(colors.onBackground.fade(a)))
         }
         Text("Banyak", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
     }

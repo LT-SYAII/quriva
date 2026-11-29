@@ -1,5 +1,7 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.theme.fade
+
 import android.app.Application
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
@@ -63,7 +65,7 @@ fun JuzScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = colors.background.copy(alpha = 0f)
+        color = colors.background.fade(0f)
     ) {
         Column(
             modifier = Modifier
@@ -169,7 +171,7 @@ private fun JuzIntro() {
                     text = "AL-QUR'AN",
                     style = MaterialTheme.typography.labelSmall,
                     letterSpacing = 1.8.sp,
-                    color = colors.onBackground.copy(alpha = 0.55f)
+                    color = colors.onBackground.fade(0.55f)
                 )
                 Spacer(Modifier.height(7.dp))
                 Text(
@@ -181,7 +183,7 @@ private fun JuzIntro() {
                 Text(
                     text = "6.236 ayat · 114 surah",
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.onBackground.copy(alpha = 0.65f)
+                    color = colors.onBackground.fade(0.65f)
                 )
             }
             Text(
@@ -243,7 +245,7 @@ private fun JuzRow(
                 Text(
                     text = "${juz.ayahCount} ayat",
                     style = MaterialTheme.typography.labelSmall,
-                    color = colors.onSurfaceVariant.copy(alpha = 0.8f)
+                    color = colors.onSurfaceVariant.fade(0.8f)
                 )
             }
             Surface(

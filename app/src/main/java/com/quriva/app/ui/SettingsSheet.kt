@@ -1,5 +1,7 @@
 package com.quriva.app.ui
 
+import com.quriva.app.ui.theme.fade
+
 import android.Manifest
 import android.app.Activity
 import android.app.TimePickerDialog
@@ -552,7 +554,7 @@ fun SettingsSheet(
                     Text(
                         "Pembaruan diperiksa otomatis saat aplikasi dibuka. APK terbaru dapat diunduh dan dipasang langsung dari aplikasi, tanpa perlu membuka GitHub.",
                         style = MaterialTheme.typography.labelSmall,
-                        color = colors.onSurfaceVariant.copy(alpha = 0.8f)
+                        color = colors.onSurfaceVariant.fade(0.8f)
                     )
                     if (updateNotificationAccess != NotificationAccess.GRANTED) {
                         Spacer(Modifier.height(8.dp))

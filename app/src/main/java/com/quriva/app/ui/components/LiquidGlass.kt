@@ -335,7 +335,7 @@ fun GlassBottomDock(
             verticalAlignment = Alignment.CenterVertically
         ) {
             items.forEach { item ->
-                val background = if (item.selected) colors.onBackground.copy(alpha = 0.14f) else Color.Transparent
+                val background = if (item.selected) colors.onBackground.fade(0.14f) else Color.Transparent
                 val foreground = if (item.selected) colors.background else colors.onSurfaceVariant
                 Column(
                     modifier = Modifier

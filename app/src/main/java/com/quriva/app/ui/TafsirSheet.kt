@@ -1,5 +1,7 @@
 package com.quriva.app.ui
 
+import com.quriva.app.ui.theme.fade
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -301,8 +303,8 @@ private fun TafsirChip(
             Text(
                 text = option.language,
                 style = MaterialTheme.typography.labelSmall,
-                color = if (selected) colors.background.copy(alpha = 0.7f)
-                else colors.onSurfaceVariant.copy(alpha = 0.8f)
+                color = if (selected) colors.background.fade(0.7f)
+                else colors.onSurfaceVariant.fade(0.8f)
             )
         }
     }

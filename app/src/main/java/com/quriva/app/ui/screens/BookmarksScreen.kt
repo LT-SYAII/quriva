@@ -1,5 +1,7 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.theme.fade
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -77,7 +79,7 @@ fun BookmarksScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = colors.background.copy(alpha = 0f)
+        color = colors.background.fade(0f)
     ) {
         Column(
             modifier = Modifier

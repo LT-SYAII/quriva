@@ -1,5 +1,7 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.theme.fade
+
 import android.os.StatFs
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -166,10 +168,10 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
         scope.launch { snackbar.showSnackbar("${surah.latinName} ditambahkan ke antrean") }
     }
 
-    Surface(Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
+    Surface(Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
         Scaffold(
             modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-            containerColor = colors.surface.copy(alpha = 0f),
+            containerColor = colors.surface.fade(0f),
             snackbarHost = { SnackbarHost(snackbar) },
             topBar = {
                 FeatureTopBar(
@@ -415,7 +417,7 @@ private fun AudioStorageHero(
             Box(
                 modifier = Modifier.size(170.dp).align(Alignment.TopEnd).background(
                     androidx.compose.ui.graphics.Brush.radialGradient(
-                        listOf(colors.onBackground.copy(alpha = .13f), Color.Transparent)
+                        listOf(colors.onBackground.fade(.13f), Color.Transparent)
                     ),
                     CircleShape
                 )
@@ -423,7 +425,7 @@ private fun AudioStorageHero(
             Column(Modifier.padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        modifier = Modifier.size(43.dp).background(colors.onBackground.copy(alpha = .12f), RoundedCornerShape(14.dp)),
+                        modifier = Modifier.size(43.dp).background(colors.onBackground.fade(.12f), RoundedCornerShape(14.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(painterResource(R.drawable.ic_headphones), null, Modifier.size(21.dp))
@@ -434,7 +436,7 @@ private fun AudioStorageHero(
                         Text("$downloadedCount surah", style = MaterialTheme.typography.headlineMedium)
                     }
                     if (activeCount > 0) {
-                        Surface(shape = CircleShape, color = colors.onBackground.copy(alpha = .12f)) {
+                        Surface(shape = CircleShape, color = colors.onBackground.fade(.12f)) {
                             Text("$activeCount antre", Modifier.padding(horizontal = 10.dp, vertical = 6.dp), style = MaterialTheme.typography.labelSmall)
                         }
                     }
@@ -492,7 +494,7 @@ private fun AudioSurahCard(
             Row(Modifier.padding(start = 14.dp, end = 7.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier.size(43.dp).background(
-                        if (selected) colors.inverseOnSurface.copy(alpha = .13f) else colors.background,
+                        if (selected) colors.inverseOnSurface.fade(.13f) else colors.background,
                         RoundedCornerShape(14.dp)
                     ),
                     contentAlignment = Alignment.Center
@@ -514,7 +516,7 @@ private fun AudioSurahCard(
                             else -> "${surah.ayahCount} ayat · belum diunduh"
                         },
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (selected) colors.inverseOnSurface.copy(alpha = .64f) else colors.onSurfaceVariant
+                        color = if (selected) colors.inverseOnSurface.fade(.64f) else colors.onSurfaceVariant
                     )
                 }
                 if (!selectionMode) {

@@ -1,5 +1,7 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.theme.fade
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -114,7 +116,7 @@ fun PageDetailScreen(
             }
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
+    Surface(modifier = Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
         Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             val pageMeta = verses.firstOrNull()
             FeatureTopBar(

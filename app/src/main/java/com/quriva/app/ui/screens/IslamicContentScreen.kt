@@ -1,5 +1,7 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.theme.fade
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
@@ -118,7 +120,7 @@ fun IslamicContentScreen(prefs: AppPreferences, onBack: () -> Unit) {
         ContentTab.HADITH -> filteredHadith.size
     }
 
-    Surface(Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
+    Surface(Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             FeatureTopBar("Koleksi Islami", "Bacaan tepercaya · tersedia offline", onBack)
             LazyColumn(
@@ -293,7 +295,7 @@ private fun ContentOverviewCard(total: Int, favorites: Int) {
         Box(Modifier.fillMaxWidth()) {
             Box(
                 Modifier.size(180.dp).align(Alignment.TopEnd).background(
-                    Brush.radialGradient(listOf(colors.onBackground.copy(alpha = .13f), Color.Transparent)),
+                    Brush.radialGradient(listOf(colors.onBackground.fade(.13f), Color.Transparent)),
                     CircleShape
                 )
             )

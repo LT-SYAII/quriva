@@ -1,5 +1,7 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.theme.fade
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -106,10 +108,10 @@ fun KhatamScreen(
         )
     }
 
-    Surface(Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
+    Surface(Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
         Scaffold(
             modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-            containerColor = colors.surface.copy(alpha = 0f),
+            containerColor = colors.surface.fade(0f),
             topBar = {
                 FeatureTopBar(
                     title = "Rencana Khatam",
@@ -249,7 +251,7 @@ private fun KhatamHero(stats: KhatamStats) {
             Box(
                 Modifier.size(220.dp).align(Alignment.TopEnd).background(
                     Brush.radialGradient(
-                        listOf(colors.onBackground.copy(alpha = .12f), Color.Transparent)
+                        listOf(colors.onBackground.fade(.12f), Color.Transparent)
                     ),
                     CircleShape
                 )
@@ -258,7 +260,7 @@ private fun KhatamHero(stats: KhatamStats) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         Modifier.size(40.dp).background(
-                            colors.onBackground.copy(alpha = .12f),
+                            colors.onBackground.fade(.12f),
                             RoundedCornerShape(13.dp)
                         ),
                         contentAlignment = Alignment.Center
@@ -276,7 +278,7 @@ private fun KhatamHero(stats: KhatamStats) {
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.3.sp,
-                            color = colors.onBackground.copy(alpha = .6f)
+                            color = colors.onBackground.fade(.6f)
                         )
                         Text(
                             if (stats.started) {
@@ -285,10 +287,10 @@ private fun KhatamHero(stats: KhatamStats) {
                                 "Belum dimulai"
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = colors.onBackground.copy(alpha = .72f)
+                            color = colors.onBackground.fade(.72f)
                         )
                     }
-                    Surface(shape = CircleShape, color = colors.onBackground.copy(alpha = .12f)) {
+                    Surface(shape = CircleShape, color = colors.onBackground.fade(.12f)) {
                         Text(
                             "$percent%",
                             Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
@@ -308,7 +310,7 @@ private fun KhatamHero(stats: KhatamStats) {
                     Text(
                         "%",
                         style = MaterialTheme.typography.headlineSmall,
-                        color = colors.onBackground.copy(alpha = .65f),
+                        color = colors.onBackground.fade(.65f),
                         modifier = Modifier.padding(bottom = 8.dp, start = 2.dp)
                     )
                     Spacer(Modifier.weight(1f))
@@ -321,7 +323,7 @@ private fun KhatamHero(stats: KhatamStats) {
                             if (stats.started) "Halaman ${stats.currentPage} dari 604"
                             else "${stats.totalVerses} ayat total",
                             style = MaterialTheme.typography.labelSmall,
-                            color = colors.onBackground.copy(alpha = .62f)
+                            color = colors.onBackground.fade(.62f)
                         )
                     }
                 }
@@ -330,7 +332,7 @@ private fun KhatamHero(stats: KhatamStats) {
                     progress = { stats.percent },
                     modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
                     color = colors.onBackground,
-                    trackColor = colors.onBackground.copy(alpha = .15f)
+                    trackColor = colors.onBackground.fade(.15f)
                 )
                 Spacer(Modifier.height(12.dp))
                 Text(
@@ -344,7 +346,7 @@ private fun KhatamHero(stats: KhatamStats) {
                         "Pilih target hari di bawah untuk memulai rencana khatam."
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.onBackground.copy(alpha = .74f)
+                    color = colors.onBackground.fade(.74f)
                 )
             }
         }

@@ -1,5 +1,7 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.theme.fade
+
 import android.app.Application
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -981,7 +983,7 @@ private fun AyahBlock(
 ) {
     val colors = MaterialTheme.colorScheme
     val bg by animateColorAsState(
-        targetValue = if (isPlaying) colors.onBackground.copy(alpha = 0.06f) else Color.Transparent,
+        targetValue = if (isPlaying) colors.onBackground.fade(0.06f) else Color.Transparent,
         animationSpec = tween(260),
         label = "playingAyahBackground"
     )

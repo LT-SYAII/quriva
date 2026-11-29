@@ -1,5 +1,7 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.theme.fade
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -134,10 +136,10 @@ fun MemorizationScreen(
         status = entry.status
     }
 
-    Surface(Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
+    Surface(Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
         Scaffold(
             modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-            containerColor = colors.surface.copy(alpha = 0f),
+            containerColor = colors.surface.fade(0f),
             snackbarHost = { SnackbarHost(snackbar) },
             topBar = {
                 FeatureTopBar(
@@ -344,7 +346,7 @@ fun MemorizationScreen(
                         Column(Modifier.padding(18.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("Target sesi", style = MaterialTheme.typography.labelSmall, color = colors.onBackground.copy(alpha = .65f))
+                                    Text("Target sesi", style = MaterialTheme.typography.labelSmall, color = colors.onBackground.fade(.65f))
                                     Text("$completed dari $repetitions pengulangan", style = MaterialTheme.typography.titleLarge)
                                 }
                                 Text(
@@ -358,10 +360,10 @@ fun MemorizationScreen(
                                 progress = { completed.toFloat() / repetitions.coerceAtLeast(1) },
                                 modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
                                 color = colors.onBackground,
-                                trackColor = colors.onBackground.copy(alpha = .16f)
+                                trackColor = colors.onBackground.fade(.16f)
                             )
                             Spacer(Modifier.height(13.dp))
-                            Text("Ubah target · $repetitions×", style = MaterialTheme.typography.labelSmall, color = colors.onBackground.copy(alpha = .7f))
+                            Text("Ubah target · $repetitions×", style = MaterialTheme.typography.labelSmall, color = colors.onBackground.fade(.7f))
                             androidx.compose.material3.Slider(
                                 value = repetitions.toFloat(),
                                 onValueChange = {
@@ -430,10 +432,10 @@ fun MemorizationScreen(
                                 enabled = completed < repetitions,
                                 modifier = Modifier.fillMaxWidth().height(50.dp),
                                 shape = CircleShape,
-                                border = BorderStroke(1.dp, colors.onBackground.copy(alpha = .34f)),
+                                border = BorderStroke(1.dp, colors.onBackground.fade(.34f)),
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     contentColor = colors.onBackground,
-                                    disabledContentColor = colors.onBackground.copy(alpha = .45f)
+                                    disabledContentColor = colors.onBackground.fade(.45f)
                                 )
                             ) {
                                 Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp))
@@ -533,7 +535,7 @@ private fun DueReviewCard(entries: List<MemorizationEntry>, onSelect: (Memorizat
         Column(Modifier.padding(vertical = 18.dp)) {
             Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    modifier = Modifier.size(38.dp).background(colors.onBackground.copy(alpha = .12f), CircleShape),
+                    modifier = Modifier.size(38.dp).background(colors.onBackground.fade(.12f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(painterResource(R.drawable.ic_schedule), null, Modifier.size(19.dp))
@@ -541,17 +543,17 @@ private fun DueReviewCard(entries: List<MemorizationEntry>, onSelect: (Memorizat
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Murajaah hari ini", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("${entries.size} sesi siap diulang", style = MaterialTheme.typography.labelSmall, color = colors.onBackground.copy(alpha = .65f))
+                    Text("${entries.size} sesi siap diulang", style = MaterialTheme.typography.labelSmall, color = colors.onBackground.fade(.65f))
                 }
             }
             Spacer(Modifier.height(10.dp))
             entries.forEachIndexed { index, entry ->
-                if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = colors.onBackground.copy(alpha = .1f))
+                if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = colors.onBackground.fade(.1f))
                 Surface(onClick = { onSelect(entry) }, color = Color.Transparent) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("${entry.surahName} ${entry.startAyah}–${entry.endAyah}", fontWeight = FontWeight.Medium)
-                            Text(entry.status.label, style = MaterialTheme.typography.labelSmall, color = colors.onBackground.copy(alpha = .62f))
+                            Text(entry.status.label, style = MaterialTheme.typography.labelSmall, color = colors.onBackground.fade(.62f))
                         }
                         Text("Mulai", style = MaterialTheme.typography.labelLarge)
                         Spacer(Modifier.width(5.dp))
@@ -586,7 +588,7 @@ private fun PracticeToggle(label: String, hidden: Boolean, onClick: () -> Unit, 
         Row(Modifier.padding(horizontal = 13.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(8.dp).background(
-                    if (hidden) colors.background else colors.onSurfaceVariant.copy(alpha = .5f),
+                    if (hidden) colors.background else colors.onSurfaceVariant.fade(.5f),
                     CircleShape
                 )
             )

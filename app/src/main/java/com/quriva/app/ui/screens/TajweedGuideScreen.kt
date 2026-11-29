@@ -1,5 +1,7 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.theme.fade
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
@@ -66,7 +68,7 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
     }
     val colors = MaterialTheme.colorScheme
 
-    Surface(Modifier.fillMaxSize(), color = colors.background.copy(alpha = 0f)) {
+    Surface(Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             FeatureTopBar("Belajar Tajwid", "Warna · penjelasan · latihan", onBack)
             LazyColumn(
@@ -82,13 +84,13 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                         Box(Modifier.fillMaxWidth()) {
                             Box(
                                 Modifier.size(180.dp).align(Alignment.TopEnd).background(
-                                    Brush.radialGradient(listOf(colors.onBackground.copy(alpha = .13f), Color.Transparent)),
+                                    Brush.radialGradient(listOf(colors.onBackground.fade(.13f), Color.Transparent)),
                                     CircleShape
                                 )
                             )
                             Column(Modifier.padding(20.dp)) {
                                 Box(
-                                    Modifier.size(42.dp).background(colors.onBackground.copy(alpha = .12f), RoundedCornerShape(14.dp)),
+                                    Modifier.size(42.dp).background(colors.onBackground.fade(.12f), RoundedCornerShape(14.dp)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text("ن", fontSize = 24.sp, fontWeight = FontWeight.Bold)
@@ -99,7 +101,7 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                                 Text(
                                     "Ketuk teks tajwid berwarna saat membaca. Quriva akan menjelaskan hukum dan cara membacanya.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = colors.onBackground.copy(alpha = .67f)
+                                    color = colors.onBackground.fade(.67f)
                                 )
                             }
                         }
@@ -137,9 +139,9 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                             ) {
                                 Column {
                                     Spacer(Modifier.height(12.dp))
-                                    androidx.compose.material3.HorizontalDivider(color = colors.onBackground.copy(alpha = .12f))
+                                    androidx.compose.material3.HorizontalDivider(color = colors.onBackground.fade(.12f))
                                     Spacer(Modifier.height(11.dp))
-                                    Text(info.explanation, style = MaterialTheme.typography.bodyMedium, color = colors.onBackground.copy(alpha = .72f))
+                                    Text(info.explanation, style = MaterialTheme.typography.bodyMedium, color = colors.onBackground.fade(.72f))
                                 }
                             }
                         }
