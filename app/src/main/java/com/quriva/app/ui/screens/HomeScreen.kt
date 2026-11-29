@@ -257,7 +257,8 @@ fun HomeScreen(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing),
             state = listState,
-            contentPadding = PaddingValues(bottom = 92.dp)
+            // Keep the final card clear of the floating bottom dock and gesture area.
+            contentPadding = PaddingValues(bottom = 136.dp)
         ) {
             item(key = "header") {
                 HomeHeader(
