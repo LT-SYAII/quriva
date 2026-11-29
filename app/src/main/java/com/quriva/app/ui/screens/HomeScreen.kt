@@ -384,7 +384,8 @@ fun HomeScreen(
             ),
             modifier = Modifier
                 .navigationBarsPadding()
-                .padding(horizontal = 18.dp, vertical = 12.dp)
+                .padding(horizontal = 18.dp)
+                .padding(top = 12.dp)
         )
     }
 

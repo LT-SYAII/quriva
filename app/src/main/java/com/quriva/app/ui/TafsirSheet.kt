@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.text.HtmlCompat
-import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.components.GlassCard
 import com.quriva.app.R
 import com.quriva.app.data.AppPreferences
 import com.quriva.app.data.QuranApi
@@ -149,14 +149,12 @@ fun TafsirSheet(
             }
 
             Spacer(Modifier.height(18.dp))
-            LiquidGlass(
+            GlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 470.dp),
-                radius = 24.dp,
-                tint = 0.06f
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp)
             ) {
-                Box(modifier = Modifier.fillMaxSize().padding(14.dp)) {
                 when (val current = state) {
                     is TafsirUiState.Loading -> Column(
                         modifier = Modifier
@@ -274,7 +272,6 @@ fun TafsirSheet(
             )
         }
     }
-}
 }
 
 @Composable

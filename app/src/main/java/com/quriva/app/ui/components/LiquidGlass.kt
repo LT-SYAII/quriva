@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -191,6 +192,10 @@ fun GlassSurface(
     shape: Shape,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    blurRadius: Dp = 12.dp,
+    lensHeight: Dp = 20.dp,
+    lensAmount: Dp = 28.dp,
+    glassFill: Color? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -198,7 +203,11 @@ fun GlassSurface(
     val reduceTransparency = LocalReduceTransparency.current
     val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val solidFill = colors.surface.fade(0.97f)
-    val fill = if (backdrop == null || reduceTransparency || !canBlur) solidFill else colors.onBackground.fade(0.16f)
+    val fill = when {
+        backdrop == null || reduceTransparency || !canBlur -> solidFill
+        glassFill != null -> glassFill
+        else -> colors.onBackground.fade(0.16f)
+    }
     val effectModifier = if (backdrop != null) {
         modifier.drawBackdrop(
             backdrop = backdrop,
@@ -206,8 +215,8 @@ fun GlassSurface(
             effects = {
                 if (!reduceTransparency) {
                     vibrancy()
-                    blur(if (canBlur) 12.dp.toPx() else 0f)
-                    lens(20.dp.toPx(), 28.dp.toPx())
+                    blur(if (canBlur) blurRadius.toPx() else 0f)
+                    lens(lensHeight.toPx(), lensAmount.toPx())
                 }
             },
             onDrawSurface = { drawRect(fill) }
@@ -399,10 +408,16 @@ fun GlassBottomDock(
     val dock = remember(items, modifier) {
         @Composable {
             val colors = MaterialTheme.colorScheme
+            val dark = colors.background.luminance() < 0.4f
+            val dockFill = if (dark) Color(0xFF121214).copy(alpha = 0.48f) else colors.surface.fade(0.92f)
             GlassSurface(
                 backdrop = LocalGlassBackdrop.current,
                 shape = RoundedCornerShape(30.dp),
                 modifier = modifier.fillMaxWidth(),
+                blurRadius = 16.dp,
+                lensHeight = 20.dp,
+                lensAmount = 20.dp,
+                glassFill = dockFill
             ) {
                 Row(
                     modifier = Modifier
@@ -411,14 +426,34 @@ fun GlassBottomDock(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     items.forEach { item ->
-                        val background = if (item.selected) colors.onBackground.fade(0.14f) else Color.Transparent
-                        val foreground = if (item.selected) colors.background else colors.onSurfaceVariant
+                        val selectedBg = if (dark) Color.White.copy(alpha = 0.15f) else Color(0xFF111111).copy(alpha = 0.08f)
+                        val highlight = if (dark) Color.White.copy(alpha = 0.30f) else Color(0xFF111111).copy(alpha = 0.12f)
+                        val foreground = when {
+                            dark && item.selected -> Color.White
+                            dark -> Color.White.copy(alpha = 0.75f)
+                            item.selected -> Color(0xFF111111)
+                            else -> Color(0xFF111111).copy(alpha = 0.70f)
+                        }
+                        val itemShape = RoundedCornerShape(20.dp)
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(20.dp))
+                                .clip(itemShape)
                                 .clickable(onClick = item.onClick)
-                                .background(background)
+                                .then(
+                                    if (item.selected) Modifier
+                                        .background(selectedBg, itemShape)
+                                        .drawBehind {
+                                            val stroke = 1.dp.toPx()
+                                            drawLine(
+                                                highlight,
+                                                androidx.compose.ui.geometry.Offset(12.dp.toPx(), stroke / 2),
+                                                androidx.compose.ui.geometry.Offset(size.width - 12.dp.toPx(), stroke / 2),
+                                                stroke
+                                            )
+                                        }
+                                    else Modifier
+                                )
                                 .padding(vertical = 7.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
@@ -432,6 +467,7 @@ fun GlassBottomDock(
                             Text(
                                 text = item.label,
                                 style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (item.selected) FontWeight.SemiBold else FontWeight.Normal,
                                 color = foreground,
                                 maxLines = 1
                             )
