@@ -53,9 +53,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.DisposableEffect
-import com.quriva.app.ui.components.LocalGlassOverlay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -615,18 +612,10 @@ internal fun FeatureTopBar(
     onBack: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    val slots = LocalGlassOverlay.current
-    val token = remember { Any() }
-    val bar = remember(title, subtitle, onBack, actions) {
-        @Composable {
-            com.quriva.app.ui.components.GlassTopBar(
-                title = title,
-                subtitle = subtitle,
-                onBack = onBack,
-                trailing = actions
-            )
-        }
-    }
-    SideEffect { slots.setTop(token, bar) }
-    DisposableEffect(Unit) { onDispose { slots.clearTop(token) } }
+    com.quriva.app.ui.components.GlassTopBar(
+        title = title,
+        subtitle = subtitle,
+        onBack = onBack,
+        trailing = actions
+    )
 }

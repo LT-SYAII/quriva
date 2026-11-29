@@ -72,7 +72,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.graphics.Shape
 import android.os.Build
 
@@ -181,12 +180,6 @@ class GlassOverlaySlots {
 val LocalGlassOverlay = staticCompositionLocalOf { GlassOverlaySlots() }
 
 @Composable
-private fun GlassTopOverlay(slots: GlassOverlaySlots) {
-    val bar = slots.topBar.value
-    if (bar != null) Box(Modifier.fillMaxWidth()) { bar() }
-}
-
-@Composable
 private fun GlassBottomOverlay(slots: GlassOverlaySlots) {
     val bar = slots.bottomBar.value
     if (bar != null) Box(Modifier.fillMaxWidth()) { bar() }
@@ -204,7 +197,8 @@ fun GlassSurface(
     val click = if (onClick == null) Modifier else Modifier.clickable(onClick = onClick)
     val reduceTransparency = LocalReduceTransparency.current
     val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val fill = if (reduceTransparency || !canBlur) colors.surface.fade(0.94f) else colors.onBackground.fade(0.16f)
+    val solidFill = colors.surface.fade(0.97f)
+    val fill = if (backdrop == null || reduceTransparency || !canBlur) solidFill else colors.onBackground.fade(0.16f)
     val effectModifier = if (backdrop != null) {
         modifier.drawBackdrop(
             backdrop = backdrop,
@@ -313,7 +307,9 @@ fun GlassTopBar(
     val colors = MaterialTheme.colorScheme
     val openMenu = com.quriva.app.ui.LocalOpenAppMenu.current
     GlassSurface(
-        backdrop = LocalGlassBackdrop.current,
+        // Solid in place: the top bar lives inside the recorded content layer,
+        // so it must never call drawBackdrop on that same layer.
+        backdrop = null,
         shape = RoundedCornerShape(26.dp),
         modifier = modifier
             .fillMaxWidth()
@@ -539,9 +535,6 @@ fun QurivaBackdrop(
             }
             // Sibling overlays. Read state only inside small children so a bar
             // update never recomposes the recorded layer or its content.
-            Box(Modifier.fillMaxWidth().statusBarsPadding().align(Alignment.TopCenter)) {
-                GlassTopOverlay(slots)
-            }
             Box(Modifier.fillMaxWidth().align(Alignment.BottomCenter)) {
                 GlassBottomOverlay(slots)
             }
