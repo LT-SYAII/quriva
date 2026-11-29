@@ -928,8 +928,8 @@ private fun NextPrayerCard(prefs: AppPreferences, onOpen: () -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = 20.dp),
         shape = RoundedCornerShape(18.dp),
-        color = colors.surfaceVariant.copy(alpha = 0.52f),
-        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.45f))
+        color = colors.surfaceVariant,
+        border = BorderStroke(1.dp, colors.outlineVariant)
     ) {
         Row(
             Modifier.padding(start = 14.dp, end = 12.dp, top = 11.dp, bottom = 11.dp),
@@ -964,13 +964,15 @@ private fun NextPrayerCard(prefs: AppPreferences, onOpen: () -> Unit) {
                     Text(
                         next?.prayer?.label ?: "Jadwal salat",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onBackground
                     )
                     if (next != null) {
                         Text(
                             " · ${PrayerTimes.formatClock(next.millis, city.timeZoneId)}",
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onBackground
                         )
                     }
                     Spacer(Modifier.width(7.dp))
