@@ -91,9 +91,9 @@ fun LiquidGlass(
     val intensity = (scale / 48f).coerceIn(0.45f, 1.6f)
     val white = Color.White
     val base = if (dark) {
-        Color(0xFF161616).copy(alpha = (0.15f + frost * 0.08f + tint * 0.25f).coerceIn(0.14f, 0.38f))
+        Color(0xFF171717).copy(alpha = (0.82f + frost * 0.05f + tint * 0.08f).coerceIn(0.82f, 0.96f))
     } else {
-        white.copy(alpha = (0.24f + frost * 0.08f + tint * 0.18f).coerceIn(0.22f, 0.52f))
+        Color(0xFFF7F7F5).copy(alpha = (0.86f + frost * 0.04f + tint * 0.05f).coerceIn(0.86f, 0.98f))
     }
     val rim = if (dark) white.copy(alpha = 0.13f) else white.copy(alpha = 0.42f)
     val rimSoft = if (dark) white.copy(alpha = 0.035f) else white.copy(alpha = 0.08f)
@@ -135,7 +135,7 @@ fun LiquidGlass(
                     drawRect(
                         Brush.verticalGradient(
                             colors = listOf(
-                                white.copy(alpha = if (dark) 0.045f else 0.12f),
+                                white.copy(alpha = if (dark) 0.025f else 0.06f),
                                 Color.Transparent,
                                 Color.Transparent
                             )
@@ -147,7 +147,7 @@ fun LiquidGlass(
                         Brush.linearGradient(
                             colors = listOf(
                                 Color.Transparent,
-                                sheen,
+                                sheen.copy(alpha = sheen.alpha * 0.45f),
                                 Color.Transparent
                             ),
                             start = Offset.Zero,
@@ -159,7 +159,7 @@ fun LiquidGlass(
                     drawRect(
                         brush = Brush.verticalGradient(
                             colors = listOf(
-                                white.copy(alpha = if (dark) 0.12f else 0.34f),
+                                white.copy(alpha = if (dark) 0.06f else 0.18f),
                                 Color.Transparent
                             ),
                             startY = 0f,
@@ -205,8 +205,8 @@ fun GlassCard(
         enabled = onClick != null,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(radius),
-        color = colors.surfaceVariant.copy(alpha = 0.32f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f))
+        color = colors.surfaceVariant,
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant)
     ) {
         Column(
             modifier = Modifier
@@ -388,50 +388,11 @@ fun QurivaBackdrop(
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = colors.background.luminance() < 0.4f
-    val light = if (dark) Color.White else Color.Black
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
-        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(light.copy(alpha = if (dark) 0.10f else 0.55f), Color.Transparent),
-                    center = Offset(size.width * 0.88f, size.height * 0.06f),
-                    radius = size.width * 0.85f
-                ),
-                radius = size.width * 0.85f,
-                center = Offset(size.width * 0.88f, size.height * 0.06f)
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(light.copy(alpha = if (dark) 0.05f else 0.30f), Color.Transparent),
-                    center = Offset(size.width * 0.08f, size.height * 0.92f),
-                    radius = size.width * 0.75f
-                ),
-                radius = size.width * 0.75f,
-                center = Offset(size.width * 0.08f, size.height * 0.92f)
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(light.copy(alpha = if (dark) 0.07f else 0.18f), Color.Transparent),
-                    center = Offset(size.width * 0.88f, size.height * 0.10f),
-                    radius = size.width * 0.72f
-                ),
-                radius = size.width * 0.72f,
-                center = Offset(size.width * 0.88f, size.height * 0.10f)
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(light.copy(alpha = if (dark) 0.035f else 0.10f), Color.Transparent),
-                    center = Offset(size.width * 0.12f, size.height * 0.82f),
-                    radius = size.width * 0.62f
-                ),
-                radius = size.width * 0.62f,
-                center = Offset(size.width * 0.12f, size.height * 0.82f)
-            )
-        }
         content()
     }
 }
