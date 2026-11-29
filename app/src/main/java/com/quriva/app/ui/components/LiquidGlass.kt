@@ -420,6 +420,9 @@ fun QurivaBackdrop(
 
     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
         Box(modifier = modifier.fillMaxSize()) {
+            // Only the static background is recorded. Glass controls are
+            // siblings of this layer, never children of it: recording them
+            // here makes RenderNode reference itself and crashes RenderThread.
             Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
                 Canvas(Modifier.fillMaxSize()) {
                     drawRect(if (dark) Color(0xFF070707) else Color(0xFFF2F2F0))
@@ -446,8 +449,8 @@ fun QurivaBackdrop(
                     )
                     drawRect(patternBrush)
                 }
-                Box(Modifier.fillMaxSize()) { content() }
             }
+            Box(Modifier.fillMaxSize()) { content() }
         }
     }
 }
