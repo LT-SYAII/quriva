@@ -1,7 +1,6 @@
 package com.quriva.app.ui
 
 import android.app.Activity
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -9,18 +8,17 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -174,57 +172,61 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
         val popExit: ExitTransition = if (prefs.reduceMotion) ExitTransition.None else fadeOut(tween(150, easing = FastOutSlowInEasing)) +
             slideOutHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { it / 22 }
 
-        val selectedTab = when (currentRoute) {
-            "home", "search", "bookmarks" -> currentRoute
+        val selectedIndex = when (currentRoute) {
+            "home" -> 0
+            "search" -> 1
+            "bookmarks" -> 2
             else -> null
         }
         fun openTab(route: String) {
-            navController.navigate(route) {
-                popUpTo("home") { saveState = true }
-                launchSingleTop = true
-                restoreState = true
+            when (route) {
+                "home" -> navController.popBackStack("home", inclusive = false)
+                "search" -> navController.navigate("search") {
+                    popUpTo("home")
+                    launchSingleTop = true
+                }
+                "bookmarks" -> navController.navigate("bookmarks") {
+                    popUpTo("home")
+                    launchSingleTop = true
+                }
+                else -> navController.navigate(route) { launchSingleTop = true }
             }
         }
         QurivaBackdrop(
             bottomBar = { backdrop ->
-                AnimatedVisibility(
-                    visible = !WindowInsets.isImeVisible,
-                    enter = fadeIn(tween(180)) + slideInVertically(initialOffsetY = { it }),
-                    exit = fadeOut(tween(140)) + slideOutVertically(targetOffsetY = { it }),
-                    modifier = Modifier.align(Alignment.BottomCenter)
-                ) {
-                    GlassBottomDock(
-                        backdrop = backdrop,
-                        items = listOf(
-                            GlassDockItem(
-                                icon = R.drawable.ic_book_open,
-                                label = "Beranda",
-                                selected = selectedTab == "home",
-                                onClick = { openTab("home") }
-                            ),
-                            GlassDockItem(
-                                icon = R.drawable.ic_search,
-                                label = "Cari",
-                                selected = selectedTab == "search",
-                                onClick = { openTab("search") }
-                            ),
-                            GlassDockItem(
-                                icon = R.drawable.ic_bookmark,
-                                label = "Simpan",
-                                selected = selectedTab == "bookmarks",
-                                onClick = { openTab("bookmarks") }
-                            ),
-                            GlassDockItem(
-                                icon = R.drawable.ic_menu,
-                                label = "Menu",
-                                onClick = { showMenu = true }
-                            )
+                GlassBottomDock(
+                    backdrop = backdrop,
+                    selectedIndex = selectedIndex,
+                    items = listOf(
+                        GlassDockItem(
+                            icon = R.drawable.ic_book_open,
+                            label = "Beranda",
+                            selected = selectedIndex == 0,
+                            onClick = { openTab("home") }
                         ),
-                        modifier = Modifier
-                            .navigationBarsPadding()
-                            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-                    )
-                }
+                        GlassDockItem(
+                            icon = R.drawable.ic_search,
+                            label = "Cari",
+                            selected = selectedIndex == 1,
+                            onClick = { openTab("search") }
+                        ),
+                        GlassDockItem(
+                            icon = R.drawable.ic_bookmark,
+                            label = "Simpan",
+                            selected = selectedIndex == 2,
+                            onClick = { openTab("bookmarks") }
+                        ),
+                        GlassDockItem(
+                            icon = R.drawable.ic_menu,
+                            label = "Menu",
+                            onClick = { showMenu = true }
+                        )
+                    ),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                        .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                )
             }
         ) {
             Box(Modifier.fillMaxSize()) {
