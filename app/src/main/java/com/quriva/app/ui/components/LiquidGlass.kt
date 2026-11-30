@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -68,6 +69,41 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.toSize
+import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.InnerShadow
+import com.kyant.backdrop.shadow.Shadow
+import com.quriva.app.ui.components.glass.DampedDragAnimation
+import com.quriva.app.ui.components.glass.InteractiveHighlight
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.util.fastCoerceIn
+import androidx.compose.ui.util.fastRoundToInt
+import androidx.compose.ui.util.lerp
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.sign
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseOut
+
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.mutableStateOf
@@ -374,75 +410,330 @@ data class GlassDockItem(
 fun GlassBottomDock(
     items: List<GlassDockItem>,
     backdrop: LayerBackdrop?,
+    selectedIndex: Int?,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = colors.background.luminance() < 0.4f
+    val reduceMotion = com.quriva.app.ui.LocalReduceMotion.current
+    val reduceTransparency = LocalReduceTransparency.current
+    val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val useGlass = backdrop != null && !reduceTransparency && canBlur
+    val useFallback = !useGlass || Build.VERSION.SDK_INT < 31 || reduceTransparency
     val dockFill = if (dark) Color(0xFF121214).copy(alpha = 0.48f) else colors.surface.fade(0.92f)
-    GlassSurface(
-        backdrop = backdrop,
-        shape = RoundedCornerShape(30.dp),
-        modifier = modifier.fillMaxWidth(),
-        blurRadius = 16.dp,
-        lensHeight = 20.dp,
-        lensAmount = 20.dp,
-        glassFill = dockFill
+    val tabsBackdrop = rememberLayerBackdrop()
+    val density = LocalDensity.current
+    val haptics = LocalHapticFeedback.current
+    val animationScope = rememberCoroutineScope()
+    val tabsCount = items.size.coerceAtLeast(1)
+    val restingIndex = (selectedIndex ?: 0).coerceIn(0, tabsCount - 1)
+    val hiddenByRoute = selectedIndex == null
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .systemGestureExclusion()
     ) {
+        val totalWidthPx = constraints.maxWidth.toFloat()
+        val horizontalPaddingPx = with(density) { 8.dp.toPx() }
+        val tabWidthPx = ((totalWidthPx - horizontalPaddingPx * 2f) / tabsCount).coerceAtLeast(1f)
+
+        val offsetAnimation = remember { Animatable(0f) }
+        val indicatorAlpha = remember { Animatable(if (hiddenByRoute) 0f else 1f) }
+        var currentIndex by remember(selectedIndex) { mutableIntStateOf(restingIndex) }
+        var dragEngaged by remember { mutableStateOf(false) }
+
+        val dampedDragAnimation = remember(animationScope, tabsCount, reduceMotion) {
+            DampedDragAnimation(
+                animationScope = animationScope,
+                initialValue = restingIndex.toFloat(),
+                valueRange = 0f..(tabsCount - 1).toFloat(),
+                visibilityThreshold = 0.001f,
+                initialScale = 1f,
+                pressedScale = if (reduceMotion) 1f else 1.25f,
+                onDragStarted = { pos ->
+                    dragEngaged = true
+                    animationScope.launch { indicatorAlpha.animateTo(1f) }
+                    val idx = ((pos.x - horizontalPaddingPx) / tabWidthPx).fastCoerceIn(0f, (tabsCount - 1).toFloat())
+                    if (hiddenByRoute) {
+                        updateValue(idx)
+                    }
+                },
+                onDragStopped = {
+                    dragEngaged = false
+                    val targetIndex = targetValue.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
+                    currentIndex = targetIndex
+                    animateToValue(targetIndex.toFloat())
+                    animationScope.launch {
+                        offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
+                    }
+                    val isMenu = targetIndex == tabsCount - 1 && tabsCount == 4
+                    items.getOrNull(targetIndex)?.onClick?.invoke()
+                    if (isMenu) {
+                        val back = (selectedIndex ?: 0).coerceIn(0, tabsCount - 1)
+                        animationScope.launch {
+                            animateToValue(back.toFloat())
+                            if (selectedIndex == null) indicatorAlpha.animateTo(0f)
+                        }
+                    } else if (selectedIndex == null) {
+                        // will become visible once route updates
+                    }
+                },
+                onDrag = { _, dragAmount ->
+                    val next = (targetValue + dragAmount.x / tabWidthPx).fastCoerceIn(0f, (tabsCount - 1).toFloat())
+                    val prevIndex = targetValue.fastRoundToInt()
+                    updateValue(next)
+                    val newIndex = next.fastRoundToInt()
+                    if (newIndex != prevIndex) {
+                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    }
+                    if (!reduceMotion) {
+                        animationScope.launch {
+                            offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)
+                        }
+                    }
+                },
+                onTap = { pos ->
+                    val targetIndex = (((pos.x - horizontalPaddingPx) / tabWidthPx).toInt()).coerceIn(0, tabsCount - 1)
+                    currentIndex = targetIndex
+                    animateToValue(targetIndex.toFloat())
+                    animationScope.launch { indicatorAlpha.animateTo(1f) }
+                    items.getOrNull(targetIndex)?.onClick?.invoke()
+                    if (targetIndex == tabsCount - 1 && tabsCount == 4) {
+                        val back = (selectedIndex ?: 0).coerceIn(0, tabsCount - 1)
+                        animationScope.launch {
+                            animateToValue(back.toFloat())
+                            if (selectedIndex == null) indicatorAlpha.animateTo(0f)
+                        }
+                    }
+                }
+            )
+        }
+
+        LaunchedEffect(selectedIndex) {
+            if (selectedIndex != null) {
+                dragEngaged = false
+                currentIndex = selectedIndex.coerceIn(0, tabsCount - 1)
+                dampedDragAnimation.animateToValue(currentIndex.toFloat())
+                indicatorAlpha.animateTo(1f)
+            } else if (!dragEngaged) {
+                indicatorAlpha.animateTo(0f)
+            }
+        }
+
+        val panelOffset by remember(density) {
+            androidx.compose.runtime.derivedStateOf {
+                if (reduceMotion) 0f
+                else {
+                    val fraction = (offsetAnimation.value / totalWidthPx.coerceAtLeast(1f)).fastCoerceIn(-1f, 1f)
+                    with(density) { 4f.dp.toPx() * fraction.sign * EaseOut.transform(abs(fraction)) }
+                }
+            }
+        }
+
+        val interactiveHighlight = remember(animationScope) {
+            InteractiveHighlight(
+                animationScope = animationScope,
+                position = { _, _ ->
+                    Offset(
+                        horizontalPaddingPx + (dampedDragAnimation.value + 0.5f) * tabWidthPx + panelOffset,
+                        with(density) { 30.dp.toPx() }
+                    )
+                }
+            )
+        }
+
+        val dockShape = RoundedCornerShape(30.dp)
+        val itemHeight = 56.dp
+
+        // (a) Main dock row
+        val mainRowModifier = if (useGlass && backdrop != null) {
+            Modifier
+                .graphicsLayer { translationX = panelOffset }
+                .drawBackdrop(
+                    backdrop = backdrop,
+                    shape = { dockShape },
+                    effects = {
+                        vibrancy()
+                        blur(if (canBlur) 16.dp.toPx() else 0f)
+                        lens(20.dp.toPx(), 20.dp.toPx())
+                    },
+                    layerBlock = {
+                        if (!reduceMotion) {
+                            val progress = dampedDragAnimation.pressProgress
+                            val scale = lerp(1f, 1f + 4.dp.toPx() / size.width.coerceAtLeast(1f), progress)
+                            scaleX = scale
+                            scaleY = scale
+                        }
+                    },
+                    onDrawSurface = { drawRect(dockFill) }
+                )
+        } else {
+            Modifier
+                .graphicsLayer { translationX = panelOffset }
+                .background(dockFill, dockShape)
+        }
+
         Row(
-            modifier = Modifier
+            modifier = mainRowModifier
+                .then(interactiveHighlight.modifier)
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            items.forEach { item ->
-                val selectedBg = if (dark) Color.White.copy(alpha = 0.15f) else Color(0xFF111111).copy(alpha = 0.08f)
-                val highlight = if (dark) Color.White.copy(alpha = 0.30f) else Color(0xFF111111).copy(alpha = 0.12f)
+            items.forEachIndexed { index, item ->
+                val isSelected = selectedIndex == index
                 val foreground = when {
-                    dark && item.selected -> Color.White
+                    dark && isSelected -> Color.White
                     dark -> Color.White.copy(alpha = 0.75f)
-                    item.selected -> Color(0xFF111111)
+                    isSelected -> Color(0xFF111111)
                     else -> Color(0xFF111111).copy(alpha = 0.70f)
                 }
-                val itemShape = RoundedCornerShape(20.dp)
-                Column(
+                DockItemContent(
+                    item = item,
+                    foreground = foreground,
+                    selected = isSelected,
                     modifier = Modifier
                         .weight(1f)
-                        .clip(itemShape)
-                        .clickable(onClick = item.onClick)
-                        .then(
-                            if (item.selected) Modifier
-                                .background(selectedBg, itemShape)
-                                .drawBehind {
-                                    val stroke = 1.dp.toPx()
-                                    drawLine(
-                                        highlight,
-                                        Offset(12.dp.toPx(), stroke / 2),
-                                        Offset(size.width - 12.dp.toPx(), stroke / 2),
-                                        stroke
-                                    )
-                                }
-                            else Modifier
-                        )
-                        .padding(vertical = 7.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(
-                        painter = painterResource(item.icon),
-                        contentDescription = item.label,
-                        tint = foreground,
-                        modifier = Modifier.size(20.dp)
+                        .semantics {
+                            role = Role.Tab
+                            selected = isSelected
+                            onClick(label = item.label) { item.onClick(); true }
+                        }
+                )
+            }
+        }
+
+        // (b) Hidden selected-style row for lens sampling
+        if (useGlass && backdrop != null) {
+            Row(
+                Modifier
+                    .alpha(0f)
+                    .layerBackdrop(tabsBackdrop)
+                    .graphicsLayer { translationX = panelOffset }
+                    .drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { dockShape },
+                        effects = {
+                            vibrancy()
+                            blur(16.dp.toPx())
+                            lens(20.dp.toPx(), 20.dp.toPx())
+                        },
+                        onDrawSurface = { drawRect(dockFill) }
                     )
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        text = item.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (item.selected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = foreground,
-                        maxLines = 1
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items.forEach { item ->
+                    val foreground = if (dark) Color.White else Color(0xFF111111)
+                    DockItemContent(
+                        item = item,
+                        foreground = foreground,
+                        selected = true,
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
         }
+
+        // (c) Indicator
+        val indicatorShape = RoundedCornerShape(percent = 50)
+        val indicatorOffsetX = with(density) { (horizontalPaddingPx + dampedDragAnimation.value * tabWidthPx).toDp() }
+        val indicatorWidth = with(density) { tabWidthPx.toDp() }
+
+        Box(
+            modifier = Modifier
+                .padding(start = indicatorOffsetX, top = 8.dp, bottom = 8.dp)
+                .height(itemHeight)
+                .width(indicatorWidth)
+                .graphicsLayer { alpha = indicatorAlpha.value }
+                .then(
+                    if (useGlass && backdrop != null) {
+                        Modifier.drawBackdrop(
+                            backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
+                            shape = { indicatorShape },
+                            effects = {
+                                val p = dampedDragAnimation.pressProgress
+                                vibrancy()
+                                blur(lerp(10.dp.toPx(), 4.dp.toPx(), p))
+                                lens(
+                                    lerp(8.dp.toPx(), 12.dp.toPx(), p),
+                                    lerp(10.dp.toPx(), 16.dp.toPx(), p),
+                                    chromaticAberration = p > 0.01f
+                                )
+                            },
+                            highlight = {
+                                val p = dampedDragAnimation.pressProgress
+                                Highlight.Default.copy(alpha = lerp(0.6f, 1f, p))
+                            },
+                            shadow = {
+                                Shadow(alpha = dampedDragAnimation.pressProgress)
+                            },
+                            innerShadow = {
+                                val p = dampedDragAnimation.pressProgress
+                                InnerShadow(radius = 8.dp * p, alpha = p)
+                            },
+                            layerBlock = {
+                                if (!reduceMotion) {
+                                    scaleX = dampedDragAnimation.scaleX
+                                    scaleY = dampedDragAnimation.scaleY
+                                    val velocity = dampedDragAnimation.velocity / 10f
+                                    scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
+                                    scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
+                                }
+                            },
+                            onDrawSurface = {
+                                val p = dampedDragAnimation.pressProgress
+                                val rest = if (dark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.06f)
+                                drawRect(rest)
+                                drawRect(Color.Black.copy(alpha = 0.03f * p))
+                            }
+                        )
+                    } else {
+                        Modifier.background(
+                            Color.White.copy(alpha = 0.16f),
+                            indicatorShape
+                        )
+                    }
+                )
+        )
+
+        // Full-area gesture layer (drag across entire dock)
+        Box(
+            Modifier
+                .matchParentSize()
+                .then(interactiveHighlight.gestureModifier)
+                .then(dampedDragAnimation.modifier)
+        )
+    }
+}
+
+@Composable
+private fun DockItemContent(
+    item: GlassDockItem,
+    foreground: Color,
+    selected: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.padding(vertical = 7.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            painter = painterResource(item.icon),
+            contentDescription = item.label,
+            tint = foreground,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            text = item.label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = foreground,
+            maxLines = 1
+        )
     }
 }
 
