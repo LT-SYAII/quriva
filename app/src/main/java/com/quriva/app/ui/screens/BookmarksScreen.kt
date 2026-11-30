@@ -1,5 +1,6 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.theme.fade
 
 import androidx.compose.foundation.BorderStroke
@@ -117,7 +118,7 @@ fun BookmarksScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 10.dp, bottom = 28.dp)
+                    contentPadding = PaddingValues(top = 10.dp, bottom = LocalDockPadding.current)
                 ) {
                     itemsIndexed(
                         items = visible,

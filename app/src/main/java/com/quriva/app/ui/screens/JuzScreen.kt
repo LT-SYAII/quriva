@@ -1,5 +1,6 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.theme.fade
 
 import android.app.Application
@@ -127,7 +128,7 @@ fun JuzScreen(
                     val names = current.surahs.associateBy { it.number }
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 28.dp)
+                        contentPadding = PaddingValues(bottom = LocalDockPadding.current)
                     ) {
                         item { JuzIntro() }
                         itemsIndexed(

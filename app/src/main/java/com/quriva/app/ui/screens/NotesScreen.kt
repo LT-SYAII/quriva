@@ -1,5 +1,6 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.theme.fade
 
 import androidx.compose.foundation.BorderStroke
@@ -82,7 +83,7 @@ fun NotesScreen(
                     Text("Buka ayat di pembaca lalu gunakan fitur catatan untuk menyimpan refleksi pribadi pada ayat tertentu.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
             } else {
-                LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp)) {
+                LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalDockPadding.current)) {
                     itemsIndexed(visible, key = { _, note -> "${note.surahNumber}:${note.ayahNumber}" }) { index, note ->
                         AnimatedListItem(index = index) {
                             LiquidGlass(

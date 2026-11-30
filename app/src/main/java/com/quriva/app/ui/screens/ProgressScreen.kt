@@ -1,5 +1,6 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.theme.fade
 
 import androidx.compose.animation.AnimatedContent
@@ -98,7 +99,7 @@ fun ProgressScreen(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = 28.dp)
+                    .padding(bottom = LocalDockPadding.current)
                     .animateContentSize()
             ) {
                 Spacer(Modifier.height(6.dp))

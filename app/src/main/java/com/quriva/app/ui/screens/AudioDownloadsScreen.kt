@@ -1,5 +1,6 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.theme.fade
 
 import android.os.StatFs
@@ -172,7 +173,7 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
         Scaffold(
             modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
             containerColor = colors.surface.fade(0f),
-            snackbarHost = { SnackbarHost(snackbar) },
+            snackbarHost = { SnackbarHost(snackbar, modifier = Modifier.padding(bottom = 96.dp)) },
             topBar = {
                 FeatureTopBar(
                     title = "Audio Offline",
@@ -183,7 +184,7 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
         ) { padding ->
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 34.dp)
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = LocalDockPadding.current)
             ) {
                 item(key = "summary") {
                     AudioStorageHero(

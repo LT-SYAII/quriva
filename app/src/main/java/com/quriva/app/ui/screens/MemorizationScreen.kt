@@ -1,5 +1,6 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.theme.fade
 
 import androidx.compose.animation.AnimatedVisibility
@@ -140,7 +141,7 @@ fun MemorizationScreen(
         Scaffold(
             modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
             containerColor = colors.surface.fade(0f),
-            snackbarHost = { SnackbarHost(snackbar) },
+            snackbarHost = { SnackbarHost(snackbar, modifier = Modifier.padding(bottom = 96.dp)) },
             topBar = {
                 FeatureTopBar(
                     title = "Hafalan & Murajaah",
@@ -151,7 +152,7 @@ fun MemorizationScreen(
         ) { padding ->
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
-                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 36.dp)
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = LocalDockPadding.current)
             ) {
                 if (due.isNotEmpty()) {
                     item(key = "due") {

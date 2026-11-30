@@ -138,53 +138,15 @@ val LocalGlassBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 val LocalReduceTransparency = staticCompositionLocalOf { false }
 
 /**
- * Glass bars are registered by screens and rendered by [QurivaBackdrop] as
- * siblings of the recorded layer. Keeping drawBackdrop out of the layerBackdrop
- * node is required: a glass composable inside its own recorded layer makes
- * RenderNode reference itself and crashes RenderThread (SIGSEGV).
+ * Backdrop currently being recorded by [QurivaBackdrop]. Glass inside that
+ * subtree must never sample it: a RenderNode that references itself crashes
+ * RenderThread (SIGSEGV). The guard fails fast in debug and falls back to a
+ * solid surface in release.
  */
-class GlassOverlaySlots {
-    val topBar = mutableStateOf<(@Composable () -> Unit)?>(null)
-    val bottomBar = mutableStateOf<(@Composable () -> Unit)?>(null)
-    private var topToken: Any? = null
-    private var bottomToken: Any? = null
+val LocalRecordingBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
-    fun setTop(token: Any, bar: @Composable () -> Unit) {
-        if (topToken !== token || topBar.value !== bar) {
-            topToken = token
-            topBar.value = bar
-        }
-    }
-
-    fun clearTop(token: Any) {
-        if (topToken === token) {
-            topToken = null
-            topBar.value = null
-        }
-    }
-
-    fun setBottom(token: Any, bar: @Composable () -> Unit) {
-        if (bottomToken !== token || bottomBar.value !== bar) {
-            bottomToken = token
-            bottomBar.value = bar
-        }
-    }
-
-    fun clearBottom(token: Any) {
-        if (bottomToken === token) {
-            bottomToken = null
-            bottomBar.value = null
-        }
-    }
-}
-
-val LocalGlassOverlay = staticCompositionLocalOf { GlassOverlaySlots() }
-
-@Composable
-private fun GlassBottomOverlay(slots: GlassOverlaySlots) {
-    val bar = slots.bottomBar.value
-    if (bar != null) Box(Modifier.fillMaxWidth()) { bar() }
-}
+/** Bottom padding that keeps scroll content clear of the floating dock. */
+val LocalDockPadding = staticCompositionLocalOf { 96.dp }
 
 @Composable
 fun GlassSurface(
@@ -203,14 +165,24 @@ fun GlassSurface(
     val reduceTransparency = LocalReduceTransparency.current
     val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val solidFill = colors.surface.fade(0.97f)
+    val recording = LocalRecordingBackdrop.current
+    val selfSampling = backdrop != null && backdrop === recording
+    val effectiveBackdrop = if (selfSampling) {
+        if (com.quriva.app.BuildConfig.DEBUG) {
+            error("GlassSurface cannot sample the backdrop that is recording it")
+        }
+        null
+    } else {
+        backdrop
+    }
     val fill = when {
-        backdrop == null || reduceTransparency || !canBlur -> solidFill
+        effectiveBackdrop == null || reduceTransparency || !canBlur -> solidFill
         glassFill != null -> glassFill
         else -> colors.onBackground.fade(0.16f)
     }
-    val effectModifier = if (backdrop != null) {
+    val effectModifier = if (effectiveBackdrop != null) {
         modifier.drawBackdrop(
-            backdrop = backdrop,
+            backdrop = effectiveBackdrop,
             shape = { shape },
             effects = {
                 if (!reduceTransparency) {
@@ -401,84 +373,77 @@ data class GlassDockItem(
 @Composable
 fun GlassBottomDock(
     items: List<GlassDockItem>,
+    backdrop: LayerBackdrop?,
     modifier: Modifier = Modifier
 ) {
-    val slots = LocalGlassOverlay.current
-    val token = remember { Any() }
-    val dock = remember(items, modifier) {
-        @Composable {
-            val colors = MaterialTheme.colorScheme
-            val dark = colors.background.luminance() < 0.4f
-            val dockFill = if (dark) Color(0xFF121214).copy(alpha = 0.48f) else colors.surface.fade(0.92f)
-            GlassSurface(
-                backdrop = LocalGlassBackdrop.current,
-                shape = RoundedCornerShape(30.dp),
-                modifier = modifier.fillMaxWidth(),
-                blurRadius = 16.dp,
-                lensHeight = 20.dp,
-                lensAmount = 20.dp,
-                glassFill = dockFill
-            ) {
-                Row(
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.background.luminance() < 0.4f
+    val dockFill = if (dark) Color(0xFF121214).copy(alpha = 0.48f) else colors.surface.fade(0.92f)
+    GlassSurface(
+        backdrop = backdrop,
+        shape = RoundedCornerShape(30.dp),
+        modifier = modifier.fillMaxWidth(),
+        blurRadius = 16.dp,
+        lensHeight = 20.dp,
+        lensAmount = 20.dp,
+        glassFill = dockFill
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            items.forEach { item ->
+                val selectedBg = if (dark) Color.White.copy(alpha = 0.15f) else Color(0xFF111111).copy(alpha = 0.08f)
+                val highlight = if (dark) Color.White.copy(alpha = 0.30f) else Color(0xFF111111).copy(alpha = 0.12f)
+                val foreground = when {
+                    dark && item.selected -> Color.White
+                    dark -> Color.White.copy(alpha = 0.75f)
+                    item.selected -> Color(0xFF111111)
+                    else -> Color(0xFF111111).copy(alpha = 0.70f)
+                }
+                val itemShape = RoundedCornerShape(20.dp)
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .weight(1f)
+                        .clip(itemShape)
+                        .clickable(onClick = item.onClick)
+                        .then(
+                            if (item.selected) Modifier
+                                .background(selectedBg, itemShape)
+                                .drawBehind {
+                                    val stroke = 1.dp.toPx()
+                                    drawLine(
+                                        highlight,
+                                        Offset(12.dp.toPx(), stroke / 2),
+                                        Offset(size.width - 12.dp.toPx(), stroke / 2),
+                                        stroke
+                                    )
+                                }
+                            else Modifier
+                        )
+                        .padding(vertical = 7.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    items.forEach { item ->
-                        val selectedBg = if (dark) Color.White.copy(alpha = 0.15f) else Color(0xFF111111).copy(alpha = 0.08f)
-                        val highlight = if (dark) Color.White.copy(alpha = 0.30f) else Color(0xFF111111).copy(alpha = 0.12f)
-                        val foreground = when {
-                            dark && item.selected -> Color.White
-                            dark -> Color.White.copy(alpha = 0.75f)
-                            item.selected -> Color(0xFF111111)
-                            else -> Color(0xFF111111).copy(alpha = 0.70f)
-                        }
-                        val itemShape = RoundedCornerShape(20.dp)
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(itemShape)
-                                .clickable(onClick = item.onClick)
-                                .then(
-                                    if (item.selected) Modifier
-                                        .background(selectedBg, itemShape)
-                                        .drawBehind {
-                                            val stroke = 1.dp.toPx()
-                                            drawLine(
-                                                highlight,
-                                                androidx.compose.ui.geometry.Offset(12.dp.toPx(), stroke / 2),
-                                                androidx.compose.ui.geometry.Offset(size.width - 12.dp.toPx(), stroke / 2),
-                                                stroke
-                                            )
-                                        }
-                                    else Modifier
-                                )
-                                .padding(vertical = 7.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Icon(
-                                painter = painterResource(item.icon),
-                                contentDescription = item.label,
-                                tint = foreground,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(Modifier.height(3.dp))
-                            Text(
-                                text = item.label,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = if (item.selected) FontWeight.SemiBold else FontWeight.Normal,
-                                color = foreground,
-                                maxLines = 1
-                            )
-                        }
-                    }
+                    Icon(
+                        painter = painterResource(item.icon),
+                        contentDescription = item.label,
+                        tint = foreground,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = item.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (item.selected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = foreground,
+                        maxLines = 1
+                    )
                 }
             }
         }
     }
-    SideEffect { slots.setBottom(token, dock) }
-    DisposableEffect(Unit) { onDispose { slots.clearBottom(token) } }
 }
 
 private fun islamicPatternTile(sizePx: Int, strokePx: Float, color: Color): ImageBitmap {
@@ -519,6 +484,7 @@ private fun islamicPatternTile(sizePx: Int, strokePx: Float, color: Color): Imag
 @Composable
 fun QurivaBackdrop(
     modifier: Modifier = Modifier,
+    bottomBar: @Composable BoxScope.(LayerBackdrop) -> Unit = {},
     content: @Composable BoxScope.() -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -533,7 +499,6 @@ fun QurivaBackdrop(
     val warm = Color(0xFFDEBE80)
     val cool = Color(0xFF6EAA9B)
     val backdrop = rememberLayerBackdrop()
-    val slots = LocalGlassOverlay.current
 
     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
         Box(modifier = modifier.fillMaxSize()) {
@@ -567,13 +532,13 @@ fun QurivaBackdrop(
                     )
                     drawRect(patternBrush)
                 }
-                content()
+                CompositionLocalProvider(LocalRecordingBackdrop provides backdrop) {
+                    content()
+                }
             }
-            // Sibling overlays. Read state only inside small children so a bar
-            // update never recomposes the recorded layer or its content.
-            Box(Modifier.fillMaxWidth().align(Alignment.BottomCenter)) {
-                GlassBottomOverlay(slots)
-            }
+            // Floating chrome is a sibling of the recorded layer. Never place
+            // glass that samples this backdrop inside its own recording.
+            bottomBar(backdrop)
         }
     }
 }

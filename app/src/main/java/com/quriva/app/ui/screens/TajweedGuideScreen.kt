@@ -1,5 +1,6 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.theme.fade
 
 import androidx.compose.animation.AnimatedVisibility
@@ -73,7 +74,7 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
             FeatureTopBar("Belajar Tajwid", "Warna · penjelasan · latihan", onBack)
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 38.dp)
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = LocalDockPadding.current)
             ) {
                 item(key = "tajweed-hero") {
                     LiquidGlass(

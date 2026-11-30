@@ -1,5 +1,6 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.theme.fade
 
 import android.app.Application
@@ -297,7 +298,7 @@ fun ReaderScreen(
         snackbarHost = {
             SnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier.navigationBarsPadding()
+                modifier = Modifier.padding(bottom = LocalDockPadding.current)
             ) { data ->
                 Snackbar(
                     snackbarData = data,
@@ -669,6 +670,7 @@ private fun ReaderContent(
     val bottomModifier = if (bottomPadding > 0.dp) Modifier.padding(bottom = bottomPadding) else Modifier.navigationBarsPadding()
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(top = topPadding).then(bottomModifier),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = LocalDockPadding.current),
         state = listState
     ) {
         item(key = "header", contentType = "header") { SurahHeader(detail.meta, onOpenAudio) }
@@ -776,8 +778,9 @@ private fun NowPlayingBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(bottom = LocalDockPadding.current)
+            .padding(horizontal = 12.dp)
+            .padding(top = 6.dp)
     ) {
         LiquidGlass(
             modifier = Modifier.fillMaxWidth(),

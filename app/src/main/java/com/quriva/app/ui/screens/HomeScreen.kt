@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
@@ -105,9 +104,8 @@ import com.quriva.app.ui.HomeViewModelFactory
 import com.quriva.app.ui.LocalReduceMotion
 import com.quriva.app.ui.ProgressViewModel
 import com.quriva.app.ui.StreakStats
-import com.quriva.app.ui.components.GlassBottomDock
+import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.components.GlassCard
-import com.quriva.app.ui.components.GlassDockItem
 import com.quriva.app.ui.components.GlassIconButton
 import com.quriva.app.ui.components.GlassPill
 import com.quriva.app.ui.components.LiquidGlass
@@ -164,8 +162,7 @@ fun HomeScreen(
     onOpenFriday: () -> Unit,
     onOpenPrayer: () -> Unit,
     onOpenKhatam: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onOpenMenu: () -> Unit
+    onOpenSettings: () -> Unit
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
@@ -252,7 +249,7 @@ fun HomeScreen(
                 .windowInsetsPadding(WindowInsets.safeDrawing),
             state = listState,
             // Keep the final card clear of the floating bottom dock and gesture area.
-            contentPadding = PaddingValues(bottom = 136.dp)
+            contentPadding = PaddingValues(bottom = LocalDockPadding.current)
         ) {
             item(key = "header") {
                 HomeHeader(actions = actions)
@@ -375,18 +372,6 @@ fun HomeScreen(
             }
         }
 
-        GlassBottomDock(
-            items = listOf(
-                GlassDockItem(R.drawable.ic_book_open, "Beranda", selected = true) {},
-                GlassDockItem(R.drawable.ic_search, "Cari", onClick = onOpenSearch),
-                GlassDockItem(R.drawable.ic_bookmark, "Simpan", onClick = onOpenBookmarks),
-                GlassDockItem(R.drawable.ic_menu, "Menu", onClick = onOpenMenu)
-            ),
-            modifier = Modifier
-                .navigationBarsPadding()
-                .padding(horizontal = 18.dp)
-                .padding(top = 12.dp)
-        )
     }
 
 }

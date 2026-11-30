@@ -1,6 +1,7 @@
 package com.quriva.app.ui
 
 import android.app.Activity
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -8,9 +9,18 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -22,19 +32,24 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.quriva.app.data.AppPreferences
 import com.quriva.app.data.AppUpdateInfo
 import com.quriva.app.data.SurahAudioPlayer
 import com.quriva.app.data.UpdateCheckResult
+import com.quriva.app.R
 import com.quriva.app.data.UpdateRepository
 import com.quriva.app.ui.screens.BookmarksScreen
 import com.quriva.app.ui.screens.HomeScreen
@@ -54,12 +69,14 @@ import com.quriva.app.ui.screens.IslamicCalendarScreen
 import com.quriva.app.ui.screens.FridayScreen
 import com.quriva.app.ui.screens.KhatamScreen
 import com.quriva.app.ui.screens.PrayerScreen
+import com.quriva.app.ui.components.GlassBottomDock
+import com.quriva.app.ui.components.GlassDockItem
+import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.components.QurivaBackdrop
-import com.quriva.app.ui.components.GlassOverlaySlots
-import com.quriva.app.ui.components.LocalGlassOverlay
 import com.quriva.app.ui.components.LocalReduceTransparency
 import com.quriva.app.ui.theme.QurivaTheme
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
     val context = LocalContext.current
@@ -132,15 +149,21 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
 
     QurivaTheme(darkTheme = darkTheme, highContrast = prefs.highContrast, largeText = prefs.largeControls) {
       var showMenu by rememberSaveable { mutableStateOf(false) }
-      val glassOverlays = remember { GlassOverlaySlots() }
+      val density = LocalDensity.current
+      val navigationBarPadding = with(density) {
+          WindowInsets.navigationBars.getBottom(density).toDp()
+      }
+      val dockPadding = navigationBarPadding + 68.dp + 12.dp + 16.dp
       CompositionLocalProvider(
           LocalReduceMotion provides prefs.reduceMotion,
           LocalReduceTransparency provides prefs.highContrast,
           LocalOpenAppMenu provides { showMenu = true },
-          LocalGlassOverlay provides glassOverlays
+          LocalDockPadding provides dockPadding
       ) {
         var showSettings by rememberSaveable { mutableStateOf(false) }
         val navController = rememberNavController()
+        val navBackStackEntry by navController.currentBackStackEntryAsState()
+        val currentRoute = navBackStackEntry?.destination?.route
 
         val enter: EnterTransition = if (prefs.reduceMotion) EnterTransition.None else fadeIn(tween(200, easing = FastOutSlowInEasing)) +
             slideInHorizontally(animationSpec = tween(260, easing = FastOutSlowInEasing)) { it / 12 }
@@ -151,7 +174,60 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
         val popExit: ExitTransition = if (prefs.reduceMotion) ExitTransition.None else fadeOut(tween(150, easing = FastOutSlowInEasing)) +
             slideOutHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { it / 22 }
 
-        QurivaBackdrop {
+        val selectedTab = when (currentRoute) {
+            "home", "search", "bookmarks" -> currentRoute
+            else -> null
+        }
+        fun openTab(route: String) {
+            navController.navigate(route) {
+                popUpTo("home") { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+        QurivaBackdrop(
+            bottomBar = { backdrop ->
+                AnimatedVisibility(
+                    visible = !WindowInsets.isImeVisible,
+                    enter = fadeIn(tween(180)) + slideInVertically(initialOffsetY = { it }),
+                    exit = fadeOut(tween(140)) + slideOutVertically(targetOffsetY = { it }),
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                ) {
+                    GlassBottomDock(
+                        backdrop = backdrop,
+                        items = listOf(
+                            GlassDockItem(
+                                icon = R.drawable.ic_book_open,
+                                label = "Beranda",
+                                selected = selectedTab == "home",
+                                onClick = { openTab("home") }
+                            ),
+                            GlassDockItem(
+                                icon = R.drawable.ic_search,
+                                label = "Cari",
+                                selected = selectedTab == "search",
+                                onClick = { openTab("search") }
+                            ),
+                            GlassDockItem(
+                                icon = R.drawable.ic_bookmark,
+                                label = "Simpan",
+                                selected = selectedTab == "bookmarks",
+                                onClick = { openTab("bookmarks") }
+                            ),
+                            GlassDockItem(
+                                icon = R.drawable.ic_menu,
+                                label = "Menu",
+                                onClick = { showMenu = true }
+                            )
+                        ),
+                        modifier = Modifier
+                            .navigationBarsPadding()
+                            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                    )
+                }
+            }
+        ) {
+            Box(Modifier.fillMaxSize()) {
             NavHost(
                 navController = navController,
                 startDestination = "home",
@@ -181,8 +257,7 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                         onOpenFriday = { navController.navigate("friday") },
                         onOpenPrayer = { navController.navigate("prayer") },
                         onOpenKhatam = { navController.navigate("khatam") },
-                        onOpenSettings = { showSettings = true },
-                        onOpenMenu = { showMenu = true }
+                        onOpenSettings = { showSettings = true }
                     )
                 }
                 composable("search") {
@@ -285,6 +360,7 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                         onOpenSettings = { showSettings = true }
                     )
                 }
+            }
             }
         }
 

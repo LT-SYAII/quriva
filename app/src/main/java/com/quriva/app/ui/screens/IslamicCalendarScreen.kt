@@ -1,5 +1,6 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.theme.fade
 
 import android.app.TimePickerDialog
@@ -103,7 +104,7 @@ fun IslamicCalendarScreen(prefs: AppPreferences, onBack: () -> Unit) {
         ) { padding ->
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 38.dp)
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = LocalDockPadding.current)
             ) {
                 item(key = "date-hero") {
                     HijriDateHero(
@@ -409,7 +410,7 @@ fun FridayScreen(prefs: AppPreferences, onBack: () -> Unit, onOpenKahf: () -> Un
         Scaffold(
             modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
             containerColor = colors.surface.fade(0f),
-            snackbarHost = { SnackbarHost(snackbar) },
+            snackbarHost = { SnackbarHost(snackbar, modifier = Modifier.padding(bottom = 96.dp)) },
             topBar = {
                 FeatureTopBar(
                     title = "Hari Jumat",
@@ -420,7 +421,7 @@ fun FridayScreen(prefs: AppPreferences, onBack: () -> Unit, onOpenKahf: () -> Un
         ) { padding ->
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
-                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 38.dp)
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = LocalDockPadding.current)
             ) {
                 item(key = "friday-countdown") {
                     FridayCountdownHero(days = days, hours = hours, minutes = minutes)

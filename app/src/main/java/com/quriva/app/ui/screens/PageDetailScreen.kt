@@ -1,5 +1,6 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.theme.fade
 
 import androidx.compose.foundation.layout.Box
@@ -151,7 +152,7 @@ fun PageDetailScreen(
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     state = listState,
-                    contentPadding = PaddingValues(bottom = 28.dp)
+                    contentPadding = PaddingValues(bottom = LocalDockPadding.current)
                 ) {
                     item(key = "page-meta") {
                         LiquidGlass(
