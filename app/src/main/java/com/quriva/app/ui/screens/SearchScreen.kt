@@ -138,10 +138,10 @@ fun SearchScreen(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = colors.surfaceVariant,
-                    unfocusedContainerColor = colors.surfaceVariant,
-                    focusedBorderColor = colors.onBackground.fade(0.4f),
-                    unfocusedBorderColor = Color.Transparent,
+                    focusedContainerColor = if ((colors.background.red * 0.2126f + colors.background.green * 0.7152f + colors.background.blue * 0.0722f) < 0.4f) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.72f),
+                    unfocusedContainerColor = if ((colors.background.red * 0.2126f + colors.background.green * 0.7152f + colors.background.blue * 0.0722f) < 0.4f) Color.White.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.58f),
+                    focusedBorderColor = colors.onBackground.fade(0.28f),
+                    unfocusedBorderColor = if ((colors.background.red * 0.2126f + colors.background.green * 0.7152f + colors.background.blue * 0.0722f) < 0.4f) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.45f),
                     cursorColor = colors.onSurface
                 )
             )

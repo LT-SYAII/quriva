@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -151,6 +152,7 @@ fun LiquidGlass(
     content: @Composable BoxScope.() -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val dark = colors.background.luminance() < 0.4f
     val interaction = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val reduceMotion = com.quriva.app.ui.LocalReduceMotion.current
@@ -159,16 +161,48 @@ fun LiquidGlass(
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "glassPress"
     )
+    val shape = RoundedCornerShape(radius)
+    val fill = if (dark) {
+        Color.White.copy(alpha = (0.055f + tint * 0.18f).coerceIn(0.04f, 0.14f))
+    } else {
+        Color.White.copy(alpha = (0.55f + tint * 0.20f).coerceIn(0.45f, 0.76f))
+    }
+    val topRim = if (dark) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.85f)
+    val bottomRim = if (dark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.05f)
+    val borderColor = if (dark) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.55f)
+
     val clickable = if (onClick == null) Modifier else Modifier.clickable(
         interactionSource = interaction,
         indication = null,
         onClick = onClick
     )
-    Surface(
-        modifier = modifier.graphicsLayer { scaleX = pressScale; scaleY = pressScale }.then(clickable),
-        shape = RoundedCornerShape(radius),
-        color = colors.surfaceVariant,
-        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant)
+    Box(
+        modifier = modifier
+            .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+            .then(clickable)
+            .clip(shape)
+            .background(fill)
+            .drawBehind {
+                val stroke = 1.dp.toPx()
+                drawRoundRect(
+                    brush = Brush.verticalGradient(listOf(topRim, Color.Transparent, bottomRim)),
+                    topLeft = Offset(stroke / 2, stroke / 2),
+                    size = Size(size.width - stroke, size.height - stroke),
+                    cornerRadius = CornerRadius(radius.toPx(), radius.toPx()),
+                    style = Stroke(stroke)
+                )
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = if (dark) 0.06f else 0.28f),
+                            Color.Transparent
+                        ),
+                        startY = 0f,
+                        endY = size.height * 0.45f
+                    )
+                )
+            }
+            .border(1.dp, borderColor, shape)
     ) {
         Box { content() }
     }
@@ -201,6 +235,7 @@ fun GlassSurface(
     content: @Composable BoxScope.() -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val dark = colors.background.luminance() < 0.4f
     val click = if (onClick == null) Modifier else Modifier.clickable(onClick = onClick)
     val reduceTransparency = LocalReduceTransparency.current
     val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -218,8 +253,9 @@ fun GlassSurface(
     val fill = when {
         effectiveBackdrop == null || reduceTransparency || !canBlur -> solidFill
         glassFill != null -> glassFill
-        else -> colors.onBackground.fade(0.16f)
+        else -> if (dark) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.34f)
     }
+    val rim = if (dark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.55f)
     val effectModifier = if (effectiveBackdrop != null) {
         modifier.drawBackdrop(
             backdrop = effectiveBackdrop,
@@ -231,10 +267,23 @@ fun GlassSurface(
                     lens(lensHeight.toPx(), lensAmount.toPx())
                 }
             },
-            onDrawSurface = { drawRect(fill) }
+            highlight = { Highlight.Default.copy(alpha = if (reduceTransparency) 0f else 0.45f) },
+            shadow = { Shadow(alpha = if (reduceTransparency) 0f else 0.18f) },
+            innerShadow = { InnerShadow(radius = 8.dp, alpha = if (reduceTransparency) 0f else 0.08f) },
+            onDrawSurface = {
+                drawRect(fill)
+                drawRect(
+                    Brush.verticalGradient(
+                        listOf(rim, Color.Transparent, Color.White.copy(alpha = if (dark) 0.04f else 0.12f))
+                    ),
+                    alpha = if (reduceTransparency) 0f else 0.55f
+                )
+            }
         )
     } else {
-        modifier.background(fill, shape)
+        modifier
+            .background(fill, shape)
+            .border(1.dp, rim.copy(alpha = if (dark) 0.14f else 0.28f), shape)
     }
     Box(effectModifier.then(click), content = content)
 }
@@ -538,6 +587,8 @@ fun GlassBottomDock(
                         blur(if (canBlur) 16.dp.toPx() else 0f)
                         lens(20.dp.toPx(), 20.dp.toPx())
                     },
+                    highlight = { Highlight.Default.copy(alpha = 0.35f) },
+                    shadow = { Shadow(alpha = 0.22f) },
                     layerBlock = {
                         if (!reduceMotion) {
                             val progress = dampedDragAnimation.pressProgress
@@ -546,12 +597,25 @@ fun GlassBottomDock(
                             scaleY = scale
                         }
                     },
-                    onDrawSurface = { drawRect(dockFill) }
+                    onDrawSurface = {
+                        drawRect(dockFill)
+                        drawRect(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.White.copy(alpha = if (dark) 0.10f else 0.35f),
+                                    Color.Transparent,
+                                    Color.White.copy(alpha = if (dark) 0.03f else 0.08f)
+                                )
+                            ),
+                            alpha = 0.55f
+                        )
+                    }
                 )
         } else {
             Modifier
                 .graphicsLayer { translationX = panelOffset }
                 .background(dockFill, dockShape)
+                .border(1.dp, Color.White.copy(alpha = if (dark) 0.10f else 0.30f), dockShape)
         }
 
         Box(
