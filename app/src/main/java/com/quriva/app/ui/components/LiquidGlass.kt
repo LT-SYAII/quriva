@@ -80,12 +80,16 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
-import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.quriva.app.ui.components.glass.DampedDragAnimation
 import com.quriva.app.ui.components.glass.InteractiveHighlight
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -322,7 +326,6 @@ fun GlassTopBar(
     trailing: @Composable RowScope.() -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
-    val openMenu = com.quriva.app.ui.LocalOpenAppMenu.current
     GlassSurface(
         // Solid in place: the top bar lives inside the recorded content layer,
         // so it must never call drawBackdrop on that same layer.
@@ -368,33 +371,6 @@ fun GlassTopBar(
                 }
             }
             trailing()
-            if (openMenu != null) {
-                Spacer(Modifier.width(6.dp))
-                Surface(
-                    onClick = openMenu,
-                    shape = RoundedCornerShape(999.dp),
-                    color = colors.surfaceVariant,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            painter = painterResource(com.quriva.app.R.drawable.ic_menu),
-                            contentDescription = null,
-                            tint = colors.onSurface,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(5.dp))
-                        Text(
-                            text = "Menu",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.onSurface
-                        )
-                    }
-                }
-            }
         }
     }
 }
@@ -418,10 +394,8 @@ fun GlassBottomDock(
     val reduceMotion = com.quriva.app.ui.LocalReduceMotion.current
     val reduceTransparency = LocalReduceTransparency.current
     val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val useGlass = backdrop != null && !reduceTransparency && canBlur
-    val useFallback = !useGlass || Build.VERSION.SDK_INT < 31 || reduceTransparency
+    val useGlass = backdrop != null && !reduceTransparency && canBlur && Build.VERSION.SDK_INT >= 31
     val dockFill = if (dark) Color(0xFF121214).copy(alpha = 0.48f) else colors.surface.fade(0.92f)
-    val tabsBackdrop = rememberLayerBackdrop()
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val animationScope = rememberCoroutineScope()
@@ -430,13 +404,16 @@ fun GlassBottomDock(
     val hiddenByRoute = selectedIndex == null
 
     BoxWithConstraints(
+        contentAlignment = Alignment.CenterStart,
         modifier = modifier
             .fillMaxWidth()
+            .height(64.dp)
             .systemGestureExclusion()
     ) {
         val totalWidthPx = constraints.maxWidth.toFloat()
         val horizontalPaddingPx = with(density) { 8.dp.toPx() }
         val tabWidthPx = ((totalWidthPx - horizontalPaddingPx * 2f) / tabsCount).coerceAtLeast(1f)
+        val indicatorInsetPx = with(density) { 2.dp.toPx() }
 
         val offsetAnimation = remember { Animatable(0f) }
         val indicatorAlpha = remember { Animatable(if (hiddenByRoute) 0f else 1f) }
@@ -475,8 +452,6 @@ fun GlassBottomDock(
                             animateToValue(back.toFloat())
                             if (selectedIndex == null) indicatorAlpha.animateTo(0f)
                         }
-                    } else if (selectedIndex == null) {
-                        // will become visible once route updates
                     }
                 },
                 onDrag = { _, dragAmount ->
@@ -522,12 +497,18 @@ fun GlassBottomDock(
         }
 
         val panelOffset by remember(density) {
-            androidx.compose.runtime.derivedStateOf {
+            derivedStateOf {
                 if (reduceMotion) 0f
                 else {
                     val fraction = (offsetAnimation.value / totalWidthPx.coerceAtLeast(1f)).fastCoerceIn(-1f, 1f)
                     with(density) { 4f.dp.toPx() * fraction.sign * EaseOut.transform(abs(fraction)) }
                 }
+            }
+        }
+
+        val indicatorIndex by remember(tabsCount) {
+            derivedStateOf {
+                dampedDragAnimation.value.fastRoundToInt().coerceIn(0, tabsCount - 1)
             }
         }
 
@@ -537,17 +518,16 @@ fun GlassBottomDock(
                 position = { _, _ ->
                     Offset(
                         horizontalPaddingPx + (dampedDragAnimation.value + 0.5f) * tabWidthPx + panelOffset,
-                        with(density) { 30.dp.toPx() }
+                        with(density) { 32.dp.toPx() }
                     )
                 }
             )
         }
 
         val dockShape = RoundedCornerShape(30.dp)
-        val itemHeight = 56.dp
 
-        // (a) Main dock row
-        val mainRowModifier = if (useGlass && backdrop != null) {
+        // (a) Dock background only
+        val backgroundModifier = if (useGlass && backdrop != null) {
             Modifier
                 .graphicsLayer { translationX = panelOffset }
                 .drawBackdrop(
@@ -574,84 +554,30 @@ fun GlassBottomDock(
                 .background(dockFill, dockShape)
         }
 
-        Row(
-            modifier = mainRowModifier
+        Box(
+            modifier = backgroundModifier
                 .then(interactiveHighlight.modifier)
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            items.forEachIndexed { index, item ->
-                val isSelected = selectedIndex == index
-                val foreground = when {
-                    dark && isSelected -> Color.White
-                    dark -> Color.White.copy(alpha = 0.75f)
-                    isSelected -> Color(0xFF111111)
-                    else -> Color(0xFF111111).copy(alpha = 0.70f)
-                }
-                DockItemContent(
-                    item = item,
-                    foreground = foreground,
-                    selected = isSelected,
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics {
-                            role = Role.Tab
-                            selected = isSelected
-                            onClick(label = item.label) { item.onClick(); true }
-                        }
-                )
-            }
-        }
+                .height(64.dp)
+        )
 
-        // (b) Hidden selected-style row for lens sampling
-        if (useGlass && backdrop != null) {
-            Row(
-                Modifier
-                    .alpha(0f)
-                    .layerBackdrop(tabsBackdrop)
-                    .graphicsLayer { translationX = panelOffset }
-                    .drawBackdrop(
-                        backdrop = backdrop,
-                        shape = { dockShape },
-                        effects = {
-                            vibrancy()
-                            blur(16.dp.toPx())
-                            lens(20.dp.toPx(), 20.dp.toPx())
-                        },
-                        onDrawSurface = { drawRect(dockFill) }
-                    )
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                items.forEach { item ->
-                    val foreground = if (dark) Color.White else Color(0xFF111111)
-                    DockItemContent(
-                        item = item,
-                        foreground = foreground,
-                        selected = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-
-        // (c) Indicator
+        // (c) Indicator - samples root backdrop only (no combined backdrop)
         val indicatorShape = RoundedCornerShape(percent = 50)
-        val indicatorOffsetX = with(density) { (horizontalPaddingPx + dampedDragAnimation.value * tabWidthPx).toDp() }
-        val indicatorWidth = with(density) { tabWidthPx.toDp() }
-
         Box(
             modifier = Modifier
-                .padding(start = indicatorOffsetX, top = 8.dp, bottom = 8.dp)
-                .height(itemHeight)
-                .width(indicatorWidth)
+                .offset {
+                    IntOffset(
+                        (horizontalPaddingPx + dampedDragAnimation.value * tabWidthPx + indicatorInsetPx + panelOffset).roundToInt(),
+                        0
+                    )
+                }
+                .height(52.dp)
+                .width(with(density) { (tabWidthPx - indicatorInsetPx * 2f).toDp() })
                 .graphicsLayer { alpha = indicatorAlpha.value }
                 .then(
                     if (useGlass && backdrop != null) {
                         Modifier.drawBackdrop(
-                            backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
+                            backdrop = backdrop,
                             shape = { indicatorShape },
                             effects = {
                                 val p = dampedDragAnimation.pressProgress
@@ -699,7 +625,45 @@ fun GlassBottomDock(
                 )
         )
 
-        // Full-area gesture layer (drag across entire dock)
+        // (d) Foreground icons/text row
+        Row(
+            modifier = Modifier
+                .graphicsLayer { translationX = panelOffset }
+                .fillMaxWidth()
+                .height(64.dp)
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            items.forEachIndexed { index, item ->
+                val isUnderIndicator = indicatorIndex == index && indicatorAlpha.targetValue > 0f
+                val foreground = when {
+                    dark && isUnderIndicator -> Color.White
+                    dark -> Color.White.copy(alpha = 0.75f)
+                    isUnderIndicator -> Color(0xFF111111)
+                    else -> Color(0xFF111111).copy(alpha = 0.70f)
+                }
+                DockItemContent(
+                    item = item,
+                    foreground = foreground,
+                    selected = isUnderIndicator,
+                    iconScale = {
+                        if (!reduceMotion && isUnderIndicator) {
+                            lerp(1f, 1.15f, dampedDragAnimation.pressProgress)
+                        } else 1f
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .semantics {
+                            role = Role.Tab
+                            selected = selectedIndex == index
+                            onClick(label = item.label) { item.onClick(); true }
+                        }
+                )
+            }
+        }
+
+        // (e) Full-area gesture layer
         Box(
             Modifier
                 .matchParentSize()
@@ -714,17 +678,25 @@ private fun DockItemContent(
     item: GlassDockItem,
     foreground: Color,
     selected: Boolean,
+    iconScale: () -> Float = { 1f },
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier.padding(vertical = 7.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
     ) {
         Icon(
             painter = painterResource(item.icon),
             contentDescription = item.label,
             tint = foreground,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier
+                .size(20.dp)
+                .graphicsLayer {
+                    val s = iconScale()
+                    scaleX = s
+                    scaleY = s
+                }
         )
         Spacer(Modifier.height(3.dp))
         Text(
