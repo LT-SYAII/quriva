@@ -140,6 +140,12 @@ class AppPreferences(context: Context) {
         private set
     var lastAudioPositionMs by mutableLongStateOf(prefs.getLong(KEY_LAST_AUDIO_POS, 0L))
         private set
+    var lastAudioReciterName by mutableStateOf(prefs.getString(KEY_LAST_AUDIO_RECITER_NAME, "") ?: "")
+        private set
+    var lastAudioSource by mutableStateOf(prefs.getString(KEY_LAST_AUDIO_SOURCE, "quran.com") ?: "quran.com")
+        private set
+    var lastAudioSurahName by mutableStateOf(prefs.getString(KEY_LAST_AUDIO_SURAH_NAME, "") ?: "")
+        private set
 
     var skipMessageDate by mutableStateOf(prefs.getString(KEY_SKIP_MSG_DATE, "") ?: "")
         private set
@@ -430,16 +436,30 @@ class AppPreferences(context: Context) {
         recordReadingProgress(surahNumber, visibleAyahs)
     }
 
-    fun saveLastAudio(surah: Int, ayah: Int, reciter: Int, positionMs: Long) {
+    fun saveLastAudio(
+        surah: Int,
+        ayah: Int,
+        reciter: Int,
+        positionMs: Long,
+        reciterName: String = "",
+        source: String = "quran.com",
+        surahName: String = ""
+    ) {
         lastAudioSurah = surah
         lastAudioAyah = ayah
         lastAudioReciter = reciter
         lastAudioPositionMs = positionMs
+        if (reciterName.isNotBlank()) lastAudioReciterName = reciterName
+        if (surahName.isNotBlank()) lastAudioSurahName = surahName
+        lastAudioSource = source
         prefs.edit()
             .putInt(KEY_LAST_AUDIO_SURAH, surah)
             .putInt(KEY_LAST_AUDIO_AYAH, ayah)
             .putInt(KEY_LAST_AUDIO_RECITER, reciter)
             .putLong(KEY_LAST_AUDIO_POS, positionMs)
+            .putString(KEY_LAST_AUDIO_RECITER_NAME, reciterName)
+            .putString(KEY_LAST_AUDIO_SURAH_NAME, surahName)
+            .putString(KEY_LAST_AUDIO_SOURCE, source)
             .apply()
     }
 
@@ -1023,6 +1043,9 @@ class AppPreferences(context: Context) {
         const val KEY_LAST_AUDIO_AYAH = "last_audio_ayah"
         const val KEY_LAST_AUDIO_RECITER = "last_audio_reciter"
         const val KEY_LAST_AUDIO_POS = "last_audio_pos"
+        const val KEY_LAST_AUDIO_RECITER_NAME = "last_audio_reciter_name"
+        const val KEY_LAST_AUDIO_SOURCE = "last_audio_source"
+        const val KEY_LAST_AUDIO_SURAH_NAME = "last_audio_surah_name"
         const val KEY_SKIP_MSG_DATE = "skip_msg_date"
         const val KEY_SKIP_MSG_TEXT = "skip_msg_text"
         const val KEY_LAST_UPDATE_CHECK = "last_update_check_ms"

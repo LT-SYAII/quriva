@@ -66,6 +66,10 @@ class SurahAudioPlayer(context: Context) {
         private set
     var activeReciterId by mutableIntStateOf(0)
         private set
+    var activeReciterName by mutableStateOf<String?>(null)
+        private set
+    var activeSource by mutableStateOf<String?>(null)
+        private set
     var activeAyahNumber by mutableIntStateOf(0)
         private set
     var playlistSize by mutableIntStateOf(0)
@@ -153,7 +157,8 @@ class SurahAudioPlayer(context: Context) {
         ayahs: List<AyahAudio>,
         startAyah: Int = 1,
         startPositionMs: Long = 0L,
-        useVerifiedDownload: Boolean = false
+        useVerifiedDownload: Boolean = false,
+        source: String = "quran.com"
     ) {
         if (ayahs.isEmpty()) return
         val action: (MediaController) -> Unit = { c ->
@@ -165,7 +170,8 @@ class SurahAudioPlayer(context: Context) {
                     reciterId,
                     reciterName,
                     a,
-                    useVerifiedDownload
+                    useVerifiedDownload,
+                    source
                 )
             }
             val startIndex = (ayahs.indexOfFirst { it.ayahNumber == startAyah }).coerceAtLeast(0)
@@ -183,7 +189,9 @@ class SurahAudioPlayer(context: Context) {
         surahName: String,
         reciterId: Int,
         reciterName: String,
-        url: String
+        url: String,
+        startPositionMs: Long = 0L,
+        source: String = "quran.com"
     ) {
         val action: (MediaController) -> Unit = { c ->
             errorMessage = null
@@ -191,6 +199,8 @@ class SurahAudioPlayer(context: Context) {
                 putInt(EXTRA_SURAH, surahNumber)
                 putString(EXTRA_SURAH_NAME, surahName)
                 putInt(EXTRA_RECITER, reciterId)
+                putString(EXTRA_RECITER_NAME, reciterName)
+                putString(EXTRA_SOURCE, source)
                 putInt(EXTRA_AYAH, 0)
             }
             val item = MediaItem.Builder()
@@ -205,6 +215,7 @@ class SurahAudioPlayer(context: Context) {
                 )
                 .build()
             c.setMediaItem(item)
+            if (startPositionMs > 0L) c.seekTo(startPositionMs)
             applyPlayerModes(c)
             c.prepare()
             c.play()
@@ -325,6 +336,8 @@ class SurahAudioPlayer(context: Context) {
         activeSurahNumber = extras?.getInt(EXTRA_SURAH, 0) ?: 0
         activeSurahName = extras?.getString(EXTRA_SURAH_NAME)
         activeReciterId = extras?.getInt(EXTRA_RECITER, 0) ?: 0
+        activeReciterName = extras?.getString(EXTRA_RECITER_NAME)
+        activeSource = extras?.getString(EXTRA_SOURCE) ?: "quran.com"
         activeAyahNumber = extras?.getInt(EXTRA_AYAH, 0) ?: 0
     }
 
@@ -334,12 +347,15 @@ class SurahAudioPlayer(context: Context) {
         reciterId: Int,
         reciterName: String,
         audio: AyahAudio,
-        useVerifiedDownload: Boolean
+        useVerifiedDownload: Boolean,
+        source: String
     ): MediaItem {
         val extras = Bundle().apply {
             putInt(EXTRA_SURAH, surahNumber)
             putString(EXTRA_SURAH_NAME, surahName)
             putInt(EXTRA_RECITER, reciterId)
+            putString(EXTRA_RECITER_NAME, reciterName)
+            putString(EXTRA_SOURCE, source)
             putInt(EXTRA_AYAH, audio.ayahNumber)
             putString(EXTRA_VERSE_KEY, audio.verseKey)
         }
@@ -367,6 +383,8 @@ class SurahAudioPlayer(context: Context) {
         const val EXTRA_SURAH = "surah_number"
         const val EXTRA_SURAH_NAME = "surah_name"
         const val EXTRA_RECITER = "reciter_id"
+        const val EXTRA_RECITER_NAME = "reciter_name"
+        const val EXTRA_SOURCE = "audio_source"
         const val EXTRA_AYAH = "ayah_number"
         const val EXTRA_VERSE_KEY = "verse_key"
 

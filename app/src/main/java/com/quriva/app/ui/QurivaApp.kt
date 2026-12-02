@@ -114,7 +114,10 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                 audioPlayer.activeSurahNumber,
                 audioPlayer.activeAyahNumber.coerceAtLeast(1),
                 audioPlayer.activeReciterId,
-                audioPlayer.positionMs
+                audioPlayer.positionMs,
+                reciterName = audioPlayer.activeReciterName.orEmpty(),
+                source = audioPlayer.activeSource ?: "quran.com",
+                surahName = audioPlayer.activeSurahName.orEmpty()
             )
             kotlinx.coroutines.delay(3_000)
         }
@@ -124,7 +127,10 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                 audioPlayer.activeSurahNumber,
                 audioPlayer.activeAyahNumber.coerceAtLeast(1),
                 audioPlayer.activeReciterId,
-                audioPlayer.positionMs
+                audioPlayer.positionMs,
+                reciterName = audioPlayer.activeReciterName.orEmpty(),
+                source = audioPlayer.activeSource ?: "quran.com",
+                surahName = audioPlayer.activeSurahName.orEmpty()
             )
         }
     }
@@ -241,6 +247,7 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                 composable("home") {
                     HomeScreen(
                         prefs = prefs,
+                        audioPlayer = audioPlayer,
                         onOpenSurah = { number, ayah ->
                             navController.navigate("reader/$number?ayah=$ayah")
                         },
