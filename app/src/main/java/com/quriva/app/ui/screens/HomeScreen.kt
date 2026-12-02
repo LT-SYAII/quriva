@@ -26,6 +26,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -427,13 +430,17 @@ fun HomeScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        val safeTop = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                ),
             state = listState,
             // Keep the final card clear of the floating bottom dock and gesture area.
-            contentPadding = PaddingValues(bottom = LocalDockPadding.current)
+            // Top inset is content padding so the list scrolls under the status bar.
+            contentPadding = PaddingValues(top = safeTop, bottom = LocalDockPadding.current)
         ) {
             item(key = "header") {
                 HomeHeader(actions = actions)
@@ -579,6 +586,17 @@ fun HomeScreen(
             }
         }
 
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(safeTop + 10.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(MaterialTheme.colorScheme.background.copy(alpha = 0.88f), Color.Transparent)
+                    )
+                )
+        )
     }
 
     if (showQariCatalog) {
