@@ -57,6 +57,7 @@ class AllQariViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             val key = query.trim().lowercase() + "#1"
             cache[key]?.let { cached ->
+                if (_state.value.query != query) return@launch
                 _state.value = _state.value.copy(
                     items = cached.items,
                     page = cached.page,
@@ -76,6 +77,7 @@ class AllQariViewModel(application: Application) : AndroidViewModel(application)
             )
             try {
                 val page = repository.searchDirectory(query, 1)
+                if (_state.value.query != query) return@launch
                 cache[key] = page
                 _state.value = _state.value.copy(
                     items = page.items,

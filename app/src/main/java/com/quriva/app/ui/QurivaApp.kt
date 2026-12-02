@@ -12,14 +12,13 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -215,17 +214,22 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
 
             QurivaBackdrop(
                 bottomBar = { backdrop ->
-                    Column(
+                    // The dock keeps its exact geometry; the mini player floats
+                    // above it with an offset so it never moves the dock.
+                    Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
                             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
-                            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
                     ) {
                         if (miniPlayerVisible) {
                             MiniAudioPlayer(
                                 audioPlayer = audioPlayer,
                                 backdrop = backdrop,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .offset(y = (-72).dp),
                                 onOpen = {
                                     if (!onReader) {
                                         val surah = audioPlayer.activeSurahNumber.coerceIn(1, 114)
@@ -234,7 +238,6 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                                     }
                                 }
                             )
-                            Spacer(Modifier.height(8.dp))
                         }
                         GlassBottomDock(
                             backdrop = backdrop,
