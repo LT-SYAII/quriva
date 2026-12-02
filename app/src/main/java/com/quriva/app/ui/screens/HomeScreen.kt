@@ -811,7 +811,16 @@ private fun QariDiscoverySection(
                 )
             }
             Spacer(Modifier.width(12.dp))
-            GlassPill(text = "Lihat semua", onClick = onOpenCatalog)
+            Text(
+                text = "Lihat semua",
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClickLabel = "Buka katalog qari", onClick = onOpenCatalog)
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onSurfaceVariant
+            )
         }
         Spacer(Modifier.height(12.dp))
         if (qaris.isEmpty()) {
@@ -871,10 +880,12 @@ private fun QariCard(
     val colors = MaterialTheme.colorScheme
     val recitation = qari.preferredRecitation
     val label = qari.qari.name
-    LiquidGlass(
-        onClick = onClick,
+    val showPause = active && playing
+    Column(
         modifier = Modifier
-            .width(154.dp)
+            .width(128.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
             .semantics(mergeDescendants = true) {
                 contentDescription = if (playing) {
                     "Jeda " + label
@@ -882,67 +893,62 @@ private fun QariCard(
                     "Putar " + label + ", " + recitation.riwayah.name
                 }
             },
-        radius = 26.dp,
-        tint = if (selected) 0.24f else 0.08f
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(Modifier.padding(9.dp)) {
-            Box {
-                QariArtwork(
-                    qari = qari,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                    cornerRadius = 20.dp,
-                    letterSizeSp = 36f
-                )
-                if (selected) {
-                    Box(
-                        Modifier
-                            .align(Alignment.TopStart)
-                            .padding(9.dp)
-                            .size(7.dp)
-                            .background(Color(0xFFF0DFC0), CircleShape)
+        Box {
+            QariArtwork(
+                qari = qari,
+                modifier = Modifier
+                    .size(128.dp)
+                    .then(
+                        if (selected) {
+                            Modifier.border(2.dp, colors.onBackground.fade(0.9f), CircleShape)
+                        } else {
+                            Modifier
+                        }
+                    ),
+                cornerRadius = 64.dp,
+                letterSizeSp = 40f
+            )
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(4.dp)
+                    .size(34.dp),
+                shape = CircleShape,
+                color = if (showPause) colors.onBackground else colors.surface.copy(alpha = 0.84f),
+                contentColor = if (showPause) colors.background else colors.onBackground
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(
+                            if (showPause) R.drawable.ic_pause else R.drawable.ic_play
+                        ),
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp),
+                        tint = if (showPause) colors.background else colors.onBackground
                     )
                 }
-                Surface(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(8.dp)
-                        .size(32.dp),
-                    shape = CircleShape,
-                    color = if (active && playing) colors.onBackground else colors.surface.copy(alpha = 0.84f),
-                    contentColor = if (active && playing) colors.background else colors.onBackground
-                ) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(
-                                if (active && playing) R.drawable.ic_pause else R.drawable.ic_play
-                            ),
-                            contentDescription = null,
-                            modifier = Modifier.size(15.dp),
-                            tint = if (active && playing) colors.background else colors.onBackground
-                        )
-                    }
-                }
             }
-            Spacer(Modifier.height(9.dp))
-            Text(
-                text = qari.qari.name,
-                modifier = Modifier.padding(horizontal = 3.dp),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = recitation.riwayah.name + " · " + recitation.surahCount + " surah",
-                modifier = Modifier.padding(horizontal = 3.dp),
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = qari.qari.name,
+            modifier = Modifier.padding(horizontal = 4.dp),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.onBackground,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = recitation.surahCount.toString() + " surah",
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onSurfaceVariant,
+            maxLines = 1
+        )
     }
 }
 
@@ -1003,11 +1009,12 @@ private fun QariArtwork(
 
 private fun qariArtworkPalette(id: String): List<Color> {
     val palettes = listOf(
-        listOf(Color(0xFF14251D), Color(0xFF2B3A2D)),
-        listOf(Color(0xFF251B17), Color(0xFF3B2B23)),
-        listOf(Color(0xFF171F2B), Color(0xFF2B3647)),
-        listOf(Color(0xFF251B25), Color(0xFF3A2A36)),
-        listOf(Color(0xFF22251B), Color(0xFF353A29))
+        listOf(Color(0xFF0B3D2E), Color(0xFF17775A)), // zamrud
+        listOf(Color(0xFF3B1030), Color(0xFF8A3470)), // plum
+        listOf(Color(0xFF0E2A55), Color(0xFF2A62BD)), // biru
+        listOf(Color(0xFF4A1D12), Color(0xFFB45A32)), // terakota
+        listOf(Color(0xFF3A2A06), Color(0xFFB98A2E)), // emas
+        listOf(Color(0xFF1A1F3D), Color(0xFF5B4BD6))  // violet
     )
     val index = (id.hashCode() and Int.MAX_VALUE) % palettes.size
     return palettes[index]
