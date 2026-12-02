@@ -3,6 +3,14 @@ package com.quriva.app.data
 import android.content.Context
 import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -10,6 +18,7 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.util.Locale
 
 /**
@@ -29,6 +38,13 @@ data class Qari(
     val arabicName: String? = null,
     /** Existing Quran.com recitation id, when this qari is also available there. */
     val legacyReciterId: Int? = null,
+    /** Provider-specific profile slug, e.g. Way2Quran's "saud-al-shuraim". */
+    val providerSlug: String? = null,
+    /** Real provider photo. Never invent or bundle a portrait. */
+    val portraitUrl: String? = null,
+    val countryCode: String? = null,
+    val providerProfileUrl: String? = null,
+    val aliases: List<String> = emptyList(),
     val provenance: ContentProvenance
 )
 
@@ -75,7 +91,13 @@ data class Recitation(
     val riwayah: Riwayah,
     val style: RecitationStyle,
     val availability: SurahAvailability,
-    val baseUrl: String,
+    val baseUrl: String = "",
+    /**
+     * Full provider URL with a {surah} placeholder. This is resolved once from
+     * a verified sample request and then reused for all 114 surahs.
+     */
+    val audioUrlTemplate: String? = null,
+    val editionSlug: String? = null,
     val provenance: ContentProvenance
 ) {
     val surahCount: Int get() = availability.count
@@ -83,12 +105,17 @@ data class Recitation(
     /** Resolves the provider asset lazily instead of storing 114 URLs per edition. */
     fun audioAsset(surahNumber: Int): AudioAsset? {
         if (!availability.contains(surahNumber)) return null
-        val file = surahNumber.toString().padStart(3, '0') + ".mp3"
+        val padded = surahNumber.toString().padStart(3, '0')
+        val url = audioUrlTemplate
+            ?.replace("{surah}", padded)
+            ?.takeIf { it.isNotBlank() }
+            ?: baseUrl.trimEnd('/').takeIf { it.isNotBlank() }?.let { it + "/" + padded + ".mp3" }
+            ?: return null
         return AudioAsset(
-            id = "$id:$surahNumber",
+            id = id + ":" + surahNumber,
             recitationId = id,
             surahNumber = surahNumber,
-            url = baseUrl.trimEnd('/') + "/" + file,
+            url = url,
             provider = provenance.providerId
         )
     }
@@ -98,10 +125,12 @@ data class Recitation(
 data class QariCollection(
     val qari: Qari,
     val recitations: List<Recitation>,
-    val preferredRecitationId: String
+    val preferredRecitationId: String? = null
 ) {
-    val preferredRecitation: Recitation
-        get() = recitations.firstOrNull { it.id == preferredRecitationId } ?: recitations.first()
+    val preferredRecitation: Recitation?
+        get() = recitations.firstOrNull { it.id == preferredRecitationId } ?: recitations.firstOrNull()
+
+    val isPlayable: Boolean get() = preferredRecitation != null
 
     /** Distinct positive id used by the legacy int-based playback service. */
     val playbackReciterId: Int get() = CATALOG_RECITER_OFFSET + qari.providerId
@@ -111,6 +140,28 @@ data class QariCollection(
         fun isCatalogReciterId(id: Int): Boolean = id > CATALOG_RECITER_OFFSET
     }
 }
+
+/** Lightweight directory entry used by "Semua qari" before detail is opened. */
+@Immutable
+data class QariSummary(
+    val id: String,
+    val slug: String,
+    val name: String,
+    val arabicName: String? = null,
+    val portraitUrl: String? = null,
+    val countryCode: String? = null,
+    val providerProfileUrl: String? = null,
+    val provenance: ContentProvenance
+)
+
+@Immutable
+data class QariDirectoryPage(
+    val items: List<QariSummary>,
+    val page: Int,
+    val totalPages: Int,
+    val totalItems: Int,
+    val fromFallback: Boolean = false
+)
 
 enum class VerificationStatus { SOURCE_VERIFIED, UNVERIFIED }
 
@@ -159,128 +210,447 @@ data class QariProviderResult(
 )
 
 /**
- * Bundled, curated snapshot of MP3Quran metadata (retrieved 2 Dec 2026).
- * It is deliberately limited to well-known complete Hafs murattal editions so
- * Home still has honest, playable content before the network responds.
- * No biographies or portraits are bundled.
+ * Process-wide catalog snapshot. Home, the qari page, and the mini player all
+ * read the same object so a portrait resolved in one place is available in the
+ * others without extra provider calls.
+ */
+object QariCatalogStore {
+    private val _state = MutableStateFlow<QariCatalogResult?>(null)
+    val state: StateFlow<QariCatalogResult?> = _state.asStateFlow()
+
+    fun publish(result: QariCatalogResult) {
+        _state.value = result
+    }
+
+    fun current(): QariCatalogResult? = _state.value
+
+    fun findById(id: String?): QariCollection? = _state.value?.findById(id)
+
+    fun findByPlaybackId(reciterId: Int): QariCollection? =
+        _state.value?.findByPlaybackId(reciterId)
+
+    /** Replaces a detail entry after an on-demand fetch without losing order. */
+    fun updateQari(collection: QariCollection) {
+        val current = _state.value ?: return
+        val exists = current.all.any { it.qari.id == collection.qari.id }
+        val all = if (exists) {
+            current.all.map { if (it.qari.id == collection.qari.id) collection else it }
+        } else {
+            current.all + collection
+        }
+        val featured = current.featured.map {
+            if (it.qari.id == collection.qari.id) collection else it
+        }
+        _state.value = current.copy(featured = featured, all = all)
+    }
+}
+
+private const val WAY2QURAN_BASE = "https://way2quran.com/api/public/v1"
+private const val CACHE_MAX_AGE_MS = 24L * 60L * 60L * 1000L
+
+private val WAY2QURAN_USAGE =
+    "Metadata dan foto dari Way2Quran Public API v1. Audio dialirkan dari media.way2quran.com; " +
+        "tinjau ketentuan penggunaan sebelum distribusi produksi."
+
+private val MP3QURAN_USAGE =
+    "Metadata dan audio dari MP3Quran API v3. Audio dialirkan dari CDN penyedia; " +
+        "tinjau ketentuan penggunaan sebelum distribusi produksi."
+
+private fun way2QuranProvenance(retrievedAt: Long = System.currentTimeMillis()): ContentProvenance =
+    ContentProvenance(
+        providerId = "way2quran",
+        providerName = "Way2Quran",
+        sourceUrl = WAY2QURAN_BASE,
+        retrievedAtMs = retrievedAt,
+        verification = VerificationStatus.SOURCE_VERIFIED,
+        usageNote = WAY2QURAN_USAGE
+    )
+
+private fun mp3QuranProvenance(retrievedAt: Long = System.currentTimeMillis()): ContentProvenance =
+    ContentProvenance(
+        providerId = "mp3quran",
+        providerName = "MP3Quran",
+        sourceUrl = "https://mp3quran.net/api/v3/reciters?language=eng",
+        retrievedAtMs = retrievedAt,
+        verification = VerificationStatus.SOURCE_VERIFIED,
+        usageNote = MP3QURAN_USAGE
+    )
+
+private val RIWAYAH_HAFS = Riwayah(
+    id = "hafs-an-asim",
+    name = "Hafsh 'an Ashim",
+    arabicName = "حفص عن عاصم"
+)
+
+private fun riwayahForSlug(slug: String): Riwayah = when (slug) {
+    "hafs-an-asim" -> RIWAYAH_HAFS
+    "warsh-an-nafi" -> Riwayah(slug, "Warsh 'an Nafi'", "ورش عن نافع")
+    "qalun-an-nafi" -> Riwayah(slug, "Qalun 'an Nafi'", "قالون عن نافع")
+    "ad-duri-an-abu-amr" -> Riwayah(slug, "Ad-Duri 'an Abi Amr", "الدوري عن أبي عمرو")
+    "ad-duri-an-al-kisai" -> Riwayah(slug, "Ad-Duri 'an Al-Kisa'i", "الدوري عن الكسائي")
+    "shubah-an-asim" -> Riwayah(slug, "Syu'bah 'an Ashim", "شعبة عن عاصم")
+    "ibn-dhakwan-an-ibn-amir" -> Riwayah(slug, "Ibn Dhakwan 'an Ibn Amir", "ابن ذكوان عن ابن عامر")
+    "qunbul-an-ibn-kathir" -> Riwayah(slug, "Qunbul 'an Ibn Kathir", "قنبل عن ابن كثير")
+    "abi-al-harith-an-al-kisai" -> Riwayah(slug, "Abi al-Harith 'an Al-Kisa'i", "أبي الحارث عن الكسائي")
+    else -> Riwayah(slug, prettifySlug(slug))
+}
+
+private fun prettifySlug(slug: String): String = slug
+    .split('-')
+    .filter { it.isNotBlank() }
+    .joinToString(" ") { word -> word.replaceFirstChar { it.titlecase(Locale.ROOT) } }
+
+private fun styleFrom(raw: String?): RecitationStyle = when (raw?.lowercase(Locale.ROOT)) {
+    "mujawwad", "mujawad" -> RecitationStyle.MUJAWWAD
+    "murattal", "muratall" -> RecitationStyle.MURATTAL
+    "moaallam", "muallam", "muallim", "moallim" -> RecitationStyle.MUALLIM
+    "featured" -> RecitationStyle.FEATURED
+    else -> RecitationStyle.OTHER
+}
+
+private fun parseSurahSpec(spec: String): Set<Int> {
+    if (spec.isBlank()) return emptySet()
+    val result = linkedSetOf<Int>()
+    spec.split(',').forEach { part ->
+        val range = part.trim().split('-')
+        if (range.size == 2) {
+            val start = range[0].trim().toIntOrNull() ?: return@forEach
+            val end = range[1].trim().toIntOrNull() ?: return@forEach
+            if (start <= end) for (n in start..end) if (n in 1..114) result += n
+        } else {
+            part.trim().toIntOrNull()?.takeIf { it in 1..114 }?.let(result::add)
+        }
+    }
+    return result
+}
+
+private fun JSONArray.toSurahSet(): Set<Int> {
+    val result = linkedSetOf<Int>()
+    for (i in 0 until length()) {
+        val n = optInt(i, 0)
+        if (n in 1..114) result += n
+    }
+    return result
+}
+
+private fun JSONObject.stringOrNull(key: String): String? =
+    if (isNull(key)) null else optString(key).trim().takeIf { it.isNotBlank() }
+
+private fun JSONObject.intOrNull(key: String): Int? =
+    if (!has(key) || isNull(key)) null else optInt(key)
+
+private fun stableProviderId(slug: String): Int =
+    1_000_000 + ((slug.hashCode() and 0x7fffffff) % 1_000_000)
+
+private fun preferredRecitationId(recitations: List<Recitation>): String? =
+    recitations.firstOrNull { it.riwayah.id == RIWAYAH_HAFS.id && it.availability.isComplete }?.id
+        ?: recitations.firstOrNull { it.availability.isComplete }?.id
+        ?: recitations.firstOrNull()?.id
+
+private val MP3QURAN_SERVERS: Map<Int, String> = mapOf(
+    51 to "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/",
+    54 to "https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/",
+    31 to "https://cdn.mp3quran.net/audio/saud-shuraim/r1/",
+    4 to "https://cdn.mp3quran.net/audio/abubakr-shatri/r1/",
+    30 to "https://cdn.mp3quran.net/audio/saad-ghamdi/r1/",
+    92 to "https://cdn.mp3quran.net/audio/yasser-dosari/r1/",
+    102 to "https://cdn.mp3quran.net/audio/maher-muaiqly/r1/",
+    123 to "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/",
+    118 to "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/",
+    112 to "https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/",
+    106 to "https://cdn.mp3quran.net/audio/muhammad-tablawi/r1/",
+    89 to "https://cdn.mp3quran.net/audio/hani-rifai/r1/"
+)
+
+private data class CuratedEdition(
+    val slug: String,
+    val name: String,
+    val style: String?,
+    val surahs: String,
+    val audioTemplate: String
+)
+
+private data class CuratedQari(
+    val slug: String,
+    val mp3quranId: Int,
+    val displayName: String,
+    val arabicName: String,
+    val countryCode: String,
+    val photoUrl: String,
+    val pageUrl: String,
+    val legacyReciterId: Int?,
+    val editions: List<CuratedEdition>
+)
+
+/**
+ * Verified Way2Quran snapshot (2 Dec 2026). Photo URLs and audio templates were
+ * read from the provider API, never guessed. This is only the offline seed;
+ * the repository refreshes it from the live API and caches the result for 24h.
+ */
+private val CURATED_WAY2QURAN: List<CuratedQari> = listOf(
+    CuratedQari(
+        slug = "abdul-basit-abdul-samad",
+        mp3quranId = 51,
+        displayName = "Abdulbasit Abdulsamad",
+        arabicName = "عبد الباسط عبد الصمد",
+        countryCode = "EG",
+        photoUrl = "https://media.way2quran.com/imgs/abdul-basit-abdul-samad.jpg",
+        pageUrl = "https://way2quran.com/ar/reciters/abdul-basit-abdul-samad",
+        legacyReciterId = 2,
+        editions = listOf(
+            CuratedEdition("hafs-an-asim", "Hafs An Asim", "mujawwad", "1-114", "https://media.way2quran.com/abdul-basit-abdul-samad-mujawwad/hafs-an-asim/{surah}.mp3"),
+            CuratedEdition("warsh-an-nafi", "Warsh an Nafi", null, "1-114", "https://media.way2quran.com/abdul-basit-abdul-samad/warsh-an-nafi/{surah}.mp3")
+        )
+    ),
+    CuratedQari(
+        slug = "abdul-rahman-al-sudais",
+        mp3quranId = 54,
+        displayName = "Abdulrahman Alsudaes",
+        arabicName = "عبد الرحمن السديس",
+        countryCode = "SA",
+        photoUrl = "https://media.way2quran.com/imgs/abdul-rahman-al-sudais.jpg",
+        pageUrl = "https://way2quran.com/ar/reciters/abdul-rahman-al-sudais",
+        legacyReciterId = 3,
+        editions = emptyList()
+    ),
+    CuratedQari(
+        slug = "saud-al-shuraim",
+        mp3quranId = 31,
+        displayName = "Saud Al-Shuraim",
+        arabicName = "سعود الشريم",
+        countryCode = "SA",
+        photoUrl = "https://media.way2quran.com/imgs/saud-al-shuraim.jpg",
+        pageUrl = "https://way2quran.com/ar/reciters/saud-al-shuraim",
+        legacyReciterId = 10,
+        editions = listOf(
+            CuratedEdition("hafs-an-asim", "Hafs An Asim", null, "1-114", "https://media.way2quran.com/saud-al-shuraim/hafs-an-asim/{surah}.mp3")
+        )
+    ),
+    CuratedQari(
+        slug = "abu-bakr-al-shatri",
+        mp3quranId = 4,
+        displayName = "Shaik Abu Bakr Al Shatri",
+        arabicName = "أبو بكر الشاطري",
+        countryCode = "SA",
+        photoUrl = "https://media.way2quran.com/imgs/abu-bakr-al-shatri.jpg",
+        pageUrl = "https://way2quran.com/ar/reciters/abu-bakr-al-shatri",
+        legacyReciterId = 4,
+        editions = listOf(
+            CuratedEdition("hafs-an-asim", "Hafs An Asim", null, "1-114", "https://media.way2quran.com/abu-bakr-al-shatri/hafs-an-asim/{surah}.mp3")
+        )
+    ),
+    CuratedQari(
+        slug = "saad-al-ghamdi",
+        mp3quranId = 30,
+        displayName = "Saad Al-Ghamdi",
+        arabicName = "سعد الغامدي",
+        countryCode = "SA",
+        photoUrl = "https://media.way2quran.com/imgs/saad-al-ghamdi.jpg",
+        pageUrl = "https://way2quran.com/ar/reciters/saad-al-ghamdi",
+        legacyReciterId = null,
+        editions = listOf(
+            CuratedEdition("hafs-an-asim", "Hafs An Asim", null, "1-114", "https://media.way2quran.com/saad-al-ghamdi/hafs-an-asim/{surah}.mp3")
+        )
+    ),
+    CuratedQari(
+        slug = "yasser-al-dosary",
+        mp3quranId = 92,
+        displayName = "Yasser Al-Dosari",
+        arabicName = "ياسر الدوسري",
+        countryCode = "SA",
+        photoUrl = "https://media.way2quran.com/imgs/yasser-al-dosary.jpg",
+        pageUrl = "https://way2quran.com/ar/reciters/yasser-al-dosary",
+        legacyReciterId = null,
+        editions = listOf(
+            CuratedEdition("hafs-an-asim", "Hafs An Asim", null, "1-114", "https://media.way2quran.com/yasser-al-dosary/hafs-an-asim/{surah}.mp3")
+        )
+    ),
+    CuratedQari(
+        slug = "maher-almaikulai",
+        mp3quranId = 102,
+        displayName = "Maher Al Meaqli",
+        arabicName = "ماهر المعيقلي",
+        countryCode = "SA",
+        photoUrl = "https://media.way2quran.com/imgs/maher-almaikulai.jpg",
+        pageUrl = "https://way2quran.com/ar/reciters/maher-almaikulai",
+        legacyReciterId = null,
+        editions = listOf(
+            CuratedEdition("hafs-an-asim", "Hafs An Asim", null, "1-114", "https://media.way2quran.com/maher-almaikulai/hafs-an-asim/{surah}.mp3")
+        )
+    ),
+    CuratedQari(
+        slug = "mishary-alafasy",
+        mp3quranId = 123,
+        displayName = "Mishary Alafasi",
+        arabicName = "مشاري راشد العفاسي",
+        countryCode = "KW",
+        photoUrl = "https://media.way2quran.com/imgs/mishary-alafasy.webp",
+        pageUrl = "https://way2quran.com/ar/reciters/mishary-alafasy",
+        legacyReciterId = 7,
+        editions = listOf(
+            CuratedEdition("hafs-an-asim", "Hafs An Asim", null, "1-114", "https://media.way2quran.com/mishary-alafasy/hafs-an-asim/{surah}.mp3"),
+            CuratedEdition("ishaq-al-waraq-and-idris-al-haddad-from-behind-al-bazr", "Ishaq al-Waraq and Idris al-Haddad from behind Al-Bazr", null, "1-114", "https://media.way2quran.com/mishary-alafasy/ishaq-al-waraq-and-idris-al-haddad-from-behind-al-bazr/{surah}.mp3"),
+            CuratedEdition("ad-duri-an-al-kisai", "Ad-Duri an Al-Kisai", null, "1-114", "https://media.way2quran.com/mishary-alafasy/ad-duri-an-al-kisai/{surah}.mp3"),
+            CuratedEdition("shubah-an-asim", "Shubah an Asim", null, "1-114", "https://media.way2quran.com/mishary-alafasy/shubah-an-asim/{surah}.mp3"),
+            CuratedEdition("ibn-dhakwan-an-ibn-amir", "Ibn Dhakwan an Ibn Amir", null, "1-114", "https://media.way2quran.com/mishary-alafasy/ibn-dhakwan-an-ibn-amir/{surah}.mp3"),
+            CuratedEdition("qunbul-an-ibn-kathir", "Qunbul an Ibn Kathir", null, "1,2", "https://media.way2quran.com/mishary-alafasy/qunbul-an-ibn-kathir/{surah}.mp3"),
+            CuratedEdition("abi-al-harith-an-al-kisai", "Abi al-Harith an Al-Kisai", null, "1,2", "https://media.way2quran.com/mishary-alafasy/abi-al-harith-an-al-kisai/{surah}.mp3")
+        )
+    ),
+    CuratedQari(
+        slug = "mahmoud-khalil-al-hosary",
+        mp3quranId = 118,
+        displayName = "Mahmoud Khalil Al-Hussary",
+        arabicName = "محمود خليل الحصري",
+        countryCode = "EG",
+        photoUrl = "https://media.way2quran.com/imgs/mahmoud-khalil-al-hosary.jpg",
+        pageUrl = "https://way2quran.com/ar/reciters/mahmoud-khalil-al-hosary",
+        legacyReciterId = 6,
+        editions = listOf(
+            CuratedEdition("qalun-an-nafi", "Qalun an Nafi", null, "1-114", "https://media.way2quran.com/mahmoud-khalil-al-hosary/qalun-an-nafi/{surah}.mp3"),
+            CuratedEdition("ad-duri-an-abu-amr", "Ad-Duri an Abu Amr", null, "1-114", "https://media.way2quran.com/mahmoud-khalil-al-hosary/ad-duri-an-abu-amr/{surah}.mp3"),
+            CuratedEdition("hafs-an-asim", "Hafs An Asim", "murattal", "1-114", "https://media.way2quran.com/mahmoud-khalil-al-hosary-(reciter)/hafs-an-asim/{surah}.mp3"),
+            CuratedEdition("warsh-an-nafi", "Warsh an Nafi", "murattal", "1-114", "https://media.way2quran.com/mahmoud-khalil-al-hosary/warsh-an-nafi/{surah}.mp3")
+        )
+    ),
+    CuratedQari(
+        slug = "muhammad-siddiq-al-minshawi",
+        mp3quranId = 112,
+        displayName = "Mohammed Siddiq Al-Minshawi",
+        arabicName = "محمد صديق المنشاوي",
+        countryCode = "EG",
+        photoUrl = "https://media.way2quran.com/imgs/muhammad-siddiq-al-minshawi.jpg",
+        pageUrl = "https://way2quran.com/ar/reciters/muhammad-siddiq-al-minshawi",
+        legacyReciterId = 9,
+        editions = listOf(
+            CuratedEdition("hafs-an-asim", "Hafs An Asim", "mujawwad", "1-114", "https://media.way2quran.com/muhammad-siddiq-al-minshawi-(mujawd)/hafs-an-asim/{surah}.mp3")
+        )
+    ),
+    CuratedQari(
+        slug = "muhammad-mahmoud-al-tablawi",
+        mp3quranId = 106,
+        displayName = "Mohammad Al-Tablaway",
+        arabicName = "محمد محمود الطبلاوي",
+        countryCode = "EG",
+        photoUrl = "https://media.way2quran.com/imgs/muhammad-mahmoud-al-tablawi.jpg",
+        pageUrl = "https://way2quran.com/ar/reciters/muhammad-mahmoud-al-tablawi",
+        legacyReciterId = 11,
+        editions = listOf(
+            CuratedEdition("hafs-an-asim", "Hafs An Asim", null, "1-114", "https://media.way2quran.com/muhammad-mahmoud-al-tablawi/hafs-an-asim/{surah}.MP3")
+        )
+    ),
+    CuratedQari(
+        slug = "hani-al-rifai",
+        mp3quranId = 89,
+        displayName = "Hani Arrifai",
+        arabicName = "هاني الرفاعي",
+        countryCode = "SA",
+        photoUrl = "https://media.way2quran.com/imgs/hani-al-rifai.jpg",
+        pageUrl = "https://way2quran.com/ar/reciters/hani-al-rifai",
+        legacyReciterId = 5,
+        editions = listOf(
+            CuratedEdition("hafs-an-asim", "Hafs An Asim", null, "1-114", "https://media.way2quran.com/hani-al-rifai/hafs-an-asim/{surah}.mp3")
+        )
+    )
+)
+
+private fun curatedToCollection(
+    curated: CuratedQari,
+    provenance: ContentProvenance
+): QariCollection {
+    val qariId = "way2quran:" + curated.slug
+    val recitations = curated.editions.map { edition ->
+        Recitation(
+            id = qariId + ":" + edition.slug,
+            qariId = qariId,
+            title = edition.name,
+            riwayah = riwayahForSlug(edition.slug),
+            style = styleFrom(edition.style),
+            availability = SurahAvailability(parseSurahSpec(edition.surahs)),
+            audioUrlTemplate = edition.audioTemplate,
+            editionSlug = edition.slug,
+            provenance = provenance
+        )
+    }.ifEmpty {
+        listOf(mp3QuranFallbackRecitation(curated.mp3quranId, qariId))
+    }
+    return QariCollection(
+        qari = Qari(
+            id = qariId,
+            providerId = curated.mp3quranId,
+            name = curated.displayName,
+            arabicName = curated.arabicName,
+            legacyReciterId = curated.legacyReciterId,
+            providerSlug = curated.slug,
+            portraitUrl = curated.photoUrl,
+            countryCode = curated.countryCode,
+            providerProfileUrl = curated.pageUrl,
+            provenance = provenance
+        ),
+        recitations = recitations,
+        preferredRecitationId = preferredRecitationId(recitations)
+    )
+}
+
+private fun mp3QuranFallbackRecitation(mp3quranId: Int, qariId: String): Recitation {
+    val server = MP3QURAN_SERVERS[mp3quranId]
+        ?: throw IllegalStateException("No MP3Quran fallback server for id " + mp3quranId)
+    return Recitation(
+        id = qariId + ":mp3quran:" + mp3quranId,
+        qariId = qariId,
+        title = "Hafsh 'an Ashim - Murattal",
+        riwayah = RIWAYAH_HAFS,
+        style = RecitationStyle.MURATTAL,
+        availability = SurahAvailability((1..114).toSet()),
+        baseUrl = server,
+        audioUrlTemplate = server.trimEnd('/') + "/{surah}.mp3",
+        editionSlug = "hafs-an-asim",
+        provenance = mp3QuranProvenance()
+    )
+}
+
+/**
+ * Bundled, curated snapshot. Photos are the real provider URLs verified on
+ * 2 Dec 2026; audio uses Way2Quran when an edition exists and MP3Quran for the
+ * one reciter whose Way2Quran detail currently has no recitation.
  */
 object BundledQariProvider : QariCatalogProvider {
-    override val id = "bundled-mp3quran"
-    override val displayName = "MP3Quran (snapshot)"
-    override val sourceUrl = "https://mp3quran.net/api/v3/reciters?language=eng"
+    override val id = "way2quran-bundled"
+    override val displayName = "Way2Quran (snapshot)"
+    override val sourceUrl = WAY2QURAN_BASE
 
     private val retrievedAt = 1_796_169_600_000L
 
     override suspend fun fetch(): QariProviderResult = snapshot()
 
     fun snapshot(): QariProviderResult {
-        val provenance = ContentProvenance(
-            providerId = "mp3quran",
-            providerName = "MP3Quran",
-            sourceUrl = sourceUrl,
-            retrievedAtMs = retrievedAt,
-            verification = VerificationStatus.SOURCE_VERIFIED,
-            usageNote = "Metadata dari MP3Quran API v3. Audio dialirkan dari CDN penyedia; tinjau ketentuan penggunaan sebelum distribusi produksi."
-        )
-        return QariProviderResult(seed(provenance), provenance)
-    }
-
-    private fun seed(provenance: ContentProvenance): List<QariCollection> = listOf(
-        seedQari(51, "Abdulbasit Abdulsamad", "عبدالباسط عبدالصمد", "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/", 2, provenance),
-        seedQari(54, "Abdulrahman Alsudaes", "عبدالرحمن السديس", "https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/", 3, provenance),
-        seedQari(31, "Saud Al-Shuraim", "سعود الشريم", "https://cdn.mp3quran.net/audio/saud-shuraim/r1/", 10, provenance),
-        seedQari(4, "Shaik Abu Bakr Al Shatri", "شيخ أبو بكر الشاطري", "https://cdn.mp3quran.net/audio/abubakr-shatri/r1/", 4, provenance),
-        seedQari(30, "Saad Al-Ghamdi", "سعد الغامدي", "https://cdn.mp3quran.net/audio/saad-ghamdi/r1/", null, provenance),
-        seedQari(92, "Yasser Al-Dosari", "ياسر الدوسري", "https://cdn.mp3quran.net/audio/yasser-dosari/r1/", null, provenance),
-        seedQari(102, "Maher Al Meaqli", "ماهر المعيقلي", "https://cdn.mp3quran.net/audio/maher-muaiqly/r1/", null, provenance),
-        seedQari(123, "Mishary Alafasi", "مشاري العفاسي", "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/", 7, provenance),
-        seedQari(118, "Mahmoud Khalil Al-Hussary", "محمود خليل الحصري", "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/", 6, provenance),
-        seedQari(112, "Mohammed Siddiq Al-Minshawi", "محمد صديق المنشاوي", "https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/", 9, provenance),
-        seedQari(106, "Mohammad Al-Tablaway", "محمد الطبلاوي", "https://cdn.mp3quran.net/audio/muhammad-tablawi/r1/", 11, provenance),
-        seedQari(89, "Hani Arrifai", "هاني الرفاعي", "https://cdn.mp3quran.net/audio/hani-rifai/r1/", 5, provenance)
-    )
-
-    private fun seedQari(
-        providerId: Int,
-        name: String,
-        arabicName: String,
-        server: String,
-        legacyReciterId: Int?,
-        provenance: ContentProvenance
-    ): QariCollection {
-        val qariId = "mp3quran:$providerId"
-        val recitationId = "$qariId:1:hafs-murattal"
-        val riwayah = RIWAYAH_HAFS
-        val availability = SurahAvailability((1..114).toSet())
-        val recitation = Recitation(
-            id = recitationId,
-            qariId = qariId,
-            title = "Hafsh 'an Ashim - Murattal",
-            riwayah = riwayah,
-            style = RecitationStyle.MURATTAL,
-            availability = availability,
-            baseUrl = server,
-            provenance = provenance
-        )
-        return QariCollection(
-            qari = Qari(
-                id = qariId,
-                providerId = providerId,
-                name = name,
-                arabicName = arabicName,
-                legacyReciterId = legacyReciterId,
-                provenance = provenance
-            ),
-            recitations = listOf(recitation),
-            preferredRecitationId = recitationId
-        )
+        val provenance = way2QuranProvenance(retrievedAt)
+        val qaris = CURATED_WAY2QURAN.map { curatedToCollection(it, provenance) }
+        return QariProviderResult(qaris, provenance)
     }
 }
 
 /**
- * MP3Quran public API v3. No API key is used. The app caches the response for
- * 24 hours and streams one surah at a time; it does not mirror the catalog.
+ * MP3Quran public API v3. Kept as an audio fallback and as a source for
+ * reciters that are not present in Way2Quran's curated set.
  */
 class Mp3QuranQariProvider(
     private val language: String = "eng"
 ) : QariCatalogProvider {
     override val id = "mp3quran"
     override val displayName = "MP3Quran"
-    override val sourceUrl = "https://mp3quran.net/api/v3/reciters?language=$language"
+    override val sourceUrl = "https://mp3quran.net/api/v3/reciters?language=" + language
 
     override suspend fun fetch(): QariProviderResult = withContext(Dispatchers.IO) {
-        val connection = (URL(sourceUrl).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 12_000
-            readTimeout = 25_000
-            setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "Quriva/2.8 (Android; Qari catalog)")
-        }
-        try {
-            val code = connection.responseCode
-            if (code !in 200..299) throw IOException("Katalog qari merespons HTTP $code")
-            val raw = connection.inputStream.bufferedReader().use { it.readText() }
-            if (raw.isBlank()) throw IOException("Katalog qari kosong")
-            val provenance = ContentProvenance(
-                providerId = id,
-                providerName = "MP3Quran",
-                sourceUrl = sourceUrl,
-                retrievedAtMs = System.currentTimeMillis(),
-                verification = VerificationStatus.SOURCE_VERIFIED,
-                usageNote = "Metadata dari MP3Quran API v3. Audio dialirkan dari CDN penyedia; tinjau ketentuan penggunaan sebelum distribusi produksi."
-            )
-            QariProviderResult(
-                qaris = parse(raw, provenance),
-                provenance = provenance,
-                rawJson = raw
-            )
-        } finally {
-            connection.disconnect()
-        }
+        val raw = getText(sourceUrl)
+        val provenance = mp3QuranProvenance()
+        QariProviderResult(parse(raw, provenance), provenance, raw)
     }
 
     fun parse(raw: String, provenance: ContentProvenance): List<QariCollection> {
-        val root = runCatching { JSONObject(raw) }.getOrElse { throw IOException("Format katalog qari tidak dikenali") }
+        val root = runCatching { JSONObject(raw) }.getOrElse {
+            throw IOException("Format katalog qari tidak dikenali")
+        }
         val reciters = root.optJSONArray("reciters") ?: JSONArray()
         val result = ArrayList<QariCollection>(reciters.length())
         for (i in 0 until reciters.length()) {
@@ -288,33 +658,24 @@ class Mp3QuranQariProvider(
             val providerId = item.optInt("id", 0)
             val name = item.optString("name").trim()
             if (providerId <= 0 || name.isBlank()) continue
-            val qariId = "mp3quran:$providerId"
+            val qariId = "mp3quran:" + providerId
             val moshafList = item.optJSONArray("moshaf") ?: JSONArray()
             val recitations = ArrayList<Recitation>(moshafList.length())
             for (j in 0 until moshafList.length()) {
                 val moshaf = moshafList.optJSONObject(j) ?: continue
-                val recitation = parseRecitation(providerId, qariId, moshaf, provenance) ?: continue
-                recitations += recitation
+                parseRecitation(providerId, qariId, moshaf, provenance)?.let(recitations::add)
             }
             if (recitations.isEmpty()) continue
-            val preferred = recitations
-                .sortedWith(
-                    compareByDescending<Recitation> { it.riwayah.id == RIWAYAH_HAFS.id }
-                        .thenByDescending { it.style == RecitationStyle.MURATTAL }
-                        .thenByDescending { it.surahCount }
-                )
-                .first()
             result += QariCollection(
                 qari = Qari(
                     id = qariId,
                     providerId = providerId,
                     name = name,
-                    arabicName = null,
                     legacyReciterId = null,
                     provenance = provenance
                 ),
                 recitations = recitations,
-                preferredRecitationId = preferred.id
+                preferredRecitationId = preferredRecitationId(recitations)
             )
         }
         return result
@@ -335,7 +696,7 @@ class Mp3QuranQariProvider(
         val rewayaId = moshaf.optInt("rewaya_id", 0)
         val riwayahName = rawName.substringBefore(" - ").trim().ifBlank { "Riwayat" }
         val riwayah = RIWAYAH_BY_PROVIDER_ID[rewayaId] ?: Riwayah(
-            id = "mp3quran:riwayah:$rewayaId",
+            id = "mp3quran:riwayah:" + rewayaId,
             name = riwayahName
         )
         val style = when {
@@ -347,14 +708,17 @@ class Mp3QuranQariProvider(
             rawName.contains("Featured", ignoreCase = true) -> RecitationStyle.FEATURED
             else -> RecitationStyle.OTHER
         }
+        val base = server.trimEnd('/')
         return Recitation(
-            id = "$qariId:$moshafId",
+            id = qariId + ":" + moshafId,
             qariId = qariId,
             title = rawName,
             riwayah = riwayah,
             style = style,
             availability = SurahAvailability(numbers),
-            baseUrl = server,
+            baseUrl = base,
+            audioUrlTemplate = base + "/{surah}.mp3",
+            editionSlug = "mp3quran:" + moshafId,
             provenance = provenance
         )
     }
@@ -370,123 +734,339 @@ class Mp3QuranQariProvider(
 }
 
 /**
- * Loads a provider catalog with a bundled fallback and a 24 hour disk cache.
- * Remote failure is non-fatal: Home keeps working with the curated snapshot.
+ * Way2Quran Public API v1. Fetches the curated 12 reciters, their real photos,
+ * recitation editions, and one verified audio sample per edition so a
+ * {surah} URL template can be derived without 114 requests.
  */
-class QariCatalogRepository private constructor(context: Context) {
-    private val cacheFile = File(context.filesDir, "qari_catalog_mp3quran.json")
-    private val primary: QariCatalogProvider = Mp3QuranQariProvider()
-    private val fallback: QariCatalogProvider = BundledQariProvider
+class Way2QuranQariProvider : QariCatalogProvider {
+    override val id = "way2quran"
+    override val displayName = "Way2Quran"
+    override val sourceUrl = WAY2QURAN_BASE
 
-    suspend fun load(forceRefresh: Boolean = false): QariCatalogResult = withContext(Dispatchers.IO) {
-        val fallbackResult = fallback.fetch()
-        val cachedRaw = readCache()
-        val cacheFresh = cachedRaw != null &&
-            System.currentTimeMillis() - cacheFile.lastModified() < CACHE_MAX_AGE_MS
-        var remote: List<QariCollection> = emptyList()
-        var remoteAvailable = false
-        var stale = true
-        var error: String? = null
-        var provenance = fallbackResult.provenance
+    private val audioSemaphore = Semaphore(4)
 
-        val cachedJson = cachedRaw?.takeIf { !forceRefresh && cacheFresh }
-        if (cachedJson != null) {
-            runCatching {
-                val provider = primary as Mp3QuranQariProvider
-                provider.parse(cachedJson, provenance.copy(
-                    providerId = primary.id,
-                    providerName = primary.displayName,
-                    sourceUrl = primary.sourceUrl,
-                    retrievedAtMs = cacheFile.lastModified(),
-                    verification = VerificationStatus.SOURCE_VERIFIED
-                ))
-            }.onSuccess {
-                remote = it
-                remoteAvailable = it.isNotEmpty()
-                stale = it.isEmpty()
-                provenance = it.firstOrNull()?.qari?.provenance ?: provenance
+    override suspend fun fetch(): QariProviderResult = fetchCurated()
+
+    suspend fun fetchCurated(): QariProviderResult = coroutineScope {
+        val provenance = way2QuranProvenance()
+        val qaris = CURATED_WAY2QURAN.map { curated ->
+            async {
+                runCatching { fetchOne(curated, provenance) }.getOrNull()
+            }
+        }.awaitAll().filterNotNull()
+        QariProviderResult(qaris, provenance)
+    }
+
+    suspend fun fetchDetail(qariId: String): QariCollection? = withContext(Dispatchers.IO) {
+        val slug = qariId.removePrefix("way2quran:")
+        val curated = CURATED_WAY2QURAN.firstOrNull { it.slug == slug }
+        if (curated != null) {
+            runCatching { fetchOne(curated, way2QuranProvenance()) }.getOrNull()
+        } else {
+            runCatching { fetchUnknown(slug, way2QuranProvenance()) }.getOrNull()
+        }
+    }
+
+    suspend fun fetchPage(
+        page: Int,
+        query: String = "",
+        pageSize: Int = 30
+    ): QariDirectoryPage = withContext(Dispatchers.IO) {
+        val params = buildString {
+            append("page=").append(page.coerceAtLeast(1))
+            append("&pageSize=").append(pageSize.coerceIn(1, 100))
+            if (query.isNotBlank()) {
+                append("&q=").append(URLEncoder.encode(query.trim(), "UTF-8"))
             }
         }
-
-        if (!remoteAvailable) {
-            try {
-                val fetched = primary.fetch()
-                remote = fetched.qaris
-                provenance = fetched.provenance
-                remoteAvailable = remote.isNotEmpty()
-                stale = !remoteAvailable
-                fetched.rawJson?.let { writeCache(it) }
-            } catch (t: Throwable) {
-                error = friendlyError(t)
-                if (cachedRaw != null) {
-                    runCatching {
-                        val provider = primary as Mp3QuranQariProvider
-                        provider.parse(cachedRaw, provenance.copy(
-                            providerId = primary.id,
-                            providerName = primary.displayName,
-                            sourceUrl = primary.sourceUrl,
-                            retrievedAtMs = cacheFile.lastModified(),
-                            verification = VerificationStatus.SOURCE_VERIFIED
-                        ))
-                    }.onSuccess {
-                        remote = it
-                        remoteAvailable = it.isNotEmpty()
-                        provenance = it.firstOrNull()?.qari?.provenance ?: provenance
-                    }
-                }
-            }
+        val root = JSONObject(getText(WAY2QURAN_BASE + "/reciters?" + params))
+        val data = root.optJSONArray("data") ?: JSONArray()
+        val provenance = way2QuranProvenance()
+        val items = ArrayList<QariSummary>(data.length())
+        for (i in 0 until data.length()) {
+            val item = data.optJSONObject(i) ?: continue
+            val slug = item.stringOrNull("slug") ?: continue
+            val name = item.stringOrNull("nameEn") ?: continue
+            items += QariSummary(
+                id = "way2quran:" + slug,
+                slug = slug,
+                name = name,
+                arabicName = item.stringOrNull("nameAr"),
+                portraitUrl = item.stringOrNull("photoUrl")?.takeUnless { it.contains("small-logo") },
+                countryCode = item.stringOrNull("countryCode"),
+                providerProfileUrl = item.stringOrNull("pageUrl"),
+                provenance = provenance
+            )
         }
-
-        val featured = mergeFeatured(fallbackResult.qaris, remote)
-        val all = mergeAll(remote, fallbackResult.qaris, featured)
-        QariCatalogResult(
-            featured = featured,
-            all = all,
-            provenance = provenance,
-            remoteAvailable = remoteAvailable,
-            stale = stale,
-            errorMessage = error
+        val pagination = root.optJSONObject("pagination")
+        QariDirectoryPage(
+            items = items,
+            page = pagination?.optInt("currentPage", page) ?: page,
+            totalPages = pagination?.optInt("totalPages", 1) ?: 1,
+            totalItems = pagination?.optInt("totalItems", items.size) ?: items.size
         )
     }
 
-    private fun mergeFeatured(
-        seed: List<QariCollection>,
-        remote: List<QariCollection>
-    ): List<QariCollection> {
-        val byId = remote.associateBy { it.qari.id }
-        return seed.map { curated ->
-            val live = byId[curated.qari.id] ?: return@map curated
-            live.copy(
-                qari = live.qari.copy(
-                    arabicName = curated.qari.arabicName,
-                    legacyReciterId = curated.qari.legacyReciterId
+    private suspend fun fetchOne(curated: CuratedQari, provenance: ContentProvenance): QariCollection {
+        val detail = JSONObject(getText(WAY2QURAN_BASE + "/reciters/" + curated.slug)).optJSONObject("data")
+            ?: throw IOException("Detail qari " + curated.slug + " kosong")
+        val qariId = "way2quran:" + curated.slug
+        val recitations = parseEditions(detail, qariId, provenance).ifEmpty {
+            listOf(mp3QuranFallbackRecitation(curated.mp3quranId, qariId))
+        }
+        val qari = Qari(
+            id = qariId,
+            providerId = curated.mp3quranId,
+            name = detail.stringOrNull("nameEn") ?: curated.displayName,
+            arabicName = detail.stringOrNull("nameAr") ?: curated.arabicName,
+            legacyReciterId = curated.legacyReciterId,
+            providerSlug = curated.slug,
+            portraitUrl = detail.stringOrNull("photoUrl")?.takeUnless { it.contains("small-logo") }
+                ?: curated.photoUrl,
+            countryCode = detail.stringOrNull("countryCode") ?: curated.countryCode,
+            providerProfileUrl = detail.stringOrNull("pageUrl") ?: curated.pageUrl,
+            provenance = provenance
+        )
+        return QariCollection(
+            qari = qari,
+            recitations = recitations,
+            preferredRecitationId = preferredRecitationId(recitations)
+        )
+    }
+
+    private suspend fun fetchUnknown(slug: String, provenance: ContentProvenance): QariCollection {
+        val detail = JSONObject(getText(WAY2QURAN_BASE + "/reciters/" + slug)).optJSONObject("data")
+            ?: throw IOException("Detail qari " + slug + " kosong")
+        val qariId = "way2quran:" + slug
+        val recitations = parseEditions(detail, qariId, provenance)
+        return QariCollection(
+            qari = Qari(
+                id = qariId,
+                providerId = stableProviderId(slug),
+                name = detail.stringOrNull("nameEn") ?: prettifySlug(slug),
+                arabicName = detail.stringOrNull("nameAr"),
+                providerSlug = slug,
+                portraitUrl = detail.stringOrNull("photoUrl")?.takeUnless { it.contains("small-logo") },
+                countryCode = detail.stringOrNull("countryCode"),
+                providerProfileUrl = detail.stringOrNull("pageUrl"),
+                provenance = provenance
+            ),
+            recitations = recitations,
+            preferredRecitationId = preferredRecitationId(recitations)
+        )
+    }
+
+    private suspend fun parseEditions(
+        detail: JSONObject,
+        qariId: String,
+        provenance: ContentProvenance
+    ): List<Recitation> = coroutineScope {
+        val array = detail.optJSONArray("recitations") ?: JSONArray()
+        val seen = HashSet<String>()
+        val editions = ArrayList<Pair<JSONObject, String>>()
+        for (i in 0 until array.length()) {
+            val edition = array.optJSONObject(i) ?: continue
+            val slug = edition.stringOrNull("slug") ?: continue
+            if (!seen.add(slug)) continue
+            val surahs = edition.optJSONArray("surahs") ?: JSONArray()
+            if (surahs.length() == 0) continue
+            editions += edition to slug
+        }
+        editions.map { (edition, slug) ->
+            async {
+                runCatching { resolveEdition(qariId, slug, edition, provenance) }.getOrNull()
+            }
+        }.awaitAll().filterNotNull()
+    }
+
+    private suspend fun resolveEdition(
+        qariId: String,
+        editionSlug: String,
+        edition: JSONObject,
+        provenance: ContentProvenance
+    ): Recitation? {
+        val slug = qariId.removePrefix("way2quran:")
+        val audio = audioSemaphore.withPermit {
+            JSONObject(getText(WAY2QURAN_BASE + "/audio/" + slug + "/" + editionSlug + "/1"))
+        }
+        if (audio.optString("status") != "success") return null
+        val data = audio.optJSONObject("data") ?: return null
+        val sample = data.stringOrNull("url") ?: return null
+        val match = Regex("""001(\.[A-Za-z0-9]+)$""").find(sample) ?: return null
+        val template = sample.substring(0, match.range.first) + "{surah}" + match.groupValues[1]
+        val surahs = edition.optJSONArray("surahs")?.toSurahSet() ?: emptySet()
+        if (surahs.isEmpty()) return null
+        val riwayah = riwayahForSlug(editionSlug)
+        val style = styleFrom(data.stringOrNull("style") ?: edition.stringOrNull("style"))
+        return Recitation(
+            id = qariId + ":" + editionSlug,
+            qariId = qariId,
+            title = riwayah.name,
+            riwayah = riwayah,
+            style = style,
+            availability = SurahAvailability(surahs),
+            audioUrlTemplate = template,
+            editionSlug = editionSlug,
+            provenance = provenance
+        )
+    }
+}
+
+/**
+ * Loads the curated catalog with a bundled fallback and a 24 hour disk cache.
+ * Remote failure is non-fatal: Home keeps working with the verified snapshot.
+ */
+class QariCatalogRepository private constructor(context: Context) {
+    private val cacheFile = File(context.filesDir, "qari_catalog_way2quran_v2.json")
+    private val way2quran = Way2QuranQariProvider()
+    private val mp3quran = Mp3QuranQariProvider()
+    private val bundled = BundledQariProvider
+
+    suspend fun load(forceRefresh: Boolean = false): QariCatalogResult = withContext(Dispatchers.IO) {
+        val fallback = bundled.snapshot()
+        val cacheFresh = cacheFile.exists() &&
+            System.currentTimeMillis() - cacheFile.lastModified() < CACHE_MAX_AGE_MS
+
+        if (!forceRefresh && cacheFresh) {
+            decodeCatalog(readCache())?.let { cached ->
+                val merged = mergeWithFallback(cached.all, fallback.qaris)
+                val result = cached.copy(
+                    featured = merged,
+                    all = merged,
+                    stale = false,
+                    errorMessage = null
                 )
+                QariCatalogStore.publish(result)
+                return@withContext result
+            }
+        }
+
+        var error: String? = null
+        try {
+            val live = way2quran.fetch()
+            if (live.qaris.isNotEmpty()) {
+                val merged = mergeWithFallback(live.qaris, fallback.qaris)
+                val result = QariCatalogResult(
+                    featured = merged,
+                    all = merged,
+                    provenance = live.provenance,
+                    remoteAvailable = true,
+                    stale = false
+                )
+                writeCache(encodeCatalog(result))
+                QariCatalogStore.publish(result)
+                return@withContext result
+            }
+            error = "Way2Quran belum mengembalikan data qari."
+        } catch (t: Throwable) {
+            error = friendlyError(t)
+        }
+
+        decodeCatalog(readCache())?.let { cached ->
+            val merged = mergeWithFallback(cached.all, fallback.qaris)
+            val result = cached.copy(
+                featured = merged,
+                all = merged,
+                stale = true,
+                errorMessage = error
+            )
+            QariCatalogStore.publish(result)
+            return@withContext result
+        }
+
+        val result = QariCatalogResult(
+            featured = fallback.qaris,
+            all = fallback.qaris,
+            provenance = fallback.provenance,
+            remoteAvailable = false,
+            stale = true,
+            errorMessage = error
+        )
+        QariCatalogStore.publish(result)
+        result
+    }
+
+    fun bundled(): QariCatalogResult {
+        val snapshot = bundled.snapshot()
+        return QariCatalogResult(
+            featured = snapshot.qaris,
+            all = snapshot.qaris,
+            provenance = snapshot.provenance,
+            remoteAvailable = false,
+            stale = true
+        )
+    }
+
+    suspend fun loadDetail(qariId: String): QariCollection? = withContext(Dispatchers.IO) {
+        QariCatalogStore.findById(qariId)?.takeIf { it.isPlayable }?.let { return@withContext it }
+        if (qariId.startsWith("way2quran:")) {
+            way2quran.fetchDetail(qariId)?.let { return@withContext it }
+        }
+        if (qariId.startsWith("mp3quran:")) {
+            val id = qariId.removePrefix("mp3quran:").toIntOrNull()
+            if (id != null) {
+                runCatching {
+                    mp3quran.fetch().qaris.firstOrNull { it.qari.providerId == id }
+                }.getOrNull()?.let { return@withContext it }
+            }
+        }
+        QariCatalogStore.findById(qariId)
+    }
+
+    suspend fun searchDirectory(
+        query: String,
+        page: Int,
+        pageSize: Int = 30
+    ): QariDirectoryPage = withContext(Dispatchers.IO) {
+        try {
+            way2quran.fetchPage(page, query, pageSize)
+        } catch (t: Throwable) {
+            val fallback = bundled.snapshot().qaris.map { collection ->
+                QariSummary(
+                    id = collection.qari.id,
+                    slug = collection.qari.providerSlug ?: collection.qari.id,
+                    name = collection.qari.name,
+                    arabicName = collection.qari.arabicName,
+                    portraitUrl = collection.qari.portraitUrl,
+                    countryCode = collection.qari.countryCode,
+                    providerProfileUrl = collection.qari.providerProfileUrl,
+                    provenance = collection.qari.provenance
+                )
+            }.filter { query.isBlank() || it.name.contains(query, true) || it.arabicName?.contains(query) == true }
+            QariDirectoryPage(
+                items = fallback,
+                page = 1,
+                totalPages = 1,
+                totalItems = fallback.size,
+                fromFallback = true
             )
         }
     }
 
-    private fun mergeAll(
-        remote: List<QariCollection>,
-        seed: List<QariCollection>,
-        featured: List<QariCollection>
+    private fun mergeWithFallback(
+        live: List<QariCollection>,
+        fallback: List<QariCollection>
     ): List<QariCollection> {
-        val seedById = seed.associateBy { it.qari.id }
-        val mergedRemote = remote.map { live ->
-            val curated = seedById[live.qari.id] ?: return@map live
-            live.copy(
-                qari = live.qari.copy(
-                    arabicName = curated.qari.arabicName,
-                    legacyReciterId = curated.qari.legacyReciterId
-                )
+        val byId = live.associateBy { it.qari.id }
+        val merged = fallback.map { seed ->
+            val current = byId[seed.qari.id] ?: return@map seed
+            val recitations = current.recitations.ifEmpty { seed.recitations }
+            current.copy(
+                qari = current.qari.copy(
+                    name = current.qari.name.ifBlank { seed.qari.name },
+                    arabicName = current.qari.arabicName ?: seed.qari.arabicName,
+                    legacyReciterId = current.qari.legacyReciterId ?: seed.qari.legacyReciterId,
+                    portraitUrl = current.qari.portraitUrl ?: seed.qari.portraitUrl,
+                    countryCode = current.qari.countryCode ?: seed.qari.countryCode,
+                    providerProfileUrl = current.qari.providerProfileUrl ?: seed.qari.providerProfileUrl
+                ),
+                recitations = recitations,
+                preferredRecitationId = current.preferredRecitationId
+                    ?: preferredRecitationId(recitations)
             )
         }
-        val remoteIds = mergedRemote.map { it.qari.id }.toSet()
-        val extras = seed.filter { it.qari.id !in remoteIds }
-        val featuredIds = featured.map { it.qari.id }.toSet()
-        val rest = (mergedRemote + extras)
-            .filter { it.qari.id !in featuredIds }
-            .sortedBy { it.qari.name.lowercase(Locale.ROOT) }
-        return (featured + rest).distinctBy { it.qari.id }
+        val known = merged.map { it.qari.id }.toSet()
+        return merged + live.filter { it.qari.id !in known }
     }
 
     private fun readCache(): String? = runCatching {
@@ -507,8 +1087,6 @@ class QariCatalogRepository private constructor(context: Context) {
     }
 
     companion object {
-        private const val CACHE_MAX_AGE_MS = 24L * 60L * 60L * 1000L
-
         @Volatile
         private var instance: QariCatalogRepository? = null
 
@@ -519,28 +1097,195 @@ class QariCatalogRepository private constructor(context: Context) {
     }
 }
 
-private val RIWAYAH_HAFS = Riwayah(
-    id = "mp3quran:riwayah:1",
-    name = "Hafsh 'an Ashim",
-    arabicName = "حفص عن عاصم"
-)
+private fun encodeCatalog(result: QariCatalogResult): String {
+    val root = JSONObject()
+    root.put("version", 2)
+    root.put("retrievedAtMs", System.currentTimeMillis())
+    val qaris = JSONArray()
+    result.featured.forEach { qaris.put(it.toJson()) }
+    root.put("qaris", qaris)
+    return root.toString()
+}
+
+private fun decodeCatalog(raw: String?): QariCatalogResult? {
+    if (raw.isNullOrBlank()) return null
+    return runCatching {
+        val root = JSONObject(raw)
+        if (root.optInt("version", 0) < 2) return null
+        val array = root.optJSONArray("qaris") ?: return null
+        val qaris = ArrayList<QariCollection>(array.length())
+        for (i in 0 until array.length()) {
+            array.optJSONObject(i)?.toCollection()?.let(qaris::add)
+        }
+        if (qaris.isEmpty()) return null
+        val provenance = qaris.first().qari.provenance
+        QariCatalogResult(
+            featured = qaris,
+            all = qaris,
+            provenance = provenance,
+            remoteAvailable = true,
+            stale = false
+        )
+    }.getOrNull()
+}
+
+private fun QariCollection.toJson(): JSONObject = JSONObject().apply {
+    put("qari", qari.toJson())
+    put("preferredRecitationId", preferredRecitationId ?: JSONObject.NULL)
+    val recs = JSONArray()
+    recitations.forEach { recs.put(it.toJson()) }
+    put("recitations", recs)
+}
+
+private fun Qari.toJson(): JSONObject = JSONObject().apply {
+    put("id", id)
+    put("providerId", providerId)
+    put("name", name)
+    put("arabicName", arabicName ?: JSONObject.NULL)
+    put("legacyReciterId", legacyReciterId ?: JSONObject.NULL)
+    put("providerSlug", providerSlug ?: JSONObject.NULL)
+    put("portraitUrl", portraitUrl ?: JSONObject.NULL)
+    put("countryCode", countryCode ?: JSONObject.NULL)
+    put("providerProfileUrl", providerProfileUrl ?: JSONObject.NULL)
+    put("aliases", JSONArray(aliases))
+    put("provenance", provenance.toJson())
+}
+
+private fun Recitation.toJson(): JSONObject = JSONObject().apply {
+    put("id", id)
+    put("qariId", qariId)
+    put("title", title)
+    put("riwayah", JSONObject().apply {
+        put("id", riwayah.id)
+        put("name", riwayah.name)
+        put("arabicName", riwayah.arabicName ?: JSONObject.NULL)
+    })
+    put("style", style.name)
+    put("availability", JSONArray(availability.surahNumbers.sorted()))
+    put("baseUrl", baseUrl)
+    put("audioUrlTemplate", audioUrlTemplate ?: JSONObject.NULL)
+    put("editionSlug", editionSlug ?: JSONObject.NULL)
+    put("provenance", provenance.toJson())
+}
+
+private fun ContentProvenance.toJson(): JSONObject = JSONObject().apply {
+    put("providerId", providerId)
+    put("providerName", providerName)
+    put("sourceUrl", sourceUrl)
+    put("retrievedAtMs", retrievedAtMs)
+    put("verification", verification.name)
+    put("usageNote", usageNote)
+}
+
+private fun JSONObject.toCollection(): QariCollection? = runCatching {
+    val qari = getJSONObject("qari").toQari() ?: return null
+    val recs = optJSONArray("recitations") ?: JSONArray()
+    val recitations = ArrayList<Recitation>(recs.length())
+    for (i in 0 until recs.length()) {
+        recs.optJSONObject(i)?.toRecitation()?.let(recitations::add)
+    }
+    QariCollection(
+        qari = qari,
+        recitations = recitations,
+        preferredRecitationId = stringOrNull("preferredRecitationId")
+    )
+}.getOrNull()
+
+private fun JSONObject.toQari(): Qari? = runCatching {
+    val id = stringOrNull("id") ?: return null
+    val name = stringOrNull("name") ?: return null
+    val provenance = getJSONObject("provenance").toProvenance() ?: return null
+    val aliasesJson = optJSONArray("aliases") ?: JSONArray()
+    val aliases = ArrayList<String>(aliasesJson.length())
+    for (i in 0 until aliasesJson.length()) {
+        aliasesJson.optString(i).takeIf { it.isNotBlank() }?.let(aliases::add)
+    }
+    Qari(
+        id = id,
+        providerId = optInt("providerId", 0),
+        name = name,
+        arabicName = stringOrNull("arabicName"),
+        legacyReciterId = intOrNull("legacyReciterId"),
+        providerSlug = stringOrNull("providerSlug"),
+        portraitUrl = stringOrNull("portraitUrl"),
+        countryCode = stringOrNull("countryCode"),
+        providerProfileUrl = stringOrNull("providerProfileUrl"),
+        aliases = aliases,
+        provenance = provenance
+    )
+}.getOrNull()
+
+private fun JSONObject.toRecitation(): Recitation? = runCatching {
+    val id = stringOrNull("id") ?: return null
+    val qariId = stringOrNull("qariId") ?: return null
+    val riwayahJson = getJSONObject("riwayah")
+    val riwayah = Riwayah(
+        id = riwayahJson.stringOrNull("id") ?: "riwayah",
+        name = riwayahJson.stringOrNull("name") ?: "Riwayat",
+        arabicName = riwayahJson.stringOrNull("arabicName")
+    )
+    val availability = optJSONArray("availability")?.toSurahSet() ?: emptySet()
+    val provenance = getJSONObject("provenance").toProvenance() ?: return null
+    Recitation(
+        id = id,
+        qariId = qariId,
+        title = stringOrNull("title") ?: riwayah.name,
+        riwayah = riwayah,
+        style = runCatching { RecitationStyle.valueOf(optString("style")) }
+            .getOrDefault(RecitationStyle.OTHER),
+        availability = SurahAvailability(availability),
+        baseUrl = optString("baseUrl"),
+        audioUrlTemplate = stringOrNull("audioUrlTemplate"),
+        editionSlug = stringOrNull("editionSlug"),
+        provenance = provenance
+    )
+}.getOrNull()
+
+private fun JSONObject.toProvenance(): ContentProvenance? = runCatching {
+    ContentProvenance(
+        providerId = stringOrNull("providerId") ?: return null,
+        providerName = stringOrNull("providerName") ?: return null,
+        sourceUrl = stringOrNull("sourceUrl") ?: return null,
+        retrievedAtMs = optLong("retrievedAtMs", 0L),
+        verification = runCatching { VerificationStatus.valueOf(optString("verification")) }
+            .getOrDefault(VerificationStatus.UNVERIFIED),
+        usageNote = optString("usageNote")
+    )
+}.getOrNull()
+
+private fun getText(url: String): String {
+    val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+        requestMethod = "GET"
+        connectTimeout = 12_000
+        readTimeout = 25_000
+        setRequestProperty("Accept", "application/json")
+        setRequestProperty("User-Agent", "Quriva/2.8 (Android; Qari catalog)")
+    }
+    try {
+        val code = connection.responseCode
+        if (code !in 200..299) throw IOException("Provider merespons HTTP " + code)
+        return connection.inputStream.bufferedReader().use { it.readText() }
+    } finally {
+        connection.disconnect()
+    }
+}
 
 private val RIWAYAH_BY_PROVIDER_ID: Map<Int, Riwayah> = mapOf(
     1 to RIWAYAH_HAFS,
-    2 to Riwayah("mp3quran:riwayah:2", "Warsh 'an Nafi'", "ورش عن نافع"),
-    3 to Riwayah("mp3quran:riwayah:3", "Khalaf 'an Hamzah", "خلف عن حمزة"),
-    4 to Riwayah("mp3quran:riwayah:4", "Al-Bizzi 'an Ibn Kathir", "البزي عن ابن كثير"),
-    5 to Riwayah("mp3quran:riwayah:5", "Qalun 'an Nafi'", "قالون عن نافع"),
-    6 to Riwayah("mp3quran:riwayah:6", "Qunbul 'an Ibn Kathir", "قنبل عن ابن كثير"),
-    7 to Riwayah("mp3quran:riwayah:7", "As-Susi 'an Abi Amr", "السوسي عن أبي عمرو"),
-    9 to Riwayah("mp3quran:riwayah:9", "Ruways & Rawh 'an Ya'qub", "رويس وروح عن يعقوب"),
-    10 to Riwayah("mp3quran:riwayah:10", "Warsh 'an Nafi' (Abi Bakr)", "ورش عن نافع"),
-    11 to Riwayah("mp3quran:riwayah:11", "Al-Bizzi & Qunbul", "البزي وقنبل"),
-    12 to Riwayah("mp3quran:riwayah:12", "Ad-Duri 'an Al-Kisa'i", "الدوري عن الكسائي"),
-    13 to Riwayah("mp3quran:riwayah:13", "Ad-Duri 'an Abi Amr", "الدوري عن أبي عمرو"),
-    15 to Riwayah("mp3quran:riwayah:15", "Syu'bah 'an Ashim", "شعبة عن عاصم"),
-    16 to Riwayah("mp3quran:riwayah:16", "Ibn Dhakwan 'an Ibn Amir", "ابن ذكوان عن ابن عامر"),
-    18 to Riwayah("mp3quran:riwayah:18", "Warsh 'an Nafi' (Al-Azraq)", "ورش عن نافع"),
-    19 to Riwayah("mp3quran:riwayah:19", "Hisham 'an Abi Amir", "هشام عن أبي عامر"),
-    20 to Riwayah("mp3quran:riwayah:20", "Ibn Jammaz 'an Abi Ja'far", "ابن جماز عن أبي جعفر")
+    2 to Riwayah("warsh-an-nafi", "Warsh 'an Nafi'", "ورش عن نافع"),
+    3 to Riwayah("khalaf-an-hamzah", "Khalaf 'an Hamzah", "خلف عن حمزة"),
+    4 to Riwayah("al-bizzi-an-ibn-kathir", "Al-Bizzi 'an Ibn Kathir", "البزي عن ابن كثير"),
+    5 to Riwayah("qalun-an-nafi", "Qalun 'an Nafi'", "قالون عن نافع"),
+    6 to Riwayah("qunbul-an-ibn-kathir", "Qunbul 'an Ibn Kathir", "قنبل عن ابن كثير"),
+    7 to Riwayah("as-susi-an-abi-amr", "As-Susi 'an Abi Amr", "السوسي عن أبي عمرو"),
+    9 to Riwayah("ruways-an-yaqub", "Ruways & Rawh 'an Ya'qub", "رويس وروح عن يعقوب"),
+    10 to Riwayah("warsh-an-nafi-abi-bakr", "Warsh 'an Nafi' (Abi Bakr)", "ورش عن نافع"),
+    11 to Riwayah("al-bizzi-qunbul", "Al-Bizzi & Qunbul", "البزي وقنبل"),
+    12 to Riwayah("ad-duri-an-al-kisai", "Ad-Duri 'an Al-Kisa'i", "الدوري عن الكسائي"),
+    13 to Riwayah("ad-duri-an-abi-amr", "Ad-Duri 'an Abi Amr", "الدوري عن أبي عمرو"),
+    15 to Riwayah("shubah-an-asim", "Syu'bah 'an Ashim", "شعبة عن عاصم"),
+    16 to Riwayah("ibn-dhakwan-an-ibn-amir", "Ibn Dhakwan 'an Ibn Amir", "ابن ذكوان عن ابن عامر"),
+    18 to Riwayah("warsh-an-nafi-al-azraq", "Warsh 'an Nafi' (Al-Azraq)", "ورش عن نافع"),
+    19 to Riwayah("hisham-an-abi-amir", "Hisham 'an Abi Amir", "هشام عن أبي عامر"),
+    20 to Riwayah("ibn-jammaz-an-abi-jafar", "Ibn Jammaz 'an Abi Ja'far", "ابن جماز عن أبي جعفر")
 )

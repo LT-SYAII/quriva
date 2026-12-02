@@ -223,6 +223,21 @@ class SurahAudioPlayer(context: Context) {
         runOrQueue(action)
     }
 
+    /** Clears the queue and returns the floating player to its idle state. */
+    fun stop() {
+        val c = controller ?: return
+        c.stop()
+        c.clearMediaItems()
+        isPlaying = false
+        isBuffering = false
+        positionMs = 0L
+        durationMs = 0L
+        currentTitle = null
+        activeSurahNumber = 0
+        activeAyahNumber = 0
+        playlistSize = 0
+    }
+
     fun toggle() {
         val c = controller ?: return
         if (c.mediaItemCount == 0) return

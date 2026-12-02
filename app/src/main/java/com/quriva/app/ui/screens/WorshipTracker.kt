@@ -91,7 +91,7 @@ fun WorshipTrackerCard(
                 }
                 Surface(shape = CircleShape, color = colors.onBackground.copy(alpha = 0.10f)) {
                     Text(
-                        "$" + "{done}/" + "$" + "{allItems.size}",
+                        "$done/${allItems.size}",
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,

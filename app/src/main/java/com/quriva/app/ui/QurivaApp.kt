@@ -1,6 +1,7 @@
 package com.quriva.app.ui
 
 import android.app.Activity
+import android.net.Uri
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -11,9 +12,12 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -21,13 +25,13 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,35 +47,39 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.quriva.app.R
 import com.quriva.app.data.AppPreferences
 import com.quriva.app.data.AppUpdateInfo
 import com.quriva.app.data.SurahAudioPlayer
 import com.quriva.app.data.UpdateCheckResult
-import com.quriva.app.R
 import com.quriva.app.data.UpdateRepository
-import com.quriva.app.ui.screens.BookmarksScreen
-import com.quriva.app.ui.screens.HomeScreen
-import com.quriva.app.ui.screens.JuzScreen
-import com.quriva.app.ui.screens.NotesScreen
-import com.quriva.app.ui.screens.PageDetailScreen
-import com.quriva.app.ui.screens.PagesScreen
-import com.quriva.app.ui.screens.ProgressScreen
-import com.quriva.app.ui.screens.ReaderScreen
-import com.quriva.app.ui.screens.SearchScreen
-import com.quriva.app.ui.screens.MemorizationScreen
-import com.quriva.app.ui.screens.IslamicContentScreen
-import com.quriva.app.ui.screens.QuranNavigationScreen
-import com.quriva.app.ui.screens.TajweedGuideScreen
-import com.quriva.app.ui.screens.AudioDownloadsScreen
-import com.quriva.app.ui.screens.IslamicCalendarScreen
-import com.quriva.app.ui.screens.FridayScreen
-import com.quriva.app.ui.screens.KhatamScreen
-import com.quriva.app.ui.screens.PrayerScreen
 import com.quriva.app.ui.components.GlassBottomDock
 import com.quriva.app.ui.components.GlassDockItem
 import com.quriva.app.ui.components.LocalDockPadding
-import com.quriva.app.ui.components.QurivaBackdrop
 import com.quriva.app.ui.components.LocalReduceTransparency
+import com.quriva.app.ui.components.MiniAudioPlayer
+import com.quriva.app.ui.components.QurivaBackdrop
+import com.quriva.app.ui.screens.AllQariScreen
+import com.quriva.app.ui.screens.AudioDownloadsScreen
+import com.quriva.app.ui.screens.BacaScreen
+import com.quriva.app.ui.screens.BookmarksScreen
+import com.quriva.app.ui.screens.FridayScreen
+import com.quriva.app.ui.screens.HomeScreen
+import com.quriva.app.ui.screens.IslamicCalendarScreen
+import com.quriva.app.ui.screens.IslamicContentScreen
+import com.quriva.app.ui.screens.JuzScreen
+import com.quriva.app.ui.screens.KhatamScreen
+import com.quriva.app.ui.screens.MemorizationScreen
+import com.quriva.app.ui.screens.NotesScreen
+import com.quriva.app.ui.screens.PageDetailScreen
+import com.quriva.app.ui.screens.PagesScreen
+import com.quriva.app.ui.screens.PrayerScreen
+import com.quriva.app.ui.screens.ProgressScreen
+import com.quriva.app.ui.screens.QariDetailScreen
+import com.quriva.app.ui.screens.QuranNavigationScreen
+import com.quriva.app.ui.screens.ReaderScreen
+import com.quriva.app.ui.screens.SearchScreen
+import com.quriva.app.ui.screens.TajweedGuideScreen
 import com.quriva.app.ui.theme.QurivaTheme
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -152,224 +160,275 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
     }
 
     QurivaTheme(darkTheme = darkTheme, highContrast = prefs.highContrast, largeText = prefs.largeControls) {
-      var showMenu by rememberSaveable { mutableStateOf(false) }
-      val density = LocalDensity.current
-      val navigationBarPadding = with(density) {
-          WindowInsets.navigationBars.getBottom(density).toDp()
-      }
-      val dockPadding = navigationBarPadding + 68.dp + 12.dp + 16.dp
-      CompositionLocalProvider(
-          LocalReduceMotion provides prefs.reduceMotion,
-          LocalReduceTransparency provides prefs.highContrast,
-          LocalOpenAppMenu provides { showMenu = true },
-          LocalDockPadding provides dockPadding
-      ) {
+        var showMenu by rememberSaveable { mutableStateOf(false) }
         var showSettings by rememberSaveable { mutableStateOf(false) }
+        val density = LocalDensity.current
+        val navigationBarPadding = with(density) {
+            WindowInsets.navigationBars.getBottom(density).toDp()
+        }
+        val baseDockPadding = navigationBarPadding + 68.dp + 12.dp + 16.dp
+
         val navController = rememberNavController()
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = navBackStackEntry?.destination?.route
+        val onReader = currentRoute?.startsWith("reader") == true
+        val miniPlayerVisible = audioPlayer.activeSurahNumber in 1..114 &&
+            audioPlayer.activeReciterId > 0 &&
+            !onReader
+        val dockPadding = baseDockPadding + if (miniPlayerVisible) 76.dp else 0.dp
 
-        val enter: EnterTransition = if (prefs.reduceMotion) EnterTransition.None else fadeIn(tween(200, easing = FastOutSlowInEasing)) +
-            slideInHorizontally(animationSpec = tween(260, easing = FastOutSlowInEasing)) { it / 12 }
-        val exit: ExitTransition = if (prefs.reduceMotion) ExitTransition.None else fadeOut(tween(140, easing = FastOutSlowInEasing)) +
-            slideOutHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { -it / 22 }
-        val popEnter: EnterTransition = if (prefs.reduceMotion) EnterTransition.None else fadeIn(tween(190, easing = FastOutSlowInEasing)) +
-            slideInHorizontally(animationSpec = tween(240, easing = FastOutSlowInEasing)) { -it / 12 }
-        val popExit: ExitTransition = if (prefs.reduceMotion) ExitTransition.None else fadeOut(tween(150, easing = FastOutSlowInEasing)) +
-            slideOutHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { it / 22 }
-
-        val selectedIndex = when (currentRoute) {
-            "home" -> 0
-            "search" -> 1
-            "bookmarks" -> 2
-            else -> null
-        }
-        fun openTab(route: String) {
-            when (route) {
-                "home" -> navController.popBackStack("home", inclusive = false)
-                "search" -> navController.navigate("search") {
-                    popUpTo("home")
-                    launchSingleTop = true
-                }
-                "bookmarks" -> navController.navigate("bookmarks") {
-                    popUpTo("home")
-                    launchSingleTop = true
-                }
-                else -> navController.navigate(route) { launchSingleTop = true }
-            }
-        }
-        QurivaBackdrop(
-            bottomBar = { backdrop ->
-                GlassBottomDock(
-                    backdrop = backdrop,
-                    selectedIndex = selectedIndex,
-                    items = listOf(
-                        GlassDockItem(
-                            icon = R.drawable.ic_book_open,
-                            label = "Beranda",
-                            selected = selectedIndex == 0,
-                            onClick = { openTab("home") }
-                        ),
-                        GlassDockItem(
-                            icon = R.drawable.ic_search,
-                            label = "Cari",
-                            selected = selectedIndex == 1,
-                            onClick = { openTab("search") }
-                        ),
-                        GlassDockItem(
-                            icon = R.drawable.ic_bookmark,
-                            label = "Simpan",
-                            selected = selectedIndex == 2,
-                            onClick = { openTab("bookmarks") }
-                        ),
-                        GlassDockItem(
-                            icon = R.drawable.ic_menu,
-                            label = "Menu",
-                            onClick = { showMenu = true }
-                        )
-                    ),
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
-                        .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-                )
-            }
+        CompositionLocalProvider(
+            LocalReduceMotion provides prefs.reduceMotion,
+            LocalReduceTransparency provides prefs.highContrast,
+            LocalOpenAppMenu provides { showMenu = true },
+            LocalDockPadding provides dockPadding
         ) {
-            Box(Modifier.fillMaxSize()) {
-            NavHost(
-                navController = navController,
-                startDestination = "home",
-                enterTransition = { enter },
-                exitTransition = { exit },
-                popEnterTransition = { popEnter },
-                popExitTransition = { popExit }
-            ) {
-                composable("home") {
-                    HomeScreen(
-                        prefs = prefs,
-                        audioPlayer = audioPlayer,
-                        onOpenSurah = { number, ayah ->
-                            navController.navigate("reader/$number?ayah=$ayah")
-                        },
-                        onOpenSearch = { navController.navigate("search") },
-                        onOpenBookmarks = { navController.navigate("bookmarks") },
-                        onOpenJuz = { navController.navigate("juz") },
-                        onOpenProgress = { navController.navigate("progress") },
-                        onOpenNotes = { navController.navigate("notes") },
-                        onOpenPages = { navController.navigate("pages") },
-                        onOpenMemorization = { navController.navigate("memorization") },
-                        onOpenContent = { navController.navigate("islamic-content") },
-                        onOpenNavigation = { navController.navigate("quran-navigation") },
-                        onOpenTajweed = { navController.navigate("tajweed-guide") },
-                        onOpenAudioDownloads = { navController.navigate("audio-downloads") },
-                        onOpenCalendar = { navController.navigate("islamic-calendar") },
-                        onOpenFriday = { navController.navigate("friday") },
-                        onOpenPrayer = { navController.navigate("prayer") },
-                        onOpenKhatam = { navController.navigate("khatam") },
-                        onOpenSettings = { showSettings = true }
-                    )
-                }
-                composable("search") {
-                    SearchScreen(
-                        onBack = { navController.popBackStack() },
-                        onOpenAyah = { surah, ayah ->
-                            navController.navigate("reader/$surah?ayah=$ayah")
-                        }
-                    )
-                }
-                composable("bookmarks") {
-                    BookmarksScreen(
-                        prefs = prefs,
-                        onBack = { navController.popBackStack() },
-                        onOpenAyah = { surah, ayah ->
-                            navController.navigate("reader/$surah?ayah=$ayah")
-                        }
-                    )
-                }
-                composable("juz") {
-                    JuzScreen(
-                        onBack = { navController.popBackStack() },
-                        onOpenAyah = { surah, ayah ->
-                            navController.navigate("reader/$surah?ayah=$ayah")
-                        }
-                    )
-                }
-                composable("progress") {
-                    ProgressScreen(
-                        prefs = prefs,
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-                composable("notes") {
-                    NotesScreen(
-                        prefs = prefs,
-                        onBack = { navController.popBackStack() },
-                        onOpenAyah = { surah, ayah ->
-                            navController.navigate("reader/$surah?ayah=$ayah")
-                        }
-                    )
-                }
-                composable("pages") {
-                    PagesScreen(
-                        onBack = { navController.popBackStack() },
-                        onOpenPage = { page -> navController.navigate("page/$page") }
-                    )
-                }
-                composable("memorization") { MemorizationScreen(prefs, audioPlayer) { navController.popBackStack() } }
-                composable("islamic-content") { IslamicContentScreen(prefs) { navController.popBackStack() } }
-                composable("quran-navigation") { QuranNavigationScreen(
-                    onBack = { navController.popBackStack() },
-                    onOpenAyah = { s, a -> navController.navigate("reader/$s?ayah=$a") },
-                    onOpenPages = { navController.navigate("pages") }
-                ) }
-                composable("tajweed-guide") { TajweedGuideScreen { navController.popBackStack() } }
-                composable("audio-downloads") { AudioDownloadsScreen(prefs) { navController.popBackStack() } }
-                composable("islamic-calendar") { IslamicCalendarScreen(prefs) { navController.popBackStack() } }
-                composable("friday") { FridayScreen(prefs, { navController.popBackStack() }, { navController.navigate("reader/18?ayah=1") }) }
-                composable("prayer") { PrayerScreen(prefs) { navController.popBackStack() } }
-                composable("khatam") {
-                    KhatamScreen(
-                        prefs = prefs,
-                        onBack = { navController.popBackStack() },
-                        onOpenReading = { surah, ayah ->
-                            navController.navigate("reader/$surah?ayah=$ayah")
-                        }
-                    )
-                }
-                composable(
-                    route = "page/{page}",
-                    arguments = listOf(navArgument("page") { type = NavType.IntType })
-                ) { entry ->
-                    val page = entry.arguments?.getInt("page") ?: 1
-                    PageDetailScreen(
-                        page = page,
-                        prefs = prefs,
-                        onBack = { navController.popBackStack() },
-                        onOpenAyah = { surah, ayah -> navController.navigate("reader/$surah?ayah=$ayah") }
-                    )
-                }
-                composable(
-                    route = "reader/{number}?ayah={ayah}",
-                    arguments = listOf(
-                        navArgument("number") { type = NavType.IntType },
-                        navArgument("ayah") {
-                            type = NavType.IntType
-                            defaultValue = 1
-                        }
-                    )
-                ) { entry ->
-                    val number = entry.arguments?.getInt("number") ?: 1
-                    val ayah = entry.arguments?.getInt("ayah") ?: 1
-                    ReaderScreen(
-                        surahNumber = number,
-                        initialAyah = ayah,
-                        prefs = prefs,
-                        audioPlayer = audioPlayer,
-                        onBack = { navController.popBackStack() },
-                        onOpenSettings = { showSettings = true }
-                    )
+            val enter: EnterTransition = if (prefs.reduceMotion) EnterTransition.None else fadeIn(tween(200, easing = FastOutSlowInEasing)) +
+                slideInHorizontally(animationSpec = tween(260, easing = FastOutSlowInEasing)) { it / 12 }
+            val exit: ExitTransition = if (prefs.reduceMotion) ExitTransition.None else fadeOut(tween(140, easing = FastOutSlowInEasing)) +
+                slideOutHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { -it / 22 }
+            val popEnter: EnterTransition = if (prefs.reduceMotion) EnterTransition.None else fadeIn(tween(190, easing = FastOutSlowInEasing)) +
+                slideInHorizontally(animationSpec = tween(240, easing = FastOutSlowInEasing)) { -it / 12 }
+            val popExit: ExitTransition = if (prefs.reduceMotion) ExitTransition.None else fadeOut(tween(150, easing = FastOutSlowInEasing)) +
+                slideOutHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { it / 22 }
+
+            val selectedIndex = when (currentRoute) {
+                "home" -> 0
+                "search" -> 1
+                "bookmarks" -> 2
+                else -> null
+            }
+            fun openTab(route: String) {
+                when (route) {
+                    "home" -> navController.popBackStack("home", inclusive = false)
+                    "search" -> navController.navigate("search") {
+                        popUpTo("home")
+                        launchSingleTop = true
+                    }
+                    "bookmarks" -> navController.navigate("bookmarks") {
+                        popUpTo("home")
+                        launchSingleTop = true
+                    }
+                    else -> navController.navigate(route) { launchSingleTop = true }
                 }
             }
+
+            QurivaBackdrop(
+                bottomBar = { backdrop ->
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        if (miniPlayerVisible) {
+                            MiniAudioPlayer(
+                                audioPlayer = audioPlayer,
+                                backdrop = backdrop,
+                                onOpen = {
+                                    if (!onReader) {
+                                        val surah = audioPlayer.activeSurahNumber.coerceIn(1, 114)
+                                        val ayah = audioPlayer.activeAyahNumber.coerceAtLeast(1)
+                                        navController.navigate("reader/" + surah + "?ayah=" + ayah)
+                                    }
+                                }
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
+                        GlassBottomDock(
+                            backdrop = backdrop,
+                            selectedIndex = selectedIndex,
+                            items = listOf(
+                                GlassDockItem(
+                                    icon = R.drawable.ic_book_open,
+                                    label = "Beranda",
+                                    selected = selectedIndex == 0,
+                                    onClick = { openTab("home") }
+                                ),
+                                GlassDockItem(
+                                    icon = R.drawable.ic_search,
+                                    label = "Cari",
+                                    selected = selectedIndex == 1,
+                                    onClick = { openTab("search") }
+                                ),
+                                GlassDockItem(
+                                    icon = R.drawable.ic_bookmark,
+                                    label = "Simpan",
+                                    selected = selectedIndex == 2,
+                                    onClick = { openTab("bookmarks") }
+                                ),
+                                GlassDockItem(
+                                    icon = R.drawable.ic_menu,
+                                    label = "Menu",
+                                    onClick = { showMenu = true }
+                                )
+                            )
+                        )
+                    }
+                }
+            ) {
+                Box(Modifier.fillMaxSize()) {
+                    NavHost(
+                        navController = navController,
+                        startDestination = "home",
+                        enterTransition = { enter },
+                        exitTransition = { exit },
+                        popEnterTransition = { popEnter },
+                        popExitTransition = { popExit }
+                    ) {
+                        composable("home") {
+                            HomeScreen(
+                                prefs = prefs,
+                                audioPlayer = audioPlayer,
+                                onOpenBaca = { navController.navigate("baca") },
+                                onOpenQari = { qariId ->
+                                    navController.navigate("qari/" + Uri.encode(qariId))
+                                },
+                                onOpenAllQari = { navController.navigate("all-qari") },
+                                onOpenPrayer = { navController.navigate("prayer") },
+                                onOpenKhatam = { navController.navigate("khatam") },
+                                onOpenBookmarks = { navController.navigate("bookmarks") },
+                                onOpenProgress = { navController.navigate("progress") },
+                                onOpenAudioDownloads = { navController.navigate("audio-downloads") },
+                                onOpenSettings = { showSettings = true }
+                            )
+                        }
+                        composable("baca") {
+                            BacaScreen(
+                                prefs = prefs,
+                                onOpenSurah = { number, ayah ->
+                                    navController.navigate("reader/" + number + "?ayah=" + ayah)
+                                },
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                        composable("all-qari") {
+                            AllQariScreen(
+                                onBack = { navController.popBackStack() },
+                                onOpenQari = { qariId ->
+                                    navController.navigate("qari/" + Uri.encode(qariId))
+                                }
+                            )
+                        }
+                        composable(
+                            route = "qari/{qariId}",
+                            arguments = listOf(navArgument("qariId") { type = NavType.StringType })
+                        ) { entry ->
+                            val qariId = entry.arguments?.getString("qariId") ?: ""
+                            QariDetailScreen(
+                                qariId = qariId,
+                                audioPlayer = audioPlayer,
+                                onBack = { navController.popBackStack() },
+                                onOpenSurah = { number, ayah ->
+                                    navController.navigate("reader/" + number + "?ayah=" + ayah)
+                                }
+                            )
+                        }
+                        composable("search") {
+                            SearchScreen(
+                                onBack = { navController.popBackStack() },
+                                onOpenAyah = { surah, ayah ->
+                                    navController.navigate("reader/" + surah + "?ayah=" + ayah)
+                                }
+                            )
+                        }
+                        composable("bookmarks") {
+                            BookmarksScreen(
+                                prefs = prefs,
+                                onBack = { navController.popBackStack() },
+                                onOpenAyah = { surah, ayah ->
+                                    navController.navigate("reader/" + surah + "?ayah=" + ayah)
+                                }
+                            )
+                        }
+                        composable("juz") {
+                            JuzScreen(
+                                onBack = { navController.popBackStack() },
+                                onOpenAyah = { surah, ayah ->
+                                    navController.navigate("reader/" + surah + "?ayah=" + ayah)
+                                }
+                            )
+                        }
+                        composable("progress") {
+                            ProgressScreen(
+                                prefs = prefs,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                        composable("notes") {
+                            NotesScreen(
+                                prefs = prefs,
+                                onBack = { navController.popBackStack() },
+                                onOpenAyah = { surah, ayah ->
+                                    navController.navigate("reader/" + surah + "?ayah=" + ayah)
+                                }
+                            )
+                        }
+                        composable("pages") {
+                            PagesScreen(
+                                onBack = { navController.popBackStack() },
+                                onOpenPage = { page -> navController.navigate("page/" + page) }
+                            )
+                        }
+                        composable("memorization") { MemorizationScreen(prefs, audioPlayer) { navController.popBackStack() } }
+                        composable("islamic-content") { IslamicContentScreen(prefs) { navController.popBackStack() } }
+                        composable("quran-navigation") {
+                            QuranNavigationScreen(
+                                onBack = { navController.popBackStack() },
+                                onOpenAyah = { s, a -> navController.navigate("reader/" + s + "?ayah=" + a) },
+                                onOpenPages = { navController.navigate("pages") }
+                            )
+                        }
+                        composable("tajweed-guide") { TajweedGuideScreen { navController.popBackStack() } }
+                        composable("audio-downloads") { AudioDownloadsScreen(prefs) { navController.popBackStack() } }
+                        composable("islamic-calendar") { IslamicCalendarScreen(prefs) { navController.popBackStack() } }
+                        composable("friday") { FridayScreen(prefs, { navController.popBackStack() }, { navController.navigate("reader/18?ayah=1") }) }
+                        composable("prayer") { PrayerScreen(prefs) { navController.popBackStack() } }
+                        composable("khatam") {
+                            KhatamScreen(
+                                prefs = prefs,
+                                onBack = { navController.popBackStack() },
+                                onOpenReading = { surah, ayah ->
+                                    navController.navigate("reader/" + surah + "?ayah=" + ayah)
+                                }
+                            )
+                        }
+                        composable(
+                            route = "page/{page}",
+                            arguments = listOf(navArgument("page") { type = NavType.IntType })
+                        ) { entry ->
+                            val page = entry.arguments?.getInt("page") ?: 1
+                            PageDetailScreen(
+                                page = page,
+                                prefs = prefs,
+                                onBack = { navController.popBackStack() },
+                                onOpenAyah = { surah, ayah -> navController.navigate("reader/" + surah + "?ayah=" + ayah) }
+                            )
+                        }
+                        composable(
+                            route = "reader/{number}?ayah={ayah}",
+                            arguments = listOf(
+                                navArgument("number") { type = NavType.IntType },
+                                navArgument("ayah") {
+                                    type = NavType.IntType
+                                    defaultValue = 1
+                                }
+                            )
+                        ) { entry ->
+                            val number = entry.arguments?.getInt("number") ?: 1
+                            val ayah = entry.arguments?.getInt("ayah") ?: 1
+                            ReaderScreen(
+                                surahNumber = number,
+                                initialAyah = ayah,
+                                prefs = prefs,
+                                audioPlayer = audioPlayer,
+                                onBack = { navController.popBackStack() },
+                                onOpenSettings = { showSettings = true }
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -412,6 +471,5 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                 onOpenRelease = { UpdateRepository.openUrl(context, update.htmlUrl) }
             )
         }
-      }
     }
 }

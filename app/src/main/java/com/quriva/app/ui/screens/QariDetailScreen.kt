@@ -1,0 +1,583 @@
+package com.quriva.app.ui.screens
+
+import android.app.Application
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.quriva.app.R
+import com.quriva.app.data.QariCollection
+import com.quriva.app.data.Recitation
+import com.quriva.app.data.SurahAudioPlayer
+import com.quriva.app.model.SurahMeta
+import com.quriva.app.ui.QariDetailViewModel
+import com.quriva.app.ui.QariDetailViewModelFactory
+import com.quriva.app.ui.components.LocalDockPadding
+import com.quriva.app.ui.components.QariPortrait
+import com.quriva.app.ui.components.countryFlag
+import com.quriva.app.ui.components.countryLabel
+import com.quriva.app.ui.theme.ArabicFontFamily
+import com.quriva.app.ui.theme.DisplaySerifStyle
+import com.quriva.app.ui.theme.fade
+
+/**
+ * One qari, every published edition, and the full 114-surah index. Surah rows
+ * resolve the provider audio URL lazily; availability is shown honestly per
+ * edition instead of pretending every qari recorded every surah.
+ */
+@Composable
+fun QariDetailScreen(
+    qariId: String,
+    audioPlayer: SurahAudioPlayer,
+    onBack: () -> Unit,
+    onOpenSurah: (surah: Int, ayah: Int) -> Unit
+) {
+    val context = LocalContext.current
+    val application = context.applicationContext as Application
+    val viewModel: QariDetailViewModel = viewModel(
+        key = "qari-detail-" + qariId,
+        factory = QariDetailViewModelFactory(application, qariId)
+    )
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val colors = MaterialTheme.colorScheme
+    val uriHandler = LocalUriHandler.current
+    val collection = state.qari
+
+    var selectedEditionId by rememberSaveable(qariId) { mutableStateOf<String?>(null) }
+    val recitation = remember(collection, selectedEditionId) {
+        collection?.recitations?.firstOrNull { it.id == selectedEditionId }
+            ?: collection?.preferredRecitation
+    }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                )
+        ) {
+            FeatureTopBar(
+                title = collection?.qari?.name ?: "Qari",
+                subtitle = "Foto asli dari Way2Quran",
+                onBack = onBack
+            )
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = 8.dp,
+                    bottom = LocalDockPadding.current
+                )
+            ) {
+                item(key = "hero") {
+                    if (collection == null) {
+                        QariHeroSkeleton(loading = state.loading)
+                    } else {
+                        QariHero(
+                            collection = collection,
+                            recitation = recitation,
+                            onOpenProfile = {
+                                uriHandler.openUri(
+                                    collection.qari.providerProfileUrl
+                                        ?: "https://way2quran.com"
+                                )
+                            }
+                        )
+                    }
+                }
+
+                val error = state.error
+                if (error != null && collection == null) {
+                    item(key = "error") {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 16.dp),
+                            shape = RoundedCornerShape(22.dp),
+                            color = colors.surfaceVariant,
+                            border = BorderStroke(1.dp, colors.outlineVariant)
+                        ) {
+                            Column(modifier = Modifier.padding(18.dp)) {
+                                Text(
+                                    text = error,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceVariant
+                                )
+                                Spacer(Modifier.height(12.dp))
+                                Surface(
+                                    onClick = { viewModel.loadDetail(force = true) },
+                                    shape = CircleShape,
+                                    color = colors.onBackground
+                                ) {
+                                    Text(
+                                        text = "Coba lagi",
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.background
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (collection != null && collection.recitations.isNotEmpty()) {
+                    item(key = "editions") {
+                        EditionSection(
+                            collection = collection,
+                            selected = recitation,
+                            onSelect = { selectedEditionId = it.id }
+                        )
+                    }
+                }
+
+                item(key = "surah-header") {
+                    SurahHeader(
+                        recitation = recitation,
+                        loading = state.loading
+                    )
+                }
+
+                if (state.surahs.isEmpty()) {
+                    item(key = "surah-empty") {
+                        Text(
+                            text = if (state.loading) "Memuat indeks surah…" else "Indeks surah belum termuat.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 20.dp)
+                        )
+                        if (!state.loading) {
+                            Surface(
+                                onClick = { viewModel.loadSurahs() },
+                                shape = CircleShape,
+                                color = colors.surfaceVariant,
+                                border = BorderStroke(1.dp, colors.outlineVariant)
+                            ) {
+                                Text(
+                                    text = "Muat ulang surah",
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = colors.onBackground
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    items(items = state.surahs, key = { it.number }) { surah ->
+                        val available = recitation?.availability?.contains(surah.number) == true
+                        val isCurrent = collection != null &&
+                            audioPlayer.activeReciterId == collection.playbackReciterId &&
+                            audioPlayer.activeSurahNumber == surah.number
+                        SurahPlayRow(
+                            surah = surah,
+                            available = available,
+                            isCurrent = isCurrent,
+                            isPlaying = isCurrent && audioPlayer.isPlaying,
+                            onPlay = {
+                                if (collection != null && recitation != null) {
+                                    if (isCurrent) {
+                                        audioPlayer.toggle()
+                                    } else {
+                                        val asset = recitation.audioAsset(surah.number)
+                                        if (asset != null) {
+                                            audioPlayer.playChapterUrl(
+                                                surahNumber = surah.number,
+                                                surahName = surah.latinName,
+                                                reciterId = collection.playbackReciterId,
+                                                reciterName = collection.qari.name,
+                                                url = asset.url,
+                                                source = recitation.provenance.providerId
+                                            )
+                                        }
+                                    }
+                                }
+                            },
+                            onOpenText = { onOpenSurah(surah.number, 1) }
+                        )
+                    }
+                }
+
+                item(key = "credit") {
+                    val providerName = recitation?.provenance?.providerName ?: "Way2Quran"
+                    Text(
+                        text = "Foto & metadata qari: Way2Quran. Audio: " + providerName + ".",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)
+                    )
+                    Text(
+                        text = "Ketuk untuk membuka Way2Quran",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onBackground,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                uriHandler.openUri(
+                                    collection?.qari?.providerProfileUrl ?: "https://way2quran.com"
+                                )
+                            }
+                            .padding(vertical = 3.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QariHero(
+    collection: QariCollection,
+    recitation: Recitation?,
+    onOpenProfile: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val flag = countryFlag(collection.qari.countryCode)
+    val country = countryLabel(collection.qari.countryCode)
+    val coverage = recitation?.surahCount ?: 0
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            QariPortrait(
+                name = collection.qari.name,
+                portraitUrl = collection.qari.portraitUrl,
+                size = 104.dp,
+                shape = RoundedCornerShape(32.dp)
+            )
+            Spacer(Modifier.width(18.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = collection.qari.name,
+                    style = DisplaySerifStyle.copy(fontSize = 26.sp, lineHeight = 32.sp),
+                    color = colors.onBackground,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                collection.qari.arabicName?.let { arabic ->
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = arabic,
+                        fontFamily = ArabicFontFamily,
+                        fontSize = 20.sp,
+                        lineHeight = 30.sp,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                val meta = buildList {
+                    if (flag != null) add(flag)
+                    if (country != null) add(country)
+                    add(collection.recitations.size.toString() + " edisi")
+                }.joinToString(" · ")
+                Text(
+                    text = meta,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurfaceVariant
+                )
+            }
+        }
+
+        Spacer(Modifier.height(18.dp))
+        Surface(
+            onClick = onOpenProfile,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = colors.surfaceVariant,
+            border = BorderStroke(1.dp, colors.outlineVariant)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Profil di Way2Quran",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onBackground
+                    )
+                    Text(
+                        text = "Sumber foto dan data qari ini",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant
+                    )
+                }
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_forward),
+                    contentDescription = null,
+                    tint = colors.onBackground,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        Text(
+            text = if (coverage > 0) {
+                "Edisi terpilih menyediakan " + coverage + " dari 114 surah."
+            } else {
+                "Belum ada edisi audio yang dapat diputar."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun QariHeroSkeleton(loading: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+        Box(
+            modifier = Modifier
+                .size(104.dp)
+                .clip(RoundedCornerShape(32.dp))
+                .background(colors.surfaceVariant)
+        )
+        Spacer(Modifier.width(18.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = if (loading) "Memuat profil qari…" else "Profil qari tidak ditemukan.",
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun EditionSection(
+    collection: QariCollection,
+    selected: Recitation?,
+    onSelect: (Recitation) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 22.dp)) {
+        Text(
+            text = "EDISI TILAWAH",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.3.sp,
+            color = colors.onSurfaceVariant
+        )
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            collection.recitations.forEach { recitation ->
+                val isSelected = recitation.id == selected?.id
+                Surface(
+                    onClick = { onSelect(recitation) },
+                    shape = CircleShape,
+                    color = if (isSelected) colors.onBackground else colors.surfaceVariant,
+                    contentColor = if (isSelected) colors.background else colors.onSurfaceVariant,
+                    border = if (isSelected) null else BorderStroke(1.dp, colors.outlineVariant)
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 15.dp, vertical = 8.dp)) {
+                        Text(
+                            text = recitation.riwayah.name,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = recitation.style.label + " · " + recitation.surahCount + "/114",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isSelected) colors.background.copy(alpha = 0.72f) else colors.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SurahHeader(recitation: Recitation?, loading: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 26.dp, bottom = 6.dp)) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "114 Surah",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.onBackground
+                )
+                Text(
+                    text = if (loading) "Memuat edisi audio…" else "Ketuk surah untuk memutar tilawah.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant
+                )
+            }
+            val coverage = recitation?.surahCount ?: 0
+            Surface(
+                shape = CircleShape,
+                color = colors.surfaceVariant,
+                border = BorderStroke(1.dp, colors.outlineVariant)
+            ) {
+                Text(
+                    text = coverage.toString() + " / 114",
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant
+                )
+            }
+        }
+        if (recitation != null) {
+            Spacer(Modifier.height(12.dp))
+            LinearProgressIndicator(
+                progress = { (recitation.surahCount / 114f).coerceIn(0f, 1f) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(2.dp)),
+                color = colors.onBackground,
+                trackColor = colors.onBackground.fade(0.12f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SurahPlayRow(
+    surah: SurahMeta,
+    available: Boolean,
+    isCurrent: Boolean,
+    isPlaying: Boolean,
+    onPlay: () -> Unit,
+    onOpenText: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(enabled = available, onClick = onPlay)
+            .background(if (isCurrent) colors.onBackground.fade(0.07f) else Color.Transparent)
+            .padding(horizontal = 10.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(13.dp))
+                .background(colors.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = surah.number.toString(),
+                style = MaterialTheme.typography.labelLarge,
+                color = if (available) colors.onBackground else colors.onSurfaceVariant.copy(alpha = 0.5f)
+            )
+        }
+        Spacer(Modifier.width(13.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = surah.latinName,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium,
+                color = if (available) colors.onBackground else colors.onSurfaceVariant.copy(alpha = 0.6f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = surah.translation + " · " + surah.ayahCount + " ayat" +
+                    if (available) "" else " · belum tersedia",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        if (available) {
+            Surface(
+                onClick = onPlay,
+                shape = CircleShape,
+                color = if (isCurrent) colors.onBackground else colors.surfaceVariant,
+                border = if (isCurrent) null else BorderStroke(1.dp, colors.outlineVariant)
+            ) {
+                Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(
+                            if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play
+                        ),
+                        contentDescription = if (isPlaying) "Jeda" else "Putar",
+                        tint = if (isCurrent) colors.background else colors.onBackground,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.width(6.dp))
+        }
+        Surface(
+            onClick = onOpenText,
+            shape = CircleShape,
+            color = Color.Transparent
+        ) {
+            Box(modifier = Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_book_open),
+                    contentDescription = "Buka bacaan",
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+    }
+}

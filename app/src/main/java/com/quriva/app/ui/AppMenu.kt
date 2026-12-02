@@ -64,10 +64,12 @@ fun AppMenuSheet(
     }
     val groups = listOf(
         "Utama" to listOf(
-            AppMenuEntry("Beranda", "Surah dan ayat hari ini", R.drawable.ic_book_open) { go("home") },
+            AppMenuEntry("Beranda", "Streak, qari, dan pintasan", R.drawable.ic_book_open) { go("home") },
             AppMenuEntry("Cari ayat", "6.236 ayat, pencarian offline", R.drawable.ic_search) { go("search") }
         ),
         "Baca" to listOf(
+            AppMenuEntry("Baca Al-Qur'an", "114 surah, lanjutkan tilawah", R.drawable.ic_book_open) { go("baca") },
+            AppMenuEntry("Semua qari", "Direktori foto & audio", R.drawable.ic_headphones) { go("all-qari") },
             AppMenuEntry("Juz", "30 juz Al-Qur'an", R.drawable.ic_layers) { go("juz") },
             AppMenuEntry("Halaman mushaf", "604 halaman", R.drawable.ic_book_open) { go("pages") },
             AppMenuEntry("Navigasi", "Hizb, rub, manzil", R.drawable.ic_navigation) { go("quran-navigation") }
