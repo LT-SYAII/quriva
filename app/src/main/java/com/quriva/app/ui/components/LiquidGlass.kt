@@ -168,13 +168,14 @@ fun LiquidGlass(
             .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
             .then(clickable)
             .shadow(
-                elevation = if (reduceTransparency) 0.dp else 10.dp,
+                elevation = if (reduceTransparency || dark) 0.dp else 10.dp,
                 shape = shape,
                 clip = false,
                 ambientColor = Color.Black.copy(alpha = if (dark) 0.20f else 0.06f),
                 spotColor = Color.Black.copy(alpha = if (dark) 0.22f else 0.08f)
             )
             .clip(shape)
+            .then(if (dark && !reduceTransparency) Modifier.background(DarkGlassBase) else Modifier)
             .background(fill)
             .drawBehind {
                 if (reduceTransparency) return@drawBehind
@@ -224,6 +225,9 @@ fun LiquidGlass(
         Box(content = content)
     }
 }
+
+/** Opaque base under translucent content glass in dark mode, so the page pattern never shows through text. */
+private val DarkGlassBase = Color(0xFF0B0B0C)
 
 val LocalGlassBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 val LocalReduceTransparency = staticCompositionLocalOf { false }
@@ -333,12 +337,13 @@ fun GlassCard(
         modifier = modifier
             .fillMaxWidth()
             .shadow(
-                elevation = if (reduceTransparency) 0.dp else 6.dp,
+                elevation = if (reduceTransparency || dark) 0.dp else 6.dp,
                 shape = shape,
                 clip = false,
                 ambientColor = Color.Black.copy(alpha = if (dark) 0.16f else 0.05f),
                 spotColor = Color.Black.copy(alpha = if (dark) 0.18f else 0.06f)
-            ),
+            )
+            .then(if (dark && !reduceTransparency) Modifier.background(DarkGlassBase, shape) else Modifier),
         shape = shape,
         color = fill,
         border = androidx.compose.foundation.BorderStroke(1.dp, borderColor)
@@ -880,7 +885,7 @@ fun QurivaBackdrop(
     val tilePx = with(density) { 56.dp.toPx() }.toInt().coerceAtLeast(2)
     val strokePx = with(density) { 1.dp.toPx() }
     val tile = remember(dark, tilePx, strokePx) {
-        islamicPatternTile(tilePx, strokePx, if (dark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.05f))
+        islamicPatternTile(tilePx, strokePx, if (dark) Color.White.copy(alpha = 0.045f) else Color.Black.copy(alpha = 0.05f))
     }
     val patternBrush = remember(tile) { ShaderBrush(ImageShader(tile, TileMode.Repeated, TileMode.Repeated)) }
     val warm = Color(0xFFDEBE80)
