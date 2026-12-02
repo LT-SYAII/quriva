@@ -14,6 +14,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -379,24 +380,30 @@ fun HomeScreen(
 @Composable
 private fun HomeHeader(actions: HomeActions) {
     val colors = MaterialTheme.colorScheme
-    Surface(
+    LiquidGlass(
         modifier = Modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(26.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant)
+        radius = 26.dp,
+        tint = 0.14f
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(shape = RoundedCornerShape(16.dp), color = colors.surface) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(15.dp))
+                    .background(colors.surface.copy(alpha = 0.72f))
+                    .border(1.dp, colors.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(15.dp)),
+                contentAlignment = Alignment.Center
+            ) {
                 Image(
                     painter = painterResource(R.mipmap.ic_launcher_foreground),
                     contentDescription = null,
-                    modifier = Modifier.size(48.dp).padding(8.dp)
+                    modifier = Modifier.size(34.dp)
                 )
             }
             Spacer(Modifier.width(12.dp))
@@ -482,27 +489,34 @@ private fun HomeQuickActions(actions: HomeActions) {
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         items.forEach { (icon, label, onClick) ->
-            Surface(
+            LiquidGlass(
                 onClick = onClick,
                 modifier = Modifier
                     .weight(1f)
-                    .height(66.dp),
-                shape = RoundedCornerShape(18.dp),
-                color = colors.surfaceVariant,
-                border = BorderStroke(1.dp, colors.outlineVariant)
+                    .height(70.dp),
+                radius = 20.dp,
+                tint = 0.10f
             ) {
                 Column(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(
-                        painter = painterResource(icon),
-                        contentDescription = null,
-                        tint = colors.onSurface,
-                        modifier = Modifier.size(21.dp)
-                    )
-                    Spacer(Modifier.height(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.onBackground.copy(alpha = 0.07f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(icon),
+                            contentDescription = null,
+                            tint = colors.onBackground,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
+                    Spacer(Modifier.height(7.dp))
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelMedium,
@@ -608,23 +622,50 @@ private fun HomeMetricsRow(
         }
     }
     if (dueReviews > 0) {
-        Spacer(Modifier.height(8.dp))
-        Surface(
+        Spacer(Modifier.height(10.dp))
+        LiquidGlass(
             onClick = onOpenMemorization,
             modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = colors.surfaceVariant,
-            border = BorderStroke(1.dp, colors.outlineVariant)
+            radius = 18.dp,
+            tint = 0.10f
         ) {
-            Text(
-                text = "$dueReviews hafalan perlu diulang · buka murajaah",
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.onSurface,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-            )
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(colors.onBackground.copy(alpha = 0.08f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_book_open),
+                        contentDescription = null,
+                        tint = colors.onBackground,
+                        modifier = Modifier.size(15.dp)
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = "$dueReviews hafalan perlu diulang · buka murajaah",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_forward),
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
         }
     }
 }
+
+
 
 @Composable
 private fun NextPrayerCard(prefs: AppPreferences, onOpen: () -> Unit) {
@@ -649,33 +690,34 @@ private fun NextPrayerCard(prefs: AppPreferences, onOpen: () -> Unit) {
     val next = schedule.next(now)
     val remaining = next?.millis?.minus(now) ?: 0L
 
-    Surface(
+    LiquidGlass(
         onClick = onOpen,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(18.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant)
+        radius = 22.dp,
+        tint = 0.12f
     ) {
         Row(
-            Modifier.padding(start = 14.dp, end = 12.dp, top = 11.dp, bottom = 11.dp),
+            Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 Modifier
-                    .size(38.dp)
-                    .background(colors.background, RoundedCornerShape(12.dp)),
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.onBackground.copy(alpha = 0.08f))
+                    .border(1.dp, colors.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painterResource(R.drawable.ic_schedule),
                     contentDescription = null,
                     tint = colors.onBackground,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(19.dp)
                 )
             }
-            Spacer(Modifier.width(11.dp))
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     "SALAT BERIKUTNYA · ${city.name.uppercase(Locale.forLanguageTag("id-ID"))}",
@@ -686,35 +728,35 @@ private fun NextPrayerCard(prefs: AppPreferences, onOpen: () -> Unit) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(1.dp))
+                Spacer(Modifier.height(3.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         next?.prayer?.label ?: "Jadwal salat",
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.onBackground
                     )
                     if (next != null) {
                         Text(
                             " · ${PrayerTimes.formatClock(next.millis, city.timeZoneId)}",
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.onBackground
                         )
                     }
-                    Spacer(Modifier.width(7.dp))
-                    Text(
-                        if (next == null) "Atur kota"
-                        else if (remaining < 60_000L) "sekarang"
-                        else "${PrayerTimes.countdownLabel(remaining)} lagi",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    if (next == null) "Atur kota"
+                    else if (remaining < 60_000L) "sekarang"
+                    else "${PrayerTimes.countdownLabel(remaining)} lagi",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
             Icon(
                 painterResource(R.drawable.ic_arrow_forward),
                 contentDescription = "Buka jadwal salat",
@@ -737,14 +779,16 @@ private fun KhatamHomeCard(
         onClick = onOpen,
         modifier = modifier.fillMaxWidth(),
         radius = 24.dp,
-        tint = 0.08f
+        tint = 0.14f
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier
-                        .size(38.dp)
-                        .background(colors.surfaceVariant, RoundedCornerShape(12.dp)),
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(colors.onBackground.copy(alpha = 0.08f))
+                        .border(1.dp, colors.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(13.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -785,9 +829,9 @@ private fun KhatamHomeCard(
             Spacer(Modifier.height(12.dp))
             LinearProgressIndicator(
                 progress = { stats.percent },
-                modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
+                modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
                 color = colors.onBackground,
-                trackColor = colors.outlineVariant
+                trackColor = colors.outlineVariant.copy(alpha = 0.50f)
             )
             Spacer(Modifier.height(8.dp))
             Text(
@@ -802,7 +846,6 @@ private fun KhatamHomeCard(
         }
     }
 }
-
 @Composable
 private fun SkipMessageCard(message: String, onDismiss: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -816,12 +859,14 @@ private fun SkipMessageCard(message: String, onDismiss: () -> Unit) {
     )
     LiquidGlass(
         onClick = onDismiss,
+        interactionSource = interaction,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .padding(bottom = 12.dp),
+            .padding(bottom = 12.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale },
         radius = 18.dp,
-        tint = 0.08f
+        tint = 0.10f
     ) {
         Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(painter = painterResource(R.drawable.ic_book_open), contentDescription = null, tint = colors.onBackground, modifier = Modifier.size(20.dp))
@@ -831,7 +876,6 @@ private fun SkipMessageCard(message: String, onDismiss: () -> Unit) {
         }
     }
 }
-
 @Composable
 private fun ContinueReadingCard(
     lastRead: LastRead?,
@@ -839,29 +883,41 @@ private fun ContinueReadingCard(
     onOpen: (Int, Int) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val reduceMotion = LocalReduceMotion.current
     val surahNumber = lastRead?.surahNumber ?: 1
     val ayah = lastRead?.ayah ?: 1
     val name = lastRead?.surahName ?: "Al-Fatihah"
     val total = lastRead?.totalAyah ?: 7
     val targetProgress = (ayah.toFloat() / total.toFloat()).coerceIn(0f, 1f)
-    val progress by animateFloatAsState(targetValue = targetProgress, animationSpec = tween(700), label = "continueProgress")
-    val gradient = Brush.linearGradient(listOf(colors.surface, colors.background))
+    val progress by animateFloatAsState(
+        targetValue = targetProgress,
+        animationSpec = if (reduceMotion) tween(1) else tween(700),
+        label = "continueProgress"
+    )
 
-    Surface(
+    LiquidGlass(
         onClick = { onOpen(surahNumber, ayah) },
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(26.dp),
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.outlineVariant)
+        radius = 28.dp,
+        tint = 0.18f
     ) {
-        Box(modifier = Modifier.fillMaxWidth().background(gradient)) {
+        Box(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = arabicName.ifBlank { "بِسْمِ اللهِ" },
                 fontFamily = ArabicFontFamily,
-                color = colors.onBackground.fade(0.05f),
+                color = colors.onBackground.fade(0.045f),
                 style = MaterialTheme.typography.headlineLarge.copy(fontSize = 96.sp),
                 maxLines = 1,
-                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 12.dp, y = 18.dp)
+                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 14.dp, y = 20.dp)
+            )
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.07f), Color.Transparent, Color.Black.copy(alpha = 0.03f))
+                        )
+                    )
             )
             Column(modifier = Modifier.padding(23.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -873,26 +929,19 @@ private fun ContinueReadingCard(
                         color = colors.onSurfaceVariant
                     )
                     Spacer(Modifier.weight(1f))
-                    Surface(shape = CircleShape, color = colors.surfaceVariant) {
-                        Text(
-                            text = "QS ${surahNumber}",
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.onSurfaceVariant
-                        )
-                    }
+                    GlassPill(text = "QS $surahNumber")
                 }
                 Spacer(Modifier.height(13.dp))
                 Text(
                     text = name,
-                    style = DisplaySerifStyle.copy(fontSize = 30.sp, lineHeight = 38.sp),
+                    style = DisplaySerifStyle.copy(fontSize = 32.sp, lineHeight = 40.sp),
                     color = colors.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = if (lastRead == null) "${total} ayat · mulai dari awal" else "Ayat ${ayah} dari ${total} · Juz ${((surahNumber - 1) / 20) + 1}",
+                    text = if (lastRead == null) "$total ayat · mulai dari awal" else "Ayat $ayah dari $total · Juz ${((surahNumber - 1) / 20) + 1}",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant
                 )
@@ -901,7 +950,7 @@ private fun ContinueReadingCard(
                     progress = { progress },
                     modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
                     color = colors.onBackground,
-                    trackColor = colors.outlineVariant
+                    trackColor = colors.outlineVariant.copy(alpha = 0.55f)
                 )
                 Spacer(Modifier.height(16.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -953,12 +1002,14 @@ private fun AyatOfDayCard(item: SearchResult, onOpen: () -> Unit) {
 
     LiquidGlass(
         onClick = onOpen,
+        interactionSource = interaction,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .padding(top = 14.dp),
+            .padding(top = 14.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale },
         radius = 26.dp,
-        tint = 0.08f
+        tint = 0.14f
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Text(
@@ -966,8 +1017,17 @@ private fun AyatOfDayCard(item: SearchResult, onOpen: () -> Unit) {
                 fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
                 fontSize = 104.sp,
                 lineHeight = 86.sp,
-                color = colors.onBackground.fade(0.06f),
+                color = colors.onBackground.fade(0.05f),
                 modifier = Modifier.align(Alignment.TopEnd).padding(end = 14.dp)
+            )
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.05f), Color.Transparent, Color.Black.copy(alpha = 0.02f))
+                        )
+                    )
             )
             Column(modifier = Modifier.padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1060,12 +1120,14 @@ private fun TodayRhythmCard(stats: StreakStats, onOpen: () -> Unit) {
 
     LiquidGlass(
         onClick = onOpen,
+        interactionSource = interaction,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .padding(top = 14.dp),
+            .padding(top = 14.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale },
         radius = 26.dp,
-        tint = 0.10f
+        tint = 0.12f
     ) {
         Column(modifier = Modifier.padding(19.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1084,10 +1146,7 @@ private fun TodayRhythmCard(stats: StreakStats, onOpen: () -> Unit) {
                         color = colors.onBackground
                     )
                 }
-                Surface(
-                    shape = CircleShape,
-                    color = colors.onBackground
-                ) {
+                Surface(shape = CircleShape, color = colors.onBackground) {
                     Text(
                         text = if (stats.streakDays > 0) "${stats.streakDays}🔥" else "0🔥",
                         modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
@@ -1118,15 +1177,12 @@ private fun TodayRhythmCard(stats: StreakStats, onOpen: () -> Unit) {
                     )
                     val isToday = index == week.lastIndex
                     val barColor = when {
-                        total == 0 -> colors.outlineVariant
+                        total == 0 -> colors.outlineVariant.copy(alpha = 0.65f)
                         isToday -> colors.onBackground
-                        else -> colors.onSurfaceVariant.fade(0.5f)
+                        else -> colors.onSurfaceVariant.fade(0.55f)
                     }
                     Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            modifier = Modifier.height(39.dp),
-                            contentAlignment = Alignment.BottomCenter
-                        ) {
+                        Box(modifier = Modifier.height(39.dp), contentAlignment = Alignment.BottomCenter) {
                             Box(
                                 modifier = Modifier
                                     .width(18.dp)
@@ -1148,7 +1204,7 @@ private fun TodayRhythmCard(stats: StreakStats, onOpen: () -> Unit) {
             }
 
             Spacer(Modifier.height(15.dp))
-            HorizontalDivider(color = colors.outlineVariant)
+            HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.45f))
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -1173,7 +1229,6 @@ private fun TodayRhythmCard(stats: StreakStats, onOpen: () -> Unit) {
         }
     }
 }
-
 @Composable
 private fun SearchAndFilters(
     query: String,
@@ -1185,31 +1240,37 @@ private fun SearchAndFilters(
     val focusManager = LocalFocusManager.current
 
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 26.dp).animateContentSize()) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = onQueryChange,
+        LiquidGlass(
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Cari surah, arti, atau nomor", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) },
-            leadingIcon = { Icon(painter = painterResource(R.drawable.ic_search), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp)) },
-            trailingIcon = {
-                AnimatedVisibility(visible = query.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) {
-                    IconButton(onClick = { onQueryChange("") }) {
-                        Icon(painter = painterResource(R.drawable.ic_close), contentDescription = "Hapus pencarian", tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+            radius = 20.dp,
+            tint = 0.10f
+        ) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Cari surah, arti, atau nomor", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) },
+                leadingIcon = { Icon(painter = painterResource(R.drawable.ic_search), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp)) },
+                trailingIcon = {
+                    androidx.compose.animation.AnimatedVisibility(visible = query.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) {
+                        IconButton(onClick = { onQueryChange("") }) {
+                            Icon(painter = painterResource(R.drawable.ic_close), contentDescription = "Hapus pencarian", tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                        }
                     }
-                }
-            },
-            singleLine = true,
-            shape = RoundedCornerShape(20.dp),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = colors.surfaceVariant,
-                unfocusedContainerColor = colors.surfaceVariant,
-                focusedBorderColor = colors.outline,
-                unfocusedBorderColor = Color.Transparent,
-                cursorColor = colors.onSurface
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(20.dp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    focusedBorderColor = Color.Transparent,
+                    unfocusedBorderColor = Color.Transparent,
+                    cursorColor = colors.onSurface
+                )
             )
-        )
+        }
 
         Spacer(Modifier.height(13.dp))
         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1219,7 +1280,6 @@ private fun SearchAndFilters(
         }
     }
 }
-
 @Composable
 private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -1231,41 +1291,45 @@ private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
         animationSpec = spring(stiffness = Spring.StiffnessMedium),
         label = "pill"
     )
+    val shape = CircleShape
+    val bg = if (selected) colors.onBackground else colors.surface.copy(alpha = 0.45f)
+    val fg = if (selected) colors.background else colors.onSurfaceVariant
+    val border = if (selected) null else BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f))
     Surface(
         onClick = onClick,
         interactionSource = interaction,
         modifier = Modifier.graphicsLayer { scaleX = scale; scaleY = scale },
-        shape = CircleShape,
-        color = if (selected) colors.onBackground else Color.Transparent,
-        contentColor = if (selected) colors.background else colors.onSurfaceVariant,
-        border = if (selected) null else BorderStroke(1.dp, colors.outline)
+        shape = shape,
+        color = bg,
+        contentColor = fg,
+        border = border
     ) {
         Text(text = label, modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp), style = MaterialTheme.typography.labelLarge)
     }
 }
-
 @Composable
 private fun SectionHeader(count: Int) {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(top = 28.dp, bottom = 10.dp),
         verticalAlignment = Alignment.Bottom
     ) {
-        Text("Surah", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
+        Text("Surah", style = MaterialTheme.typography.headlineSmall, color = colors.onBackground)
         Spacer(Modifier.weight(1f))
         Surface(
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceVariant
+            color = colors.surface.copy(alpha = 0.55f),
+            border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.45f))
         ) {
             Text(
                 text = "$count / 114",
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = colors.onSurfaceVariant
             )
         }
     }
 }
-
 @Composable
 private fun SurahRow(surah: SurahMeta, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -1297,7 +1361,8 @@ private fun SurahRow(surah: SurahMeta, onClick: () -> Unit) {
                     modifier = Modifier
                         .size(43.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(colors.surfaceVariant),
+                        .background(colors.surface.copy(alpha = 0.55f))
+                        .border(1.dp, colors.outlineVariant.copy(alpha = 0.40f), RoundedCornerShape(14.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -1338,35 +1403,39 @@ private fun SurahRow(surah: SurahMeta, onClick: () -> Unit) {
                 }
             }
         }
-        HorizontalDivider(modifier = Modifier.padding(start = 80.dp, end = 22.dp), color = colors.outlineVariant)
+        HorizontalDivider(modifier = Modifier.padding(start = 80.dp, end = 22.dp), color = colors.outlineVariant.copy(alpha = 0.45f))
     }
 }
-
 @Composable
 private fun SearchSkeleton() {
     val colors = MaterialTheme.colorScheme
     Box(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 28.dp, bottom = 34.dp).height(56.dp)
-            .clip(RoundedCornerShape(20.dp)).background(colors.surfaceVariant)
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .padding(top = 28.dp, bottom = 34.dp)
+            .height(56.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(colors.surface.copy(alpha = 0.45f))
+            .border(1.dp, colors.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
     )
 }
 
 @Composable
 private fun SkeletonSurahRow() {
     val colors = MaterialTheme.colorScheme
-    val placeholder = colors.surfaceVariant
+    val placeholder = colors.surface.copy(alpha = 0.50f)
     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 17.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(modifier = Modifier.size(43.dp).clip(RoundedCornerShape(14.dp)).background(placeholder))
         Spacer(Modifier.width(15.dp))
         Column(modifier = Modifier.weight(1f)) {
             Box(modifier = Modifier.width(150.dp).height(14.dp).clip(RoundedCornerShape(6.dp)).background(placeholder))
             Spacer(Modifier.height(8.dp))
-            Box(modifier = Modifier.width(100.dp).height(10.dp).clip(RoundedCornerShape(5.dp)).background(placeholder.copy(alpha = 0.5f)))
+            Box(modifier = Modifier.width(100.dp).height(10.dp).clip(RoundedCornerShape(5.dp)).background(placeholder.copy(alpha = 0.35f)))
         }
         Box(modifier = Modifier.width(64.dp).height(26.dp).clip(RoundedCornerShape(8.dp)).background(placeholder))
     }
 }
-
 @Composable
 private fun ErrorState(message: String, onRetry: () -> Unit) {
     val colors = MaterialTheme.colorScheme

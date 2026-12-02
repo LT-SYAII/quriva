@@ -118,25 +118,9 @@ import androidx.compose.ui.graphics.Shape
 import android.os.Build
 
 /**
- * Black-and-white liquid glass surface inspired by the Aceternity component.
- *
- * Android cannot sample the window behind a composable, so the refraction is
- * approximated with layered gradients, a bevelled rim, specular highlights and
- * chromatic edge fringing. It is deliberately static: no per-frame shader or
- * backdrop blur, which keeps scrolling smooth on low-end devices.
- */
-data class LiquidGlassProps(
-    val radius: Dp = 28.dp,
-    val bevelDepth: Dp = 14.dp,
-    val scale: Float = 48f,
-    val aberration: Float = 4f,
-    val frost: Float = 0.4f,
-    val tint: Float = 0.12f
-)
-
-/**
- * Legacy content surface. Glass is reserved for floating navigation controls;
- * content cards use an honest opaque tonal surface instead.
+ * Static, premium glass for content inside the recorded backdrop layer.
+ * No backdrop sampling: layered gradients, rim light, specular highlight
+ * and soft depth — safe inside [QurivaBackdrop]'s recorded subtree.
  */
 @Composable
 fun LiquidGlass(
@@ -153,6 +137,7 @@ fun LiquidGlass(
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = colors.background.luminance() < 0.4f
+    val reduceTransparency = LocalReduceTransparency.current
     val interaction = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val reduceMotion = com.quriva.app.ui.LocalReduceMotion.current
@@ -162,14 +147,16 @@ fun LiquidGlass(
         label = "glassPress"
     )
     val shape = RoundedCornerShape(radius)
-    val fill = if (dark) {
-        Color.White.copy(alpha = (0.055f + tint * 0.18f).coerceIn(0.04f, 0.14f))
+    val fill = if (reduceTransparency) {
+        colors.surfaceVariant.fade(0.98f)
+    } else if (dark) {
+        Color.White.copy(alpha = (0.065f + tint * 0.24f).coerceIn(0.05f, 0.20f))
     } else {
-        Color.White.copy(alpha = (0.55f + tint * 0.20f).coerceIn(0.45f, 0.76f))
+        Color.White.copy(alpha = (0.56f + tint * 0.22f).coerceIn(0.48f, 0.84f))
     }
-    val topRim = if (dark) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.85f)
-    val bottomRim = if (dark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.05f)
-    val borderColor = if (dark) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.55f)
+    val topHighlight = if (dark) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.92f)
+    val bottomRim = if (dark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.06f)
+    val borderColor = if (dark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.62f)
 
     val clickable = if (onClick == null) Modifier else Modifier.clickable(
         interactionSource = interaction,
@@ -180,31 +167,61 @@ fun LiquidGlass(
         modifier = modifier
             .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
             .then(clickable)
+            .shadow(
+                elevation = if (reduceTransparency) 0.dp else 10.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = if (dark) 0.20f else 0.06f),
+                spotColor = Color.Black.copy(alpha = if (dark) 0.22f else 0.08f)
+            )
             .clip(shape)
             .background(fill)
             .drawBehind {
+                if (reduceTransparency) return@drawBehind
+                val w = size.width
+                val h = size.height
                 val stroke = 1.dp.toPx()
-                drawRoundRect(
-                    brush = Brush.verticalGradient(listOf(topRim, Color.Transparent, bottomRim)),
-                    topLeft = Offset(stroke / 2, stroke / 2),
-                    size = Size(size.width - stroke, size.height - stroke),
-                    cornerRadius = CornerRadius(radius.toPx(), radius.toPx()),
-                    style = Stroke(stroke)
-                )
+                // Top specular band
                 drawRect(
                     brush = Brush.verticalGradient(
-                        listOf(
-                            Color.White.copy(alpha = if (dark) 0.06f else 0.28f),
+                        colors = listOf(
+                            Color.White.copy(alpha = if (dark) 0.11f else 0.40f),
                             Color.Transparent
                         ),
                         startY = 0f,
-                        endY = size.height * 0.45f
+                        endY = h * 0.42f
                     )
                 )
+                // Soft radial glow
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color.White.copy(alpha = if (dark) 0.09f else 0.24f), Color.Transparent),
+                        center = Offset(w * 0.25f, h * 0.10f),
+                        radius = w * 0.95f
+                    )
+                )
+                // Inner bottom depth
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = if (dark) 0.10f else 0.04f)),
+                        startY = h * 0.70f,
+                        endY = h
+                    )
+                )
+                // Rim
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(topHighlight, Color.Transparent, bottomRim)
+                    ),
+                    topLeft = Offset(stroke / 2, stroke / 2),
+                    size = Size(w - stroke, h - stroke),
+                    cornerRadius = CornerRadius(radius.toPx(), radius.toPx()),
+                    style = Stroke(stroke)
+                )
             }
-            .border(1.dp, borderColor, shape)
+            .border(1.dp, if (reduceTransparency) colors.outlineVariant else borderColor, shape)
     ) {
-        Box { content() }
+        Box(content = content)
     }
 }
 
@@ -294,23 +311,66 @@ fun GlassCard(
     onClick: (() -> Unit)? = null,
     radius: Dp = 28.dp,
     contentPadding: PaddingValues = PaddingValues(20.dp),
+    tint: Float = 0.10f,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val dark = colors.background.luminance() < 0.4f
+    val reduceTransparency = LocalReduceTransparency.current
+    val shape = RoundedCornerShape(radius)
+    val fill = if (reduceTransparency) {
+        colors.surfaceVariant.fade(0.98f)
+    } else if (dark) {
+        Color.White.copy(alpha = (0.055f + tint * 0.20f).coerceIn(0.05f, 0.18f))
+    } else {
+        Color.White.copy(alpha = (0.56f + tint * 0.20f).coerceIn(0.48f, 0.80f))
+    }
+    val borderColor = if (reduceTransparency) colors.outlineVariant
+        else if (dark) Color.White.copy(alpha = 0.11f) else Color.White.copy(alpha = 0.58f)
     Surface(
         onClick = onClick ?: {},
         enabled = onClick != null,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(radius),
-        color = colors.surfaceVariant,
-        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant)
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = if (reduceTransparency) 0.dp else 6.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = if (dark) 0.16f else 0.05f),
+                spotColor = Color.Black.copy(alpha = if (dark) 0.18f else 0.06f)
+            ),
+        shape = shape,
+        color = fill,
+        border = androidx.compose.foundation.BorderStroke(1.dp, borderColor)
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(contentPadding),
-            content = content
-        )
+                .drawBehind {
+                    if (reduceTransparency) return@drawBehind
+                    val w = size.width
+                    val h = size.height
+                    drawRect(
+                        Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = if (dark) 0.09f else 0.32f), Color.Transparent),
+                            startY = 0f, endY = h * 0.40f
+                        )
+                    )
+                    drawRect(
+                        Brush.radialGradient(
+                            listOf(Color.White.copy(alpha = if (dark) 0.07f else 0.18f), Color.Transparent),
+                            center = Offset(w * 0.22f, h * 0.12f), radius = w * 0.9f
+                        )
+                    )
+                }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(contentPadding),
+                content = content
+            )
+        }
     }
 }
 

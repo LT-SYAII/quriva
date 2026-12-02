@@ -73,7 +73,7 @@ fun WorshipTrackerCard(
     LiquidGlass(
         modifier = modifier.fillMaxWidth(),
         radius = 24.dp,
-        tint = 0.08f
+        tint = 0.12f
     ) {
         Column(Modifier.padding(16.dp).animateContentSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -89,12 +89,13 @@ fun WorshipTrackerCard(
                         color = colors.onSurfaceVariant
                     )
                 }
-                Surface(shape = CircleShape, color = colors.background) {
+                Surface(shape = CircleShape, color = colors.onBackground.copy(alpha = 0.10f)) {
                     Text(
-                        "$done/${allItems.size}",
+                        "$" + "{done}/" + "$" + "{allItems.size}",
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = colors.onBackground
                     )
                 }
             }
@@ -103,7 +104,7 @@ fun WorshipTrackerCard(
                 progress = { done.toFloat() / allItems.size },
                 modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
                 color = colors.onBackground,
-                trackColor = colors.outlineVariant
+                trackColor = colors.outlineVariant.copy(alpha = 0.55f)
             )
             Spacer(Modifier.height(13.dp))
             WorshipRow(label = "SALAT", items = prayerItems, prefs = prefs)
@@ -144,9 +145,9 @@ private fun WorshipRow(
                 Surface(
                     onClick = { prefs.toggleWorship(item.id) },
                     shape = RoundedCornerShape(15.dp),
-                    color = if (done) colors.inverseSurface else colors.background,
+                    color = if (done) colors.inverseSurface else colors.surface.copy(alpha = 0.45f),
                     contentColor = if (done) colors.inverseOnSurface else colors.onBackground,
-                    border = if (done) null else BorderStroke(1.dp, colors.outlineVariant)
+                    border = if (done) null else BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f))
                 ) {
                     Row(
                         Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
