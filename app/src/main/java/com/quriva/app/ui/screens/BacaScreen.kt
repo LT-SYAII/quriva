@@ -2,12 +2,15 @@ package com.quriva.app.ui.screens
 
 import android.app.Application
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -103,6 +106,7 @@ fun BacaScreen(
     val viewModel: BacaViewModel = viewModel(factory = BacaViewModelFactory(application))
     val state by viewModel.state.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
+    val reduceMotion = com.quriva.app.ui.LocalReduceMotion.current
 
     var query by rememberSaveable { mutableStateOf("") }
     var filterKey by rememberSaveable { mutableStateOf(SurahFilter.ALL.name) }
@@ -170,8 +174,16 @@ fun BacaScreen(
                 item(key = "skip") {
                     AnimatedVisibility(
                         visible = skipMessage.isNotBlank(),
-                        enter = fadeIn(tween(220)) + expandVertically(),
-                        exit = fadeOut(tween(180)) + shrinkVertically()
+                        enter = if (reduceMotion) {
+                            EnterTransition.None
+                        } else {
+                            fadeIn(tween(220)) + expandVertically()
+                        },
+                        exit = if (reduceMotion) {
+                            ExitTransition.None
+                        } else {
+                            fadeOut(tween(180)) + shrinkVertically()
+                        }
                     ) {
                         SkipMessageCard(
                             message = skipMessage,
@@ -245,9 +257,10 @@ private fun ContinueReadingCard(
     val name = lastRead?.surahName ?: "Al-Fatihah"
     val total = lastRead?.totalAyah ?: 7
     val targetProgress = (ayah.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+    val reduceMotion = com.quriva.app.ui.LocalReduceMotion.current
     val progress by animateFloatAsState(
         targetValue = targetProgress,
-        animationSpec = tween(700),
+        animationSpec = if (reduceMotion) snap() else tween(700),
         label = "continueProgress"
     )
 
@@ -483,13 +496,14 @@ private fun SearchAndFilters(
 ) {
     val colors = MaterialTheme.colorScheme
     val focusManager = LocalFocusManager.current
+    val reduceMotion = com.quriva.app.ui.LocalReduceMotion.current
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
             .padding(top = 24.dp)
-            .animateContentSize()
+            .then(if (reduceMotion) Modifier else Modifier.animateContentSize())
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -517,7 +531,7 @@ private fun SearchAndFilters(
                     )
                 },
                 trailingIcon = {
-                    AnimatedVisibility(visible = query.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) {
+                    if (query.isNotEmpty()) {
                         IconButton(onClick = { onQueryChange("") }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_close),
