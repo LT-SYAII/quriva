@@ -609,11 +609,21 @@ private fun ListenHeroCard(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
+    val heroTint = remember(hero.qari?.qari?.id) {
+        qariArtworkPalette(hero.qari?.qari?.id ?: "quriva")[1]
+    }
     LiquidGlass(
         modifier = modifier.fillMaxWidth(),
         radius = 30.dp,
         tint = if (hero.isActive) 0.22f else 0.16f
     ) {
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(
+                    Brush.linearGradient(listOf(heroTint.copy(alpha = 0.30f), Color.Transparent))
+                )
+        )
         Column(Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (hero.isActive) {
