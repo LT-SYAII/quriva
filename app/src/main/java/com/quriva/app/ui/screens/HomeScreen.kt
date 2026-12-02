@@ -719,7 +719,7 @@ private fun ListenHeroCard(
                         .height(4.dp)
                         .clip(CircleShape),
                     color = colors.onBackground,
-                    trackColor = colors.outlineVariant.copy(alpha = 0.55f)
+                    trackColor = colors.onBackground.fade(0.16f)
                 )
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -737,7 +737,7 @@ private fun ListenHeroCard(
                 }
             } else {
                 Spacer(Modifier.height(15.dp))
-                HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.45f))
+                HorizontalDivider(color = colors.outlineVariant)
                 Spacer(Modifier.height(11.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val detail = listOfNotNull(
@@ -854,7 +854,7 @@ private fun QariDiscoverySection(
                     .height(2.dp)
                     .clip(CircleShape),
                 color = colors.onBackground.copy(alpha = 0.60f),
-                trackColor = colors.outlineVariant.copy(alpha = 0.30f)
+                trackColor = colors.onBackground.fade(0.16f)
             )
         }
     }
@@ -1142,7 +1142,7 @@ private fun QariCatalogSheet(
                 LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth().height(2.dp).clip(CircleShape),
                     color = colors.onBackground.copy(alpha = 0.60f),
-                    trackColor = colors.outlineVariant.copy(alpha = 0.30f)
+                    trackColor = colors.onBackground.fade(0.16f)
                 )
             }
 
@@ -1205,7 +1205,7 @@ private fun QariCatalogSheet(
                 }
                 item(key = "source") {
                     Spacer(Modifier.height(8.dp))
-                    HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.45f))
+                    HorizontalDivider(color = colors.outlineVariant)
                     Spacer(Modifier.height(12.dp))
                     Text(
                         text = "Sumber metadata: " + (provenance?.providerName ?: "MP3Quran"),
@@ -1281,7 +1281,7 @@ private fun QariCatalogRow(
                     modifier = Modifier.size(18.dp)
                 )
             }
-            HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.35f))
+            HorizontalDivider(color = colors.outlineVariant)
         }
     }
 }
@@ -1305,7 +1305,7 @@ private fun HomeHeader(actions: HomeActions) {
                     .size(46.dp)
                     .clip(RoundedCornerShape(15.dp))
                     .background(colors.surface.copy(alpha = 0.72f))
-                    .border(1.dp, colors.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(15.dp)),
+                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(15.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Image(
@@ -1615,7 +1615,7 @@ private fun NextPrayerCard(prefs: AppPreferences, onOpen: () -> Unit) {
                     .size(42.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(colors.onBackground.copy(alpha = 0.08f))
-                    .border(1.dp, colors.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(14.dp)),
+                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -1696,7 +1696,7 @@ private fun KhatamHomeCard(
                         .size(40.dp)
                         .clip(RoundedCornerShape(13.dp))
                         .background(colors.onBackground.copy(alpha = 0.08f))
-                        .border(1.dp, colors.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(13.dp)),
+                        .border(1.dp, colors.outlineVariant, RoundedCornerShape(13.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -1739,7 +1739,7 @@ private fun KhatamHomeCard(
                 progress = { stats.percent },
                 modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
                 color = colors.onBackground,
-                trackColor = colors.outlineVariant.copy(alpha = 0.50f)
+                trackColor = colors.onBackground.fade(0.16f)
             )
             Spacer(Modifier.height(8.dp))
             Text(
@@ -1858,7 +1858,7 @@ private fun ContinueReadingCard(
                     progress = { progress },
                     modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
                     color = colors.onBackground,
-                    trackColor = colors.outlineVariant.copy(alpha = 0.55f)
+                    trackColor = colors.onBackground.fade(0.16f)
                 )
                 Spacer(Modifier.height(16.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2085,7 +2085,7 @@ private fun TodayRhythmCard(stats: StreakStats, onOpen: () -> Unit) {
                     )
                     val isToday = index == week.lastIndex
                     val barColor = when {
-                        total == 0 -> colors.outlineVariant.copy(alpha = 0.65f)
+                        total == 0 -> colors.onBackground.fade(0.12f)
                         isToday -> colors.onBackground
                         else -> colors.onSurfaceVariant.fade(0.55f)
                     }
@@ -2112,7 +2112,7 @@ private fun TodayRhythmCard(stats: StreakStats, onOpen: () -> Unit) {
             }
 
             Spacer(Modifier.height(15.dp))
-            HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.45f))
+            HorizontalDivider(color = colors.outlineVariant)
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -2202,7 +2202,7 @@ private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
     val shape = CircleShape
     val bg = if (selected) colors.onBackground else colors.surface.copy(alpha = 0.45f)
     val fg = if (selected) colors.background else colors.onSurfaceVariant
-    val border = if (selected) null else BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f))
+    val border = if (selected) null else BorderStroke(1.dp, colors.outlineVariant)
     Surface(
         onClick = onClick,
         interactionSource = interaction,
@@ -2227,7 +2227,7 @@ private fun SectionHeader(count: Int) {
         Surface(
             shape = CircleShape,
             color = colors.surface.copy(alpha = 0.55f),
-            border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.45f))
+            border = BorderStroke(1.dp, colors.outlineVariant)
         ) {
             Text(
                 text = "$count / 114",
@@ -2270,7 +2270,7 @@ private fun SurahRow(surah: SurahMeta, onClick: () -> Unit) {
                         .size(43.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(colors.surface.copy(alpha = 0.55f))
-                        .border(1.dp, colors.outlineVariant.copy(alpha = 0.40f), RoundedCornerShape(14.dp)),
+                        .border(1.dp, colors.outlineVariant, RoundedCornerShape(14.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -2311,7 +2311,7 @@ private fun SurahRow(surah: SurahMeta, onClick: () -> Unit) {
                 }
             }
         }
-        HorizontalDivider(modifier = Modifier.padding(start = 80.dp, end = 22.dp), color = colors.outlineVariant.copy(alpha = 0.45f))
+        HorizontalDivider(modifier = Modifier.padding(start = 80.dp, end = 22.dp), color = colors.outlineVariant)
     }
 }
 @Composable
@@ -2325,7 +2325,7 @@ private fun SearchSkeleton() {
             .height(56.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(colors.surface.copy(alpha = 0.45f))
-            .border(1.dp, colors.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
+            .border(1.dp, colors.outlineVariant, RoundedCornerShape(20.dp))
     )
 }
 
