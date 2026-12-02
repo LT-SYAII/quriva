@@ -318,7 +318,7 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                             route = "qari/{qariId}",
                             arguments = listOf(navArgument("qariId") { type = NavType.StringType })
                         ) { entry ->
-                            val qariId = entry.arguments?.getString("qariId") ?: ""
+                            val qariId = Uri.decode(entry.arguments?.getString("qariId") ?: "")
                             QariDetailScreen(
                                 qariId = qariId,
                                 audioPlayer = audioPlayer,
