@@ -1602,7 +1602,8 @@ private fun NextPrayerCard(prefs: AppPreferences, onOpen: () -> Unit) {
         onClick = onOpen,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = 20.dp)
+            .padding(top = 14.dp),
         radius = 22.dp,
         tint = 0.12f
     ) {
