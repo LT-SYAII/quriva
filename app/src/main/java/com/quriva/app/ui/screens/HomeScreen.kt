@@ -552,12 +552,12 @@ private fun QariGridCard(
 
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.height(188.dp),
         shape = RoundedCornerShape(24.dp),
         color = colors.surfaceVariant,
         border = BorderStroke(1.dp, colors.outlineVariant)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.fillMaxSize().padding(14.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 QariPortrait(
                     name = collection.qari.name,
@@ -585,6 +585,7 @@ private fun QariGridCard(
                 fontWeight = FontWeight.SemiBold,
                 color = colors.onBackground,
                 maxLines = 2,
+                minLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(4.dp))
@@ -593,6 +594,7 @@ private fun QariGridCard(
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant,
                 maxLines = 1,
+                minLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -613,7 +615,7 @@ private fun QariGridSkeleton(modifier: Modifier = Modifier) {
                     Surface(
                         modifier = Modifier
                             .weight(1f)
-                            .height(174.dp),
+                            .height(188.dp),
                         shape = RoundedCornerShape(24.dp),
                         color = placeholder,
                         border = BorderStroke(1.dp, colors.outlineVariant)
