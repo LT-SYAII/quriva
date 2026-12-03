@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -43,6 +44,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quriva.app.R
 import com.quriva.app.data.AppPreferences
+import com.quriva.app.ui.components.EmptyStatePanel
+import com.quriva.app.ui.components.GlassSearchField
 import com.quriva.app.ui.components.LiquidGlass
 import com.quriva.app.ui.AnimatedListItem
 import com.quriva.app.ui.interactiveClickable
@@ -59,7 +62,16 @@ fun NotesScreen(
     val visible = remember(notes, query) { notes.filter { query.isBlank() || it.surahName.contains(query, true) || it.text.contains(query, true) } }
 
     Surface(modifier = Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
-        Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        androidx.compose.foundation.layout.WindowInsetsSides.Top +
+                            androidx.compose.foundation.layout.WindowInsetsSides.Horizontal
+                    )
+                )
+        ) {
             FeatureTopBar(
                 "Catatan pribadi",
                 if (notes.isEmpty()) "Belum ada catatan" else "${notes.size} catatan",
@@ -67,22 +79,23 @@ fun NotesScreen(
             )
 
             if (notes.isNotEmpty()) {
-                OutlinedTextField(value = query, onValueChange = { query = it }, placeholder = { Text("Cari catatan") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp))
+                GlassSearchField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = "Cari catatan",
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
+                )
             }
 
             if (notes.isEmpty()) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp).padding(top = 72.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Surface(shape = CircleShape, color = Color.Transparent, border = BorderStroke(1.dp, colors.outline)) {
-                        Icon(painter = painterResource(R.drawable.ic_book_open), contentDescription = null, tint = colors.onBackground, modifier = Modifier.padding(16.dp).size(24.dp))
-                    }
-                    Spacer(Modifier.height(18.dp))
-                    Text("Tulis refleksi Anda", style = MaterialTheme.typography.headlineSmall, color = colors.onBackground, textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Buka ayat di pembaca lalu gunakan fitur catatan untuk menyimpan refleksi pribadi pada ayat tertentu.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
-                }
+                EmptyStatePanel(
+                    icon = R.drawable.ic_book_open,
+                    title = "Tulis refleksi Anda",
+                    message = "Buka ayat di pembaca lalu gunakan fitur catatan untuk menyimpan refleksi pribadi pada ayat tertentu.",
+                    modifier = Modifier
+                        .padding(horizontal = 20.dp)
+                        .padding(top = 32.dp)
+                )
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(bottom = LocalDockPadding.current)) {
                     itemsIndexed(visible, key = { _, note -> "${note.surahNumber}:${note.ayahNumber}" }) { index, note ->

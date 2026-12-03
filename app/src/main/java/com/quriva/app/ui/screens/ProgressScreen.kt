@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -32,8 +33,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -59,6 +58,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quriva.app.R
 import com.quriva.app.data.AppPreferences
+import com.quriva.app.ui.components.EditorialHeading
+import com.quriva.app.ui.components.GlassPill
 import com.quriva.app.ui.components.LiquidGlass
 import com.quriva.app.ui.ProgressViewModel
 import com.quriva.app.ui.StreakRange
@@ -77,20 +78,22 @@ fun ProgressScreen(
     var range by remember { mutableStateOf(StreakRange.DAILY) }
 
     Surface(modifier = Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
-        Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        androidx.compose.foundation.layout.WindowInsetsSides.Top +
+                            androidx.compose.foundation.layout.WindowInsetsSides.Horizontal
+                    )
+                )
+        ) {
             FeatureTopBar(
                 title = "Aktivitas Tilawah",
                 subtitle = "Perjalanan baca dan dengarmu",
                 onBack = onBack,
                 actions = {
-                    Surface(shape = CircleShape, color = colors.surfaceVariant, border = BorderStroke(1.dp, colors.outlineVariant)) {
-                        Text(
-                            "🔥 ${stats.streakDays}",
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.onBackground
-                        )
-                    }
+                    GlassPill(text = "🔥 ${stats.streakDays}")
                 }
             )
 
@@ -110,23 +113,17 @@ fun ProgressScreen(
                 InsightRow(stats)
 
                 Spacer(Modifier.height(22.dp))
-                Text("Aktivitas", style = MaterialTheme.typography.headlineSmall, color = colors.onBackground)
-                Spacer(Modifier.height(4.dp))
-                Text("Lihat ritme baca & dengar dari waktu ke waktu", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                EditorialHeading(
+                    title = "Aktivitas",
+                    subtitle = "Lihat ritme baca & dengar dari waktu ke waktu"
+                )
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     StreakRange.entries.forEach { r ->
-                        FilterChip(
+                        GlassPill(
+                            text = r.label,
                             selected = range == r,
-                            onClick = { range = r },
-                            label = { Text(r.label) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = colors.onBackground,
-                                selectedLabelColor = colors.background,
-                                containerColor = colors.surfaceVariant,
-                                labelColor = colors.onSurfaceVariant
-                            ),
-                            border = if (range == r) null else BorderStroke(1.dp, colors.outlineVariant)
+                            onClick = { range = r }
                         )
                     }
                 }
@@ -199,7 +196,7 @@ private fun HeroStreakCard(stats: StreakStats) {
                         )
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("${stats.streakDays}", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = colors.onBackground)
+                        Text("${stats.streakDays}", style = com.quriva.app.ui.theme.DisplaySerifStyle.copy(fontSize = 36.sp, lineHeight = 40.sp), color = colors.onBackground)
                         Text("hari", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                     }
                 }
@@ -304,7 +301,7 @@ private fun DailyView(stats: StreakStats) {
     LiquidGlass(radius = 24.dp, tint = 0.08f, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp).animateContentSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Kalender Aktivitas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onBackground)
+                Text("Kalender Aktivitas", style = com.quriva.app.ui.theme.DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp), color = colors.onBackground)
                 Spacer(Modifier.weight(1f))
                 Text("35 hari", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             }
@@ -380,7 +377,7 @@ private fun WeeklyView(stats: StreakStats) {
     val maxVal = max(1, stats.weeks.maxOfOrNull { it.readCount + it.playCount } ?: 1)
     LiquidGlass(radius = 24.dp, tint = 0.08f, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp).animateContentSize()) {
-            Text("Tren 8 Minggu", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onBackground)
+            Text("Tren 8 Minggu", style = com.quriva.app.ui.theme.DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp), color = colors.onBackground)
             Spacer(Modifier.height(14.dp))
             Row(modifier = Modifier.fillMaxWidth().height(140.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
                 stats.weeks.forEach { w ->
@@ -419,7 +416,7 @@ private fun MonthlyView(stats: StreakStats) {
     val maxVal = max(1, stats.months.maxOfOrNull { it.readCount + it.playCount } ?: 1)
     LiquidGlass(radius = 24.dp, tint = 0.08f, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp).animateContentSize()) {
-            Text("Ringkasan 6 Bulan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onBackground)
+            Text("Ringkasan 6 Bulan", style = com.quriva.app.ui.theme.DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp), color = colors.onBackground)
             Spacer(Modifier.height(14.dp))
             stats.months.forEach { m ->
                 val total = m.readCount + m.playCount

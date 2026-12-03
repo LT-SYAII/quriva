@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -53,7 +54,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quriva.app.R
+import com.quriva.app.ui.components.EditorialHeading
 import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.TajweedRules
 
 @Composable
@@ -70,7 +73,16 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
     val colors = MaterialTheme.colorScheme
 
     Surface(Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        androidx.compose.foundation.layout.WindowInsetsSides.Top +
+                            androidx.compose.foundation.layout.WindowInsetsSides.Horizontal
+                    )
+                )
+        ) {
             FeatureTopBar("Belajar Tajwid", "Warna · penjelasan · latihan", onBack)
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -97,19 +109,21 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                                     Text("ن", fontSize = 24.sp, fontWeight = FontWeight.Bold)
                                 }
                                 Spacer(Modifier.height(14.dp))
-                                Text("Warna yang bisa dijelaskan", style = MaterialTheme.typography.headlineSmall)
+                                Text("Warna yang bisa dijelaskan", style = DisplaySerifStyle.copy(fontSize = 26.sp, lineHeight = 32.sp), color = colors.onBackground)
                                 Spacer(Modifier.height(5.dp))
                                 Text(
                                     "Ketuk teks tajwid berwarna saat membaca. Quriva akan menjelaskan hukum dan cara membacanya.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = colors.onBackground.fade(.67f)
+                                    color = colors.onSurfaceVariant
                                 )
                             }
                         }
                     }
                     Spacer(Modifier.height(25.dp))
-                    Text("Legenda Tajwid", style = MaterialTheme.typography.headlineSmall)
-                    Text("Ketuk kartu untuk membuka penjelasan", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    EditorialHeading(
+                        title = "Legenda Tajwid",
+                        subtitle = "Ketuk kartu untuk membuka penjelasan"
+                    )
                     Spacer(Modifier.height(10.dp))
                 }
 
@@ -130,8 +144,13 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                                     Box(Modifier.size(11.dp).background(Color.White.copy(alpha = .85f), CircleShape))
                                 }
                                 Spacer(Modifier.width(12.dp))
-                                Text(info.name, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                                Text(if (expanded) "Tutup" else "Pelajari", style = MaterialTheme.typography.labelSmall)
+                                Text(info.name, fontWeight = FontWeight.SemiBold, color = colors.onBackground, modifier = Modifier.weight(1f))
+                                Text(
+                                    if (expanded) "Tutup" else "Pelajari",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.onSurfaceVariant
+                                )
                             }
                             AnimatedVisibility(
                                 visible = expanded,
@@ -142,7 +161,7 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                                     Spacer(Modifier.height(12.dp))
                                     androidx.compose.material3.HorizontalDivider(color = colors.onBackground.fade(.12f))
                                     Spacer(Modifier.height(11.dp))
-                                    Text(info.explanation, style = MaterialTheme.typography.bodyMedium, color = colors.onBackground.fade(.72f))
+                                    Text(info.explanation, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                                 }
                             }
                         }
@@ -152,13 +171,13 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
 
                 item(key = "tajweed-quiz") {
                     Spacer(Modifier.height(20.dp))
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Kuis Cepat", style = MaterialTheme.typography.headlineSmall)
-                            Text("Kenali hukum dari penjelasannya", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    EditorialHeading(
+                        title = "Kuis Cepat",
+                        subtitle = "Kenali hukum dari penjelasannya",
+                        trailing = {
+                            Text("Skor $score", style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
                         }
-                        Text("Skor $score", style = MaterialTheme.typography.labelLarge)
-                    }
+                    )
                     Spacer(Modifier.height(11.dp))
                     LiquidGlass(
                         radius = 24.dp,
@@ -167,14 +186,14 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                     ) {
                         Column(Modifier.padding(17.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("SOAL ${(quiz % rules.size) + 1}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                Text("SOAL ${(quiz % rules.size) + 1}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = colors.onSurfaceVariant)
                                 Spacer(Modifier.weight(1f))
                                 Text("${rules.size} materi", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                             }
                             Spacer(Modifier.height(10.dp))
                             Text("Hukum apakah yang berarti:", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                             Spacer(Modifier.height(4.dp))
-                            Text(current.second.explanation, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(current.second.explanation, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onBackground)
                             Spacer(Modifier.height(14.dp))
                             options.forEach { option ->
                                 val chosen = selectedAnswer == option.first
@@ -201,8 +220,8 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                                             Modifier.size(9.dp).background(if (answered && correct) content else ruleColor(option.first), CircleShape)
                                         )
                                         Spacer(Modifier.width(10.dp))
-                                        Text(option.second.name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-                                        if (answered && correct) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(17.dp))
+                                        Text(option.second.name, style = MaterialTheme.typography.labelLarge, color = colors.onBackground, modifier = Modifier.weight(1f))
+                                        if (answered && correct) Icon(painterResource(R.drawable.ic_check), null, tint = colors.onBackground, modifier = Modifier.size(17.dp))
                                     }
                                 }
                             }
@@ -214,6 +233,7 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                                         modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp),
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.SemiBold,
+                                        color = colors.onBackground,
                                         textAlign = TextAlign.Center
                                     )
                                     Button(
@@ -237,10 +257,10 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
 }
 
 private fun ruleColor(id: String): Color = when {
-    "madda" in id -> Color(0xFF303030)
-    "ghunnah" in id -> Color(0xFF5A5A5A)
-    "ikhafa" in id -> Color(0xFF777777)
-    "idgham" in id -> Color(0xFF969696)
-    "qalqalah" in id -> Color(0xFFB5B5B5)
-    else -> Color(0xFF6B6B6B)
+    "madda" in id -> Color(0xFFF2F2F2)
+    "ghunnah" in id -> Color(0xFFC9C9C9)
+    "ikhafa" in id -> Color(0xFFA3A3A3)
+    "idgham" in id -> Color(0xFF858585)
+    "qalqalah" in id -> Color(0xFF6E6E6E)
+    else -> Color(0xFFB8B8B8)
 }

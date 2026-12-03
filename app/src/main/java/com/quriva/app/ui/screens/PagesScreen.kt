@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quriva.app.R
 import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.AnimatedListItem
 
 @Composable
@@ -46,7 +48,16 @@ fun PagesScreen(
     val colors = MaterialTheme.colorScheme
     val pages = (1..604).toList()
     Surface(modifier = Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
-        Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        androidx.compose.foundation.layout.WindowInsetsSides.Top +
+                            androidx.compose.foundation.layout.WindowInsetsSides.Horizontal
+                    )
+                )
+        ) {
             FeatureTopBar("Halaman Mushaf", "604 halaman · Madinah", onBack)
             LiquidGlass(
                 modifier = Modifier
@@ -69,10 +80,10 @@ fun PagesScreen(
                             color = colors.onSurfaceVariant
                         )
                         Spacer(Modifier.height(4.dp))
-                        Text("604 halaman", style = MaterialTheme.typography.headlineSmall, color = colors.onBackground)
+                        Text("604 halaman", style = DisplaySerifStyle.copy(fontSize = 28.sp, lineHeight = 34.sp), color = colors.onBackground)
                         Text("Ketuk nomor untuk membuka halaman", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
-                    Text("604", style = MaterialTheme.typography.displayMedium, color = colors.onBackground)
+                    Text("604", style = DisplaySerifStyle.copy(fontSize = 48.sp, lineHeight = 52.sp), color = colors.onBackground)
                 }
             }
             LazyVerticalGrid(
@@ -84,15 +95,19 @@ fun PagesScreen(
             ) {
                 itemsIndexed(pages, key = { _, page -> page }) { index, page ->
                     AnimatedListItem(index = index) {
-                        Surface(
+                        LiquidGlass(
                             onClick = { onOpenPage(page) },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            color = colors.surfaceVariant,
-                            border = BorderStroke(1.dp, colors.outlineVariant)
+                            radius = 16.dp,
+                            tint = 0.04f
                         ) {
                             Column(modifier = Modifier.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("$page", style = MaterialTheme.typography.titleMedium, color = colors.onBackground, textAlign = TextAlign.Center)
+                                Text(
+                                    "$page",
+                                    style = DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 26.sp),
+                                    color = colors.onBackground,
+                                    textAlign = TextAlign.Center
+                                )
                                 Text("Hal.", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                             }
                         }

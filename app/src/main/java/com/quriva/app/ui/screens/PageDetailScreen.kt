@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -51,6 +52,7 @@ import com.quriva.app.data.QuranApi
 import com.quriva.app.data.QuranNavigationRepository
 import com.quriva.app.data.QuranRepository
 import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.AnimatedListItem
 import com.quriva.app.ui.interactiveClickable
 import com.quriva.app.ui.theme.ArabicFontFamily
@@ -118,7 +120,16 @@ fun PageDetailScreen(
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
-        Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        androidx.compose.foundation.layout.WindowInsetsSides.Top +
+                            androidx.compose.foundation.layout.WindowInsetsSides.Horizontal
+                    )
+                )
+        ) {
             val pageMeta = verses.firstOrNull()
             FeatureTopBar(
                 title = "Halaman $page",
@@ -167,19 +178,26 @@ fun PageDetailScreen(
                                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    "HALAMAN $page",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.3.sp,
-                                    color = colors.onSurfaceVariant,
-                                    modifier = Modifier.weight(1f)
-                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        "HALAMAN $page",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.3.sp,
+                                        color = colors.onSurfaceVariant
+                                    )
+                                    Spacer(Modifier.height(3.dp))
+                                    Text(
+                                        "Mushaf Madinah",
+                                        style = DisplaySerifStyle.copy(fontSize = 24.sp, lineHeight = 29.sp),
+                                        color = colors.onBackground
+                                    )
+                                }
                                 if (pageMeta != null) {
                                     Text(
                                         "Juz ${pageMeta.juz} · Hizb ${pageMeta.hizb}",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = colors.onBackground
+                                        color = colors.onSurfaceVariant
                                     )
                                 }
                             }

@@ -53,6 +53,10 @@ import com.quriva.app.R
 import com.quriva.app.data.QariSummary
 import com.quriva.app.ui.AllQariViewModel
 import com.quriva.app.ui.AllQariViewModelFactory
+import com.quriva.app.ui.components.EditorialHeading
+import com.quriva.app.ui.components.EmptyStatePanel
+import com.quriva.app.ui.components.GlassSearchField
+import com.quriva.app.ui.components.LiquidGlass
 import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.components.QariPortrait
 import com.quriva.app.ui.components.countryFlag
@@ -105,61 +109,23 @@ fun AllQariScreen(
                     bottom = LocalDockPadding.current
                 )
             ) {
+                item(key = "heading") {
+                    EditorialHeading(
+                        eyebrow = "Way2Quran",
+                        title = "Direktori Qari",
+                        subtitle = "Pilih qari untuk membuka profil dan surahnya",
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                    Spacer(Modifier.height(14.dp))
+                }
+
                 item(key = "search") {
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 6.dp),
-                        shape = RoundedCornerShape(20.dp),
-                        color = colors.surfaceVariant,
-                        border = BorderStroke(1.dp, colors.outlineVariant)
-                    ) {
-                        OutlinedTextField(
-                            value = state.query,
-                            onValueChange = viewModel::setQuery,
-                            modifier = Modifier.fillMaxWidth(),
-                            placeholder = {
-                                Text(
-                                    text = "Cari nama qari",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = colors.onSurfaceVariant
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_search),
-                                    contentDescription = null,
-                                    tint = colors.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            },
-                            trailingIcon = {
-                                if (state.query.isNotEmpty()) {
-                                    IconButton(onClick = { viewModel.setQuery("") }) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_close),
-                                            contentDescription = "Hapus pencarian",
-                                            tint = colors.onSurfaceVariant,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-                            },
-                            singleLine = true,
-                            shape = RoundedCornerShape(20.dp),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(
-                                onSearch = { focusManager.clearFocus() }
-                            ),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent,
-                                focusedBorderColor = Color.Transparent,
-                                unfocusedBorderColor = Color.Transparent,
-                                cursorColor = colors.onSurface
-                            )
-                        )
-                    }
+                    GlassSearchField(
+                        value = state.query,
+                        onValueChange = viewModel::setQuery,
+                        placeholder = "Cari nama qari",
+                        onSearch = { focusManager.clearFocus() }
+                    )
                     if (state.fromFallback) {
                         Text(
                             text = "Menampilkan 12 qari pilihan dari data tersimpan. " +
@@ -190,47 +156,22 @@ fun AllQariScreen(
                     }
                 } else if (state.items.isEmpty()) {
                     item(key = "empty") {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 48.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = when {
-                                    state.error != null -> "Direktori gagal dimuat"
-                                    state.query.isNotBlank() -> "Qari berfoto tidak ditemukan"
-                                    else -> "Belum ada qari berfoto"
-                                },
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.onBackground
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                text = state.error ?: if (state.query.isNotBlank()) {
-                                    "Qari tanpa foto asli tidak ditampilkan. Coba nama lain."
-                                } else {
-                                    "Coba muat ulang direktori."
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(Modifier.height(16.dp))
-                            Surface(
-                                onClick = { viewModel.loadFirst() },
-                                shape = CircleShape,
-                                color = colors.onBackground
-                            ) {
-                                Text(
-                                    text = "Coba lagi",
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.background
-                                )
-                            }
-                        }
+                        EmptyStatePanel(
+                            icon = R.drawable.ic_search,
+                            title = when {
+                                state.error != null -> "Direktori gagal dimuat"
+                                state.query.isNotBlank() -> "Qari berfoto tidak ditemukan"
+                                else -> "Belum ada qari berfoto"
+                            },
+                            message = state.error ?: if (state.query.isNotBlank()) {
+                                "Qari tanpa foto asli tidak ditampilkan. Coba nama lain."
+                            } else {
+                                "Coba muat ulang direktori."
+                            },
+                            actionLabel = "Coba lagi",
+                            onAction = { viewModel.loadFirst() },
+                            modifier = Modifier.padding(top = 28.dp)
+                        )
                     }
                 } else {
                     items(items = state.items, key = { it.id }) { qari ->
@@ -253,11 +194,10 @@ fun AllQariScreen(
                                     color = colors.onBackground,
                                     strokeWidth = 2.dp
                                 )
-                                state.canLoadMore -> Surface(
+                                state.canLoadMore -> LiquidGlass(
                                     onClick = viewModel::loadMore,
-                                    shape = CircleShape,
-                                    color = colors.surfaceVariant,
-                                    border = BorderStroke(1.dp, colors.outlineVariant)
+                                    radius = 999.dp,
+                                    tint = 0.08f
                                 ) {
                                     Text(
                                         text = "Muat lebih banyak",
@@ -313,16 +253,16 @@ private fun DirectoryRow(qari: QariSummary, onClick: () -> Unit) {
         if (country != null) add(country)
     }.joinToString(" · ")
 
-    Surface(
+    LiquidGlass(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp),
-        shape = RoundedCornerShape(20.dp),
-        color = Color.Transparent
+        radius = 20.dp,
+        tint = 0.04f
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 9.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             QariPortrait(

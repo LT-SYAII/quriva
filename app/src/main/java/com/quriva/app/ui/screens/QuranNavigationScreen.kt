@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -52,7 +53,12 @@ import com.quriva.app.R
 import com.quriva.app.data.QuranNavigationRepository
 import com.quriva.app.data.QuranRepository
 import com.quriva.app.model.QuranNavPoint
+import com.quriva.app.ui.components.EditorialHeading
+import com.quriva.app.ui.components.EmptyStatePanel
+import com.quriva.app.ui.components.GlassPill
+import com.quriva.app.ui.components.GlassSearchField
 import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.theme.DisplaySerifStyle
 
 private enum class NavKind(val label: String, val description: String) {
     HIZB("Hizb", "60 bagian bacaan"),
@@ -93,7 +99,16 @@ fun QuranNavigationScreen(
     val colors = MaterialTheme.colorScheme
 
     Surface(Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        androidx.compose.foundation.layout.WindowInsetsSides.Top +
+                            androidx.compose.foundation.layout.WindowInsetsSides.Horizontal
+                    )
+                )
+        ) {
             FeatureTopBar("Navigasi Al-Qur'an", "6.236 ayat · seluruh data offline", onBack)
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -115,8 +130,16 @@ fun QuranNavigationScreen(
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text("Temukan titik bacaan", style = MaterialTheme.typography.titleLarge)
-                                    Text("Hizb, rub, manzil, ruku, dan sajdah", style = MaterialTheme.typography.labelSmall, color = colors.onBackground.fade(.62f))
+                                    Text(
+                                        "Temukan titik bacaan",
+                                        style = DisplaySerifStyle.copy(fontSize = 25.sp, lineHeight = 30.sp),
+                                        color = colors.onBackground
+                                    )
+                                    Text(
+                                        "Hizb, rub, manzil, ruku, dan sajdah",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.onSurfaceVariant
+                                    )
                                 }
                             }
                             Spacer(Modifier.height(15.dp))
@@ -144,51 +167,35 @@ fun QuranNavigationScreen(
                         horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         NavKind.entries.forEach { item ->
-                            FilterChip(
+                            GlassPill(
+                                text = item.label,
                                 selected = kind == item,
-                                onClick = { kind = item; query = "" },
-                                label = { Text(item.label) }
+                                onClick = { kind = item; query = "" }
                             )
                         }
                     }
                     Spacer(Modifier.height(9.dp))
-                    OutlinedTextField(
+                    GlassSearchField(
                         value = query,
                         onValueChange = { query = it },
-                        placeholder = { Text("Cari nomor, surah, atau 2:255") },
-                        leadingIcon = { Icon(painterResource(R.drawable.ic_search), null, Modifier.size(19.dp)) },
-                        trailingIcon = {
-                            AnimatedVisibility(query.isNotEmpty()) {
-                                IconButton(onClick = { query = "" }) {
-                                    Icon(painterResource(R.drawable.ic_close), "Hapus pencarian", Modifier.size(18.dp))
-                                }
-                            }
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(18.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        placeholder = "Cari nomor, surah, atau 2:255"
                     )
                     Spacer(Modifier.height(20.dp))
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                        Column(Modifier.weight(1f)) {
-                            Text(kind.label, style = MaterialTheme.typography.headlineSmall)
-                            Text(kind.description, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                        }
-                        Surface(shape = CircleShape, color = colors.surfaceVariant) {
-                            Text(visible.size.toString(), Modifier.padding(horizontal = 10.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
+                    EditorialHeading(
+                        title = kind.label,
+                        subtitle = kind.description,
+                        trailing = { GlassPill(text = visible.size.toString()) }
+                    )
                     Spacer(Modifier.height(11.dp))
                 }
 
                 if (visible.isEmpty()) {
                     item(key = "navigation-empty") {
-                        Column(Modifier.fillMaxWidth().padding(vertical = 46.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(painterResource(R.drawable.ic_search), null, Modifier.size(29.dp), tint = colors.onSurfaceVariant)
-                            Spacer(Modifier.height(9.dp))
-                            Text("Titik bacaan tidak ditemukan", fontWeight = FontWeight.SemiBold)
-                            Text("Coba nomor atau nama surah lain.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                        }
+                        EmptyStatePanel(
+                            icon = R.drawable.ic_search,
+                            title = "Titik bacaan tidak ditemukan",
+                            message = "Coba nomor atau nama surah lain."
+                        )
                     }
                 } else {
                     items(visible, key = { "${kind.name}-${it.first}" }) { (number, point) ->
@@ -225,22 +232,26 @@ private fun NavCard(
         Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = colors.background,
+                color = colors.onBackground.fade(.08f),
                 border = BorderStroke(1.dp, colors.outlineVariant),
                 modifier = Modifier.size(45.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text(number.toString(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Text(
+                        number.toString(),
+                        style = DisplaySerifStyle.copy(fontSize = 19.sp, lineHeight = 23.sp),
+                        color = colors.onBackground
+                    )
                 }
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("${kind.label} $number", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("${kind.label} $number", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onBackground)
                 Text("$surahName · ${point.surah}:${point.ayah}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("Halaman ${point.page} · Juz ${point.juz}", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             }
             Spacer(Modifier.width(7.dp))
-            Icon(painterResource(R.drawable.ic_arrow_forward), "Buka ayat", Modifier.size(16.dp), tint = colors.onSurfaceVariant)
+            Icon(painterResource(R.drawable.ic_arrow_forward), "Buka ayat", tint = colors.onSurfaceVariant, modifier = Modifier.size(16.dp))
         }
     }
 }

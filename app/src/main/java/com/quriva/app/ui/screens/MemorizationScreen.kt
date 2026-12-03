@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -82,7 +83,11 @@ import com.quriva.app.data.SurahAudioPlayer
 import com.quriva.app.model.Ayah
 import com.quriva.app.model.MemorizationEntry
 import com.quriva.app.model.MemorizationStatus
+import com.quriva.app.ui.components.EditorialHeading
+import com.quriva.app.ui.components.EmptyStatePanel
+import com.quriva.app.ui.components.GlassPill
 import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.theme.ArabicFontFamily
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -139,9 +144,16 @@ fun MemorizationScreen(
 
     Surface(Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
         Scaffold(
-            modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        androidx.compose.foundation.layout.WindowInsetsSides.Top +
+                            androidx.compose.foundation.layout.WindowInsetsSides.Horizontal
+                    )
+                ),
             containerColor = colors.surface.fade(0f),
-            snackbarHost = { SnackbarHost(snackbar, modifier = Modifier.padding(bottom = 96.dp)) },
+            snackbarHost = { SnackbarHost(snackbar, modifier = Modifier.padding(bottom = LocalDockPadding.current)) },
             topBar = {
                 FeatureTopBar(
                     title = "Hafalan & Murajaah",
@@ -244,17 +256,17 @@ fun MemorizationScreen(
                     }
 
                     Spacer(Modifier.height(20.dp))
-                    Text("Status hafalan", style = MaterialTheme.typography.labelLarge)
+                    Text("Status hafalan", style = DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp), color = colors.onBackground)
                     Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         MemorizationStatus.entries.forEach { item ->
-                            FilterChip(
+                            GlassPill(
+                                text = item.label,
                                 selected = status == item,
-                                onClick = { status = item },
-                                label = { Text(item.label) }
+                                onClick = { status = item }
                             )
                         }
                     }
@@ -347,7 +359,7 @@ fun MemorizationScreen(
                         Column(Modifier.padding(18.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("Target sesi", style = MaterialTheme.typography.labelSmall, color = colors.onBackground.fade(.65f))
+                                    Text("Target sesi", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                                     Text("$completed dari $repetitions pengulangan", style = MaterialTheme.typography.titleLarge)
                                 }
                                 Text(
@@ -473,19 +485,11 @@ fun MemorizationScreen(
                 }
 
                 item(key = "saved-heading") {
-                    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Daftar Hafalan", style = MaterialTheme.typography.headlineSmall)
-                            Text("Ketuk untuk membuka kembali sesi", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                        }
-                        Surface(shape = CircleShape, color = colors.surfaceVariant) {
-                            Text(
-                                prefs.memorizationEntries.size.toString(),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
-                    }
+                    EditorialHeading(
+                        title = "Daftar Hafalan",
+                        subtitle = "Ketuk untuk membuka kembali sesi",
+                        trailing = { GlassPill(text = prefs.memorizationEntries.size.toString()) }
+                    )
                     Spacer(Modifier.height(12.dp))
                 }
 
@@ -522,7 +526,7 @@ private fun SectionEyebrow(label: String, subtitle: String) {
         color = colors.onSurfaceVariant
     )
     Spacer(Modifier.height(3.dp))
-    Text(subtitle, style = MaterialTheme.typography.titleLarge, color = colors.onBackground)
+    Text(subtitle, style = DisplaySerifStyle.copy(fontSize = 28.sp, lineHeight = 35.sp), color = colors.onBackground)
 }
 
 @Composable
@@ -544,7 +548,7 @@ private fun DueReviewCard(entries: List<MemorizationEntry>, onSelect: (Memorizat
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Murajaah hari ini", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("${entries.size} sesi siap diulang", style = MaterialTheme.typography.labelSmall, color = colors.onBackground.fade(.65f))
+                    Text("${entries.size} sesi siap diulang", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -554,7 +558,7 @@ private fun DueReviewCard(entries: List<MemorizationEntry>, onSelect: (Memorizat
                     Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("${entry.surahName} ${entry.startAyah}–${entry.endAyah}", fontWeight = FontWeight.Medium)
-                            Text(entry.status.label, style = MaterialTheme.typography.labelSmall, color = colors.onBackground.fade(.62f))
+                            Text(entry.status.label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                         }
                         Text("Mulai", style = MaterialTheme.typography.labelLarge)
                         Spacer(Modifier.width(5.dp))
@@ -578,25 +582,23 @@ private fun RangeLabel(label: String, value: Int, total: Int) {
 @Composable
 private fun PracticeToggle(label: String, hidden: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Surface(
+    LiquidGlass(
         onClick = onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
-        color = if (hidden) colors.onBackground else colors.surfaceVariant,
-        contentColor = if (hidden) colors.background else colors.onBackground,
-        border = if (hidden) null else BorderStroke(1.dp, colors.outlineVariant)
+        radius = 18.dp,
+        tint = if (hidden) 0.24f else 0.06f
     ) {
         Row(Modifier.padding(horizontal = 13.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(8.dp).background(
-                    if (hidden) colors.background else colors.onSurfaceVariant.fade(.5f),
+                    if (hidden) colors.onBackground else colors.onSurfaceVariant,
                     CircleShape
                 )
             )
             Spacer(Modifier.width(8.dp))
             Column {
-                Text(label, style = MaterialTheme.typography.labelLarge)
-                Text(if (hidden) "Disembunyikan" else "Ditampilkan", style = MaterialTheme.typography.labelSmall)
+                Text(label, style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
+                Text(if (hidden) "Disembunyikan" else "Ditampilkan", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             }
         }
     }
@@ -617,13 +619,18 @@ private fun PracticeAyahCard(
         modifier = Modifier.fillMaxWidth().animateContentSize()
     ) {
         Column(Modifier.padding(17.dp)) {
-            Surface(shape = CircleShape, color = colors.surfaceVariant) {
+            Surface(
+                shape = CircleShape,
+                color = colors.onBackground.fade(.08f),
+                border = BorderStroke(1.dp, colors.outlineVariant)
+            ) {
                 Text(
                     "AYAT ${ayah.numberInSurah}",
                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = .7.sp
+                    letterSpacing = .7.sp,
+                    color = colors.onBackground
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -653,11 +660,17 @@ private fun PracticeAyahCard(
 @Composable
 private fun HiddenAnswer(text: String) {
     val colors = MaterialTheme.colorScheme
-    Box(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(colors.surfaceVariant).padding(14.dp),
-        contentAlignment = Alignment.Center
+    LiquidGlass(
+        radius = 13.dp,
+        tint = 0.04f,
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Text(text, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(text, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+        }
     }
 }
 
@@ -731,7 +744,7 @@ private fun SavedMemorizationCard(entry: MemorizationEntry, onOpen: () -> Unit, 
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("${entry.surahName} ${entry.startAyah}–${entry.endAyah}", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${entry.surahName} ${entry.startAyah}–${entry.endAyah}", fontWeight = FontWeight.SemiBold, color = colors.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     "${entry.status.label} · ${if (entry.reviewAt <= System.currentTimeMillis()) "Murajaah hari ini" else "$days hari lagi"}",
                     style = MaterialTheme.typography.labelSmall,
@@ -739,7 +752,7 @@ private fun SavedMemorizationCard(entry: MemorizationEntry, onOpen: () -> Unit, 
                 )
             }
             IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
-                Icon(painterResource(R.drawable.ic_delete), "Hapus hafalan", Modifier.size(18.dp), tint = colors.onSurfaceVariant)
+                Icon(painterResource(R.drawable.ic_delete), "Hapus hafalan", tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -747,17 +760,9 @@ private fun SavedMemorizationCard(entry: MemorizationEntry, onOpen: () -> Unit, 
 
 @Composable
 private fun EmptyMemorizationCard() {
-    val colors = MaterialTheme.colorScheme
-    LiquidGlass(
-        radius = 20.dp,
-        tint = 0.08f,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(painterResource(R.drawable.ic_book_open), null, Modifier.size(27.dp), tint = colors.onSurfaceVariant)
-            Spacer(Modifier.height(9.dp))
-            Text("Belum ada hafalan tersimpan", fontWeight = FontWeight.SemiBold)
-            Text("Susun sesi di atas lalu simpan jadwalnya.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
-        }
-    }
+    EmptyStatePanel(
+        icon = R.drawable.ic_book_open,
+        title = "Belum ada hafalan tersimpan",
+        message = "Susun sesi di atas lalu simpan jadwalnya."
+    )
 }

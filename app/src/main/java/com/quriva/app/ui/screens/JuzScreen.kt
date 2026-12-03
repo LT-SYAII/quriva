@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -48,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quriva.app.R
 import com.quriva.app.model.JuzMeta
 import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.JuzUiState
 import com.quriva.app.ui.JuzViewModel
 import com.quriva.app.ui.JuzViewModelFactory
@@ -71,7 +73,12 @@ fun JuzScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        androidx.compose.foundation.layout.WindowInsetsSides.Top +
+                            androidx.compose.foundation.layout.WindowInsetsSides.Horizontal
+                    )
+                )
         ) {
             FeatureTopBar("Juz", "30 bagian Al-Qur'an", onBack)
 
@@ -171,25 +178,26 @@ private fun JuzIntro() {
                 Text(
                     text = "AL-QUR'AN",
                     style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
                     letterSpacing = 1.8.sp,
-                    color = colors.onBackground.fade(0.55f)
+                    color = colors.onSurfaceVariant
                 )
                 Spacer(Modifier.height(7.dp))
                 Text(
                     text = "30 juz, satu perjalanan.",
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = DisplaySerifStyle.copy(fontSize = 27.sp, lineHeight = 33.sp),
                     color = colors.onBackground
                 )
                 Spacer(Modifier.height(5.dp))
                 Text(
                     text = "6.236 ayat · 114 surah",
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.onBackground.fade(0.65f)
+                    color = colors.onSurfaceVariant
                 )
             }
             Text(
                 text = "30",
-                style = MaterialTheme.typography.displayMedium,
+                style = DisplaySerifStyle.copy(fontSize = 48.sp, lineHeight = 52.sp),
                 color = colors.onBackground
             )
         }
@@ -204,15 +212,18 @@ private fun JuzRow(
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    Column(
+    LiquidGlass(
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .interactiveClickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 4.dp),
+        radius = 20.dp,
+        tint = 0.04f
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 15.dp),
+                .padding(horizontal = 16.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -223,7 +234,7 @@ private fun JuzRow(
             ) {
                 Text(
                     text = juz.number.toString().padStart(2, '0'),
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = DisplaySerifStyle.copy(fontSize = 27.sp, lineHeight = 31.sp),
                     color = colors.onBackground
                 )
             }
@@ -246,13 +257,13 @@ private fun JuzRow(
                 Text(
                     text = "${juz.ayahCount} ayat",
                     style = MaterialTheme.typography.labelSmall,
-                    color = colors.onSurfaceVariant.fade(0.8f)
+                    color = colors.onSurfaceVariant
                 )
             }
             Surface(
                 shape = CircleShape,
                 color = Color.Transparent,
-                border = BorderStroke(1.dp, colors.outline)
+                border = BorderStroke(1.dp, colors.outlineVariant)
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_forward),
@@ -264,9 +275,5 @@ private fun JuzRow(
                 )
             }
         }
-        HorizontalDivider(
-            modifier = Modifier.padding(start = 84.dp, end = 24.dp),
-            color = colors.outlineVariant
-        )
     }
 }

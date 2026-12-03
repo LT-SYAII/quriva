@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -67,7 +68,10 @@ import com.quriva.app.data.IslamicCalendar
 import com.quriva.app.data.IslamicReminderScheduler
 import com.quriva.app.data.NotificationCenter
 import com.quriva.app.model.UpcomingIslamicEvent
+import com.quriva.app.ui.components.EditorialHeading
+import com.quriva.app.ui.components.GlassPill
 import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.theme.DisplaySerifStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -92,7 +96,14 @@ fun IslamicCalendarScreen(prefs: AppPreferences, onBack: () -> Unit) {
 
     Surface(Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
         Scaffold(
-            modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        androidx.compose.foundation.layout.WindowInsetsSides.Top +
+                            androidx.compose.foundation.layout.WindowInsetsSides.Horizontal
+                    )
+                ),
             containerColor = colors.surface.fade(0f),
             topBar = {
                 FeatureTopBar(
@@ -137,11 +148,9 @@ fun IslamicCalendarScreen(prefs: AppPreferences, onBack: () -> Unit) {
                 }
 
                 item(key = "weekly-fasts") {
-                    Text("Puasa Pekanan", style = MaterialTheme.typography.headlineSmall)
-                    Text(
-                        "Persiapan puasa sunah terdekat",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant
+                    EditorialHeading(
+                        title = "Puasa Pekanan",
+                        subtitle = "Persiapan puasa sunah terdekat"
                     )
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
@@ -160,19 +169,13 @@ fun IslamicCalendarScreen(prefs: AppPreferences, onBack: () -> Unit) {
                 }
 
                 item(key = "event-heading") {
-                    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Peristiwa Mendatang", style = MaterialTheme.typography.headlineSmall)
-                            Text("Disusun menurut tanggal terdekat", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    EditorialHeading(
+                        title = "Peristiwa Mendatang",
+                        subtitle = "Disusun menurut tanggal terdekat",
+                        trailing = {
+                            GlassPill(text = events.size.toString())
                         }
-                        Surface(shape = CircleShape, color = colors.surfaceVariant) {
-                            Text(
-                                events.size.toString(),
-                                Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
-                    }
+                    )
                     Spacer(Modifier.height(11.dp))
                 }
 
@@ -183,9 +186,9 @@ fun IslamicCalendarScreen(prefs: AppPreferences, onBack: () -> Unit) {
 
                 item(key = "calendar-note") {
                     Spacer(Modifier.height(8.dp))
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = colors.surfaceVariant,
+                    LiquidGlass(
+                        radius = 18.dp,
+                        tint = 0.06f,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
@@ -239,17 +242,17 @@ private fun HijriDateHero(
                     Icon(painterResource(R.drawable.ic_schedule), null, Modifier.size(21.dp), tint = colors.onBackground.fade(.78f))
                 }
                 Spacer(Modifier.height(18.dp))
-                Text(hijri, style = MaterialTheme.typography.headlineMedium, maxLines = 2)
+                Text(hijri, style = DisplaySerifStyle.copy(fontSize = 28.sp, lineHeight = 35.sp), color = colors.onBackground, maxLines = 2)
                 Spacer(Modifier.height(4.dp))
-                Text(gregorian, style = MaterialTheme.typography.bodyMedium, color = colors.onBackground.fade(.66f))
+                Text(gregorian, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 if (nextEvent != null) {
                     Spacer(Modifier.height(19.dp))
                     HorizontalDivider(color = colors.onBackground.fade(.12f))
                     Spacer(Modifier.height(13.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Berikutnya", style = MaterialTheme.typography.labelSmall, color = colors.onBackground.fade(.58f))
-                            Text(nextEvent.event.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("Berikutnya", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                            Text(nextEvent.event.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Text(
                             countdownLabel(calendarDaysUntil(now, nextEvent.targetMillis)),
@@ -270,10 +273,9 @@ private fun CalendarSettingsCard(
     onNotifications: (Boolean) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant),
+    LiquidGlass(
+        radius = 22.dp,
+        tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column {
@@ -316,11 +318,10 @@ private fun CalendarSettingsCard(
 @Composable
 private fun FastDayCard(day: String, days: Long, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Surface(
+    LiquidGlass(
         modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant)
+        radius = 20.dp,
+        tint = 0.08f
     ) {
         Column(Modifier.padding(15.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -340,10 +341,9 @@ private fun EventCard(event: UpcomingIslamicEvent, now: Long) {
     val colors = MaterialTheme.colorScheme
     val days = calendarDaysUntil(now, event.targetMillis)
     val month = IslamicCalendar.monthNames[event.event.hijriMonth - 1]
-    Surface(
-        shape = RoundedCornerShape(21.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant),
+    LiquidGlass(
+        radius = 21.dp,
+        tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -408,9 +408,16 @@ fun FridayScreen(prefs: AppPreferences, onBack: () -> Unit, onOpenKahf: () -> Un
 
     Surface(Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
         Scaffold(
-            modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        androidx.compose.foundation.layout.WindowInsetsSides.Top +
+                            androidx.compose.foundation.layout.WindowInsetsSides.Horizontal
+                    )
+                ),
             containerColor = colors.surface.fade(0f),
-            snackbarHost = { SnackbarHost(snackbar, modifier = Modifier.padding(bottom = 96.dp)) },
+            snackbarHost = { SnackbarHost(snackbar, modifier = Modifier.padding(bottom = LocalDockPadding.current)) },
             topBar = {
                 FeatureTopBar(
                     title = "Hari Jumat",
@@ -439,13 +446,13 @@ fun FridayScreen(prefs: AppPreferences, onBack: () -> Unit, onOpenKahf: () -> Un
                 }
 
                 item(key = "practice-heading") {
-                    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Amalan Jumat", style = MaterialTheme.typography.headlineSmall)
-                            Text("Ketuk untuk menandai yang sudah dilakukan", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    EditorialHeading(
+                        title = "Amalan Jumat",
+                        subtitle = "Ketuk untuk menandai yang sudah dilakukan",
+                        trailing = {
+                            Text("${completed.size}/${practices.size}", style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
                         }
-                        Text("${completed.size}/${practices.size}", style = MaterialTheme.typography.labelLarge)
-                    }
+                    )
                     Spacer(Modifier.height(11.dp))
                 }
 
@@ -462,13 +469,14 @@ fun FridayScreen(prefs: AppPreferences, onBack: () -> Unit, onOpenKahf: () -> Un
 
                 item(key = "reminders") {
                     Spacer(Modifier.height(18.dp))
-                    Text("Pengingat", style = MaterialTheme.typography.headlineSmall)
-                    Text("Atur waktu yang paling nyaman", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    EditorialHeading(
+                        title = "Pengingat",
+                        subtitle = "Atur waktu yang paling nyaman"
+                    )
                     Spacer(Modifier.height(10.dp))
-                    Surface(
-                        shape = RoundedCornerShape(23.dp),
-                        color = colors.surfaceVariant,
-                        border = BorderStroke(1.dp, colors.outlineVariant),
+                    LiquidGlass(
+                        radius = 23.dp,
+                        tint = 0.08f,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column {
@@ -555,7 +563,7 @@ private fun FridayCountdownHero(days: Long, hours: Long, minutes: Long) {
         tint = 0.18f
     ) {
         Column(Modifier.padding(21.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("JUMAT BERIKUTNYA", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp, color = colors.onSurfaceVariant.fade(.62f))
+            Text("JUMAT BERIKUTNYA", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp, color = colors.onSurfaceVariant)
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 CountdownMetric(days.toString(), "hari", Modifier.weight(1f))
@@ -563,7 +571,7 @@ private fun FridayCountdownHero(days: Long, hours: Long, minutes: Long) {
                 CountdownMetric(minutes.toString().padStart(2, '0'), "menit", Modifier.weight(1f))
             }
             Spacer(Modifier.height(14.dp))
-            Text("Siapkan ruang untuk Al-Kahf, selawat, dan doa.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant.fade(.63f), textAlign = TextAlign.Center)
+            Text("Siapkan ruang untuk Al-Kahf, selawat, dan doa.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
         }
     }
 }
@@ -573,8 +581,8 @@ private fun CountdownMetric(value: String, label: String, modifier: Modifier = M
     val colors = MaterialTheme.colorScheme
     LiquidGlass(modifier = modifier, radius = 18.dp, tint = 0.06f) {
         Column(Modifier.padding(vertical = 13.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant.fade(.6f))
+            Text(value, style = DisplaySerifStyle.copy(fontSize = 30.sp, lineHeight = 34.sp), color = colors.onBackground)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         }
     }
 }
@@ -582,28 +590,26 @@ private fun CountdownMetric(value: String, label: String, modifier: Modifier = M
 @Composable
 private fun FridayPracticeCard(text: String, checked: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(
+    LiquidGlass(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        color = if (checked) colors.inverseSurface else colors.surfaceVariant,
-        contentColor = if (checked) colors.inverseOnSurface else colors.onBackground,
-        border = if (checked) null else BorderStroke(1.dp, colors.outlineVariant),
+        radius = 18.dp,
+        tint = if (checked) 0.24f else 0.06f,
         modifier = Modifier.fillMaxWidth().animateContentSize()
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier.size(34.dp).background(
-                    if (checked) colors.inverseOnSurface.fade(.14f) else colors.background,
+                    colors.onBackground.fade(.10f),
                     CircleShape
                 ),
                 contentAlignment = Alignment.Center
             ) {
-                if (checked) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(17.dp))
+                if (checked) Icon(painterResource(R.drawable.ic_check), null, tint = colors.onBackground, modifier = Modifier.size(17.dp))
                 else Box(Modifier.size(9.dp).background(colors.outline, CircleShape))
             }
             Spacer(Modifier.width(12.dp))
-            Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-            Text(if (checked) "Selesai" else "Tandai", style = MaterialTheme.typography.labelSmall)
+            Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = colors.onBackground, modifier = Modifier.weight(1f))
+            Text(if (checked) "Selesai" else "Tandai", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         }
     }
 }

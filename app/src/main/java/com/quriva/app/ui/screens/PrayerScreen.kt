@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -50,7 +51,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -102,7 +102,10 @@ import com.quriva.app.data.PrayerCity
 import com.quriva.app.data.PrayerMethod
 import com.quriva.app.data.PrayerReminderScheduler
 import com.quriva.app.data.PrayerTimes
+import com.quriva.app.ui.components.EditorialHeading
+import com.quriva.app.ui.components.GlassPill
 import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.theme.DisplaySerifStyle
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -177,7 +180,14 @@ fun PrayerScreen(prefs: AppPreferences, onBack: () -> Unit) {
 
     Surface(Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
         Scaffold(
-            modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        androidx.compose.foundation.layout.WindowInsetsSides.Top +
+                            androidx.compose.foundation.layout.WindowInsetsSides.Horizontal
+                    )
+                ),
             containerColor = colors.surface.fade(0f),
             topBar = {
                 FeatureTopBar(
@@ -355,24 +365,17 @@ private fun NextPrayerHero(
                         )
                     }
                     if (remindersEnabled) {
-                        Surface(shape = CircleShape, color = colors.surfaceVariant) {
-                            Text(
-                                "Pengingat aktif",
-                                Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.onBackground
-                            )
-                        }
+                        GlassPill(text = "Pengingat aktif")
                     }
                 }
                 Spacer(Modifier.height(20.dp))
                 if (next == null) {
-                    Text("Jadwal tidak tersedia", style = MaterialTheme.typography.headlineSmall, color = colors.onBackground)
+                    Text("Jadwal tidak tersedia", style = DisplaySerifStyle.copy(fontSize = 26.sp, lineHeight = 32.sp), color = colors.onBackground)
                 } else {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
                             next.prayer.label,
-                            style = MaterialTheme.typography.headlineLarge,
+                            style = DisplaySerifStyle.copy(fontSize = 40.sp, lineHeight = 44.sp),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             color = colors.onBackground,
@@ -424,25 +427,18 @@ private fun DayScheduleCard(
             timeZone = TimeZone.getTimeZone(zoneId)
         }.format(Date(now))
     }
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant),
+    LiquidGlass(
+        radius = 24.dp,
+        tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(vertical = 8.dp)) {
             Row(Modifier.padding(horizontal = 17.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Jadwal hari ini", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Jadwal hari ini", style = DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp), color = colors.onBackground)
                     Text(dateLabel, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 }
-                Surface(shape = CircleShape, color = colors.background) {
-                    Text(
-                        "Offline",
-                        Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
+                GlassPill(text = "Offline")
             }
             times.forEachIndexed { index, time ->
                 val isNext = next?.prayer == time.prayer && next.millis == time.millis
@@ -455,7 +451,7 @@ private fun DayScheduleCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(if (isNext) colors.background else Color.Transparent)
+                        .background(if (isNext) colors.onBackground.fade(.06f) else Color.Transparent)
                         .padding(horizontal = 17.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -513,14 +509,13 @@ private fun PrayerSettingsCard(
     onAsrChanged: (Boolean) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant),
+    LiquidGlass(
+        radius = 24.dp,
+        tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text("Lokasi & metode", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("Lokasi & metode", style = DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp), color = colors.onBackground)
             Text(
                 "Pilih kota terdekat agar jadwal lebih akurat.",
                 style = MaterialTheme.typography.labelSmall,
@@ -668,29 +663,22 @@ private fun QiblaCard(city: PrayerCity) {
     val angleToQibla = ((qibla - heading + 540.0) % 360.0) - 180.0
     val aligned = sensorReady && abs(angleToQibla) <= 4.0
 
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant),
+    LiquidGlass(
+        radius = 24.dp,
+        tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Arah Kiblat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Arah Kiblat", style = DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp), color = colors.onBackground)
                     Text(
                         "Ka'bah · $rounded° dari utara",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant
                     )
                 }
-                Surface(shape = CircleShape, color = colors.background) {
-                    Text(
-                        "${city.name} · ${city.timeZoneId.substringAfterLast('/')}",
-                        Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
+                GlassPill(text = "${city.name} · ${city.timeZoneId.substringAfterLast('/')}")
             }
             Spacer(Modifier.height(16.dp))
             Box(
@@ -839,16 +827,15 @@ private fun PrayerReminderCard(
     onOpenExactAlarmSettings: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant),
+    LiquidGlass(
+        radius = 24.dp,
+        tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(16.dp).animateContentSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Pengingat salat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Pengingat salat", style = DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp), color = colors.onBackground)
                     Text(
                         "Notifikasi offline sesuai jadwal kota",
                         style = MaterialTheme.typography.labelSmall,
@@ -866,10 +853,10 @@ private fun PrayerReminderCard(
                         horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         listOf(0, 5, 10, 15, 20).forEach { minutes ->
-                            FilterChip(
+                            GlassPill(
+                                text = if (minutes == 0) "Tepat waktu" else "$minutes menit",
                                 selected = prefs.prayerReminderMinutes == minutes,
-                                onClick = { onMinutes(minutes) },
-                                label = { Text(if (minutes == 0) "Tepat waktu" else "$minutes menit") }
+                                onClick = { onMinutes(minutes) }
                             )
                         }
                     }
@@ -880,18 +867,17 @@ private fun PrayerReminderCard(
                         horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         listOf(Prayer.FAJR, Prayer.DHUHR, Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA).forEach { prayer ->
-                            FilterChip(
+                            GlassPill(
+                                text = prayer.label,
                                 selected = prayer.id in prefs.prayerEnabledIds,
-                                onClick = { onPrayerToggle(prayer, prayer.id !in prefs.prayerEnabledIds) },
-                                label = { Text(prayer.label) }
+                                onClick = { onPrayerToggle(prayer, prayer.id !in prefs.prayerEnabledIds) }
                             )
                         }
                     }
                     Spacer(Modifier.height(12.dp))
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = colors.background,
-                        border = BorderStroke(1.dp, colors.outlineVariant)
+                    LiquidGlass(
+                        radius = 16.dp,
+                        tint = 0.05f
                     ) {
                         Column(Modifier.padding(horizontal = 13.dp, vertical = 4.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -920,10 +906,9 @@ private fun PrayerReminderCard(
                     }
                     if (notificationAccess != NotificationAccess.GRANTED) {
                         Spacer(Modifier.height(12.dp))
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = colors.background,
-                            border = BorderStroke(1.dp, colors.outlineVariant)
+                        LiquidGlass(
+                            radius = 16.dp,
+                            tint = 0.05f
                         ) {
                             Row(Modifier.padding(start = 13.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
@@ -945,10 +930,9 @@ private fun PrayerReminderCard(
                     }
                     if (!exactAllowed) {
                         Spacer(Modifier.height(9.dp))
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = colors.background,
-                            border = BorderStroke(1.dp, colors.outlineVariant)
+                        LiquidGlass(
+                            radius = 16.dp,
+                            tint = 0.05f
                         ) {
                             Row(Modifier.padding(start = 13.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {

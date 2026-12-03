@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -56,7 +57,10 @@ import com.quriva.app.R
 import com.quriva.app.data.AppPreferences
 import com.quriva.app.data.KhatamPlanner
 import com.quriva.app.data.KhatamStats
+import com.quriva.app.ui.components.EditorialHeading
+import com.quriva.app.ui.components.GlassPill
 import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.theme.DisplaySerifStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -111,7 +115,14 @@ fun KhatamScreen(
 
     Surface(Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
         Scaffold(
-            modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        androidx.compose.foundation.layout.WindowInsetsSides.Top +
+                            androidx.compose.foundation.layout.WindowInsetsSides.Horizontal
+                    )
+                ),
             containerColor = colors.surface.fade(0f),
             topBar = {
                 FeatureTopBar(
@@ -151,10 +162,9 @@ fun KhatamScreen(
                         Spacer(Modifier.height(14.dp))
                     }
                     item(key = "khatam-reset") {
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = colors.surface,
-                            border = BorderStroke(1.dp, colors.outlineVariant),
+                        LiquidGlass(
+                            radius = 20.dp,
+                            tint = 0.06f,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -165,7 +175,8 @@ fun KhatamScreen(
                                     Text(
                                         "Posisi sekarang",
                                         style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.onBackground
                                     )
                                     Text(
                                         currentLabel,
@@ -174,7 +185,7 @@ fun KhatamScreen(
                                     )
                                 }
                                 TextButton(onClick = { confirmReset = true }) {
-                                    Text("Mulai ulang")
+                                    Text("Mulai ulang", color = colors.onBackground)
                                 }
                             }
                         }
@@ -182,17 +193,16 @@ fun KhatamScreen(
                     }
                 } else {
                     item(key = "khatam-start-note") {
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = colors.surfaceVariant,
-                            border = BorderStroke(1.dp, colors.outlineVariant),
+                        LiquidGlass(
+                            radius = 20.dp,
+                            tint = 0.06f,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(Modifier.padding(16.dp)) {
                                 Text(
                                     "Mulai dari posisi sekarang",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold
+                                    style = DisplaySerifStyle.copy(fontSize = 20.sp, lineHeight = 26.sp),
+                                    color = colors.onBackground
                                 )
                                 Spacer(Modifier.height(3.dp))
                                 Text(
@@ -279,7 +289,7 @@ private fun KhatamHero(stats: KhatamStats) {
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.3.sp,
-                            color = colors.onBackground.fade(.6f)
+                            color = colors.onSurfaceVariant
                         )
                         Text(
                             if (stats.started) {
@@ -288,7 +298,7 @@ private fun KhatamHero(stats: KhatamStats) {
                                 "Belum dimulai"
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = colors.onBackground.fade(.72f)
+                            color = colors.onSurfaceVariant
                         )
                     }
                     Surface(shape = CircleShape, color = colors.onBackground.fade(.12f)) {
@@ -304,14 +314,13 @@ private fun KhatamHero(stats: KhatamStats) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         "$percent",
-                        fontSize = 62.sp,
-                        fontWeight = FontWeight.Light,
-                        lineHeight = 62.sp
+                        style = DisplaySerifStyle.copy(fontSize = 64.sp, lineHeight = 64.sp),
+                        color = colors.onBackground
                     )
                     Text(
                         "%",
                         style = MaterialTheme.typography.headlineSmall,
-                        color = colors.onBackground.fade(.65f),
+                        color = colors.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 8.dp, start = 2.dp)
                     )
                     Spacer(Modifier.weight(1f))
@@ -324,7 +333,7 @@ private fun KhatamHero(stats: KhatamStats) {
                             if (stats.started) "Halaman ${stats.currentPage} dari 604"
                             else "${stats.totalVerses} ayat total",
                             style = MaterialTheme.typography.labelSmall,
-                            color = colors.onBackground.fade(.62f)
+                            color = colors.onSurfaceVariant
                         )
                     }
                 }
@@ -347,7 +356,7 @@ private fun KhatamHero(stats: KhatamStats) {
                         "Pilih target hari di bawah untuk memulai rencana khatam."
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.onBackground.fade(.74f)
+                    color = colors.onSurfaceVariant
                 )
             }
         }
@@ -357,17 +366,16 @@ private fun KhatamHero(stats: KhatamStats) {
 @Composable
 private fun KhatamTargetCard(stats: KhatamStats, onTargetSelected: (Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant),
+    LiquidGlass(
+        radius = 24.dp,
+        tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(
                 "Target khatam",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                style = DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp),
+                color = colors.onBackground
             )
             Text(
                 if (stats.started) {
@@ -384,10 +392,10 @@ private fun KhatamTargetCard(stats: KhatamStats, onTargetSelected: (Int) -> Unit
                 horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 khatamTargets.forEach { days ->
-                    FilterChip(
+                    GlassPill(
+                        text = "$days hari",
                         selected = stats.targetDays == days,
-                        onClick = { onTargetSelected(days) },
-                        label = { Text("$days hari") }
+                        onClick = { onTargetSelected(days) }
                     )
                 }
             }
@@ -398,10 +406,9 @@ private fun KhatamTargetCard(stats: KhatamStats, onTargetSelected: (Int) -> Unit
 @Composable
 private fun KhatamProjectionCard(stats: KhatamStats) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant),
+    LiquidGlass(
+        radius = 24.dp,
+        tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(16.dp)) {
@@ -409,8 +416,8 @@ private fun KhatamProjectionCard(stats: KhatamStats) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         "Proyeksi harian",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                        style = DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp),
+                        color = colors.onBackground
                     )
                     Text(
                         "Berdasarkan target ${stats.targetDays} hari",
@@ -418,19 +425,10 @@ private fun KhatamProjectionCard(stats: KhatamStats) {
                         color = colors.onSurfaceVariant
                     )
                 }
-                Surface(
-                    shape = CircleShape,
-                    color = if (stats.onTrack) colors.inverseSurface else colors.background,
-                    contentColor = if (stats.onTrack) colors.inverseOnSurface else colors.onBackground,
-                    border = if (stats.onTrack) null else BorderStroke(1.dp, colors.outlineVariant)
-                ) {
-                    Text(
-                        if (stats.onTrack) "Sesuai jalur" else "Perlu dikejar",
-                        Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                GlassPill(
+                    text = if (stats.onTrack) "Sesuai jalur" else "Perlu dikejar",
+                    selected = stats.onTrack
+                )
             }
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -464,7 +462,7 @@ private fun KhatamStat(label: String, value: String, modifier: Modifier = Modifi
     Column(
         modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(colors.background)
+            .background(colors.onBackground.fade(.06f))
             .padding(horizontal = 13.dp, vertical = 11.dp)
     ) {
         Text(
@@ -479,6 +477,7 @@ private fun KhatamStat(label: String, value: String, modifier: Modifier = Modifi
             value,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            color = colors.onBackground,
             maxLines = 2
         )
     }
@@ -487,17 +486,16 @@ private fun KhatamStat(label: String, value: String, modifier: Modifier = Modifi
 @Composable
 private fun KhatamGuideCard(stats: KhatamStats) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.outlineVariant),
+    LiquidGlass(
+        radius = 24.dp,
+        tint = 0.06f,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(
                 "Cara kerja",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                style = DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp),
+                color = colors.onBackground
             )
             Spacer(Modifier.height(9.dp))
             listOf(
@@ -507,13 +505,14 @@ private fun KhatamGuideCard(stats: KhatamStats) {
             ).forEachIndexed { index, text ->
                 Row(Modifier.padding(vertical = 4.dp)) {
                     Box(
-                        Modifier.size(22.dp).background(colors.surfaceVariant, CircleShape),
+                        Modifier.size(22.dp).background(colors.onBackground.fade(.10f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             "${index + 1}",
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = colors.onBackground
                         )
                     }
                     Spacer(Modifier.width(9.dp))

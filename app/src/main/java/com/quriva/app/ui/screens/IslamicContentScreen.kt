@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -71,7 +72,13 @@ import com.quriva.app.data.IslamicContentRepository
 import com.quriva.app.model.AsmaName
 import com.quriva.app.model.HadithItem
 import com.quriva.app.model.IslamicContentItem
+import com.quriva.app.ui.components.EditorialHeading
+import com.quriva.app.ui.components.EmptyStatePanel
+import com.quriva.app.ui.components.GlassIconButton
+import com.quriva.app.ui.components.GlassPill
+import com.quriva.app.ui.components.GlassSearchField
 import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.theme.ArabicFontFamily
 
 private enum class ContentTab(val label: String) {
@@ -122,7 +129,16 @@ fun IslamicContentScreen(prefs: AppPreferences, onBack: () -> Unit) {
     }
 
     Surface(Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        androidx.compose.foundation.layout.WindowInsetsSides.Top +
+                            androidx.compose.foundation.layout.WindowInsetsSides.Horizontal
+                    )
+                )
+        ) {
             FeatureTopBar("Koleksi Islami", "Bacaan tepercaya · tersedia offline", onBack)
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -131,73 +147,44 @@ fun IslamicContentScreen(prefs: AppPreferences, onBack: () -> Unit) {
                 item(key = "content-hero") {
                     ContentOverviewCard(
                         total = duas.size + asma.size + hadith.size,
+                        duas = duas.size,
                         favorites = prefs.contentFavorites.size
                     )
                     Spacer(Modifier.height(16.dp))
                 }
 
                 item(key = "content-search") {
-                    OutlinedTextField(
+                    GlassSearchField(
                         value = query,
                         onValueChange = { query = it },
-                        placeholder = { Text("Cari judul, arti, atau sumber") },
-                        leadingIcon = { Icon(painterResource(R.drawable.ic_search), null, Modifier.size(19.dp)) },
-                        trailingIcon = {
-                            AnimatedVisibility(query.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) {
-                                IconButton(onClick = { query = "" }) {
-                                    Icon(painterResource(R.drawable.ic_close), "Hapus pencarian", Modifier.size(18.dp))
-                                }
-                            }
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(19.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        placeholder = "Cari judul, arti, atau sumber"
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         ContentTab.entries.forEach { item ->
-                            FilterChip(
+                            GlassPill(
+                                text = item.label,
                                 selected = tab == item,
-                                onClick = { tab = item },
-                                label = { Text(item.label) }
+                                onClick = { tab = item }
                             )
                         }
-                        FilterChip(
+                        GlassPill(
+                            text = "Tersimpan",
                             selected = favoritesOnly,
-                            onClick = { favoritesOnly = !favoritesOnly },
-                            leadingIcon = {
-                                Icon(
-                                    painterResource(if (favoritesOnly) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark),
-                                    null,
-                                    Modifier.size(16.dp)
-                                )
-                            },
-                            label = { Text("Tersimpan") }
+                            onClick = { favoritesOnly = !favoritesOnly }
                         )
                     }
                     Spacer(Modifier.height(22.dp))
                 }
 
                 item(key = "result-heading") {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                        Column(Modifier.weight(1f)) {
-                            Text(tab.label, style = MaterialTheme.typography.headlineSmall)
-                            Text(
-                                if (favoritesOnly) "Koleksi yang kamu simpan" else "Ketuk kartu untuk membaca lengkap",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant
-                            )
-                        }
-                        Surface(shape = CircleShape, color = colors.surfaceVariant) {
-                            Text(
-                                resultCount.toString(),
-                                Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
-                    }
+                    EditorialHeading(
+                        title = tab.label,
+                        subtitle = if (favoritesOnly) "Koleksi yang kamu simpan" else "Ketuk kartu untuk membaca lengkap",
+                        trailing = { GlassPill(text = resultCount.toString()) }
+                    )
                     Spacer(Modifier.height(11.dp))
                 }
 
@@ -286,7 +273,7 @@ fun IslamicContentScreen(prefs: AppPreferences, onBack: () -> Unit) {
 }
 
 @Composable
-private fun ContentOverviewCard(total: Int, favorites: Int) {
+private fun ContentOverviewCard(total: Int, duas: Int, favorites: Int) {
     val colors = MaterialTheme.colorScheme
     LiquidGlass(
         radius = 27.dp,
@@ -303,11 +290,11 @@ private fun ContentOverviewCard(total: Int, favorites: Int) {
             Column(Modifier.padding(20.dp)) {
                 Text("PUSTAKA OFFLINE", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = colors.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
-                Text("$total bacaan", style = MaterialTheme.typography.headlineMedium)
+                Text("$total bacaan", style = DisplaySerifStyle.copy(fontSize = 30.sp, lineHeight = 37.sp), color = colors.onBackground)
                 Text("Doa, dzikir, nama Allah, dan hadis pilihan.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OverviewPill("97", "doa & dzikir", Modifier.weight(1f))
+                    OverviewPill(duas.toString(), "doa & dzikir", Modifier.weight(1f))
                     OverviewPill("99", "asmaul husna", Modifier.weight(1f))
                     OverviewPill(favorites.toString(), "tersimpan", Modifier.weight(1f))
                 }
@@ -321,7 +308,7 @@ private fun OverviewPill(value: String, label: String, modifier: Modifier = Modi
     val colors = MaterialTheme.colorScheme
     LiquidGlass(modifier = modifier, radius = 15.dp, tint = 0.06f) {
         Column(Modifier.padding(10.dp)) {
-            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(value, style = DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 26.sp), color = colors.onBackground)
             Text(label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -353,13 +340,13 @@ private fun ContentCard(
                     border = BorderStroke(1.dp, colors.outlineVariant)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(badge, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        Text(badge, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = colors.onBackground)
                     }
                 }
                 Spacer(Modifier.width(11.dp))
             }
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = DisplaySerifStyle.copy(fontSize = 20.sp, lineHeight = 25.sp), color = colors.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (arabic.isNotBlank()) {
                     Text(
                         arabic,
@@ -389,7 +376,7 @@ private fun ContentCard(
 @Composable
 private fun ContentSectionLabel(text: String, count: Int) {
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 13.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        Text(text, style = DisplaySerifStyle.copy(fontSize = 20.sp, lineHeight = 25.sp), color = MaterialTheme.colorScheme.onBackground)
         Spacer(Modifier.weight(1f))
         Text("$count bacaan", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -397,21 +384,12 @@ private fun ContentSectionLabel(text: String, count: Int) {
 
 @Composable
 private fun ContentEmptyState(favoritesOnly: Boolean, query: String) {
-    val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(painterResource(R.drawable.ic_book_open), null, Modifier.size(31.dp), tint = colors.onSurfaceVariant)
-        Spacer(Modifier.height(10.dp))
-        Text(
-            if (favoritesOnly) "Belum ada bacaan tersimpan" else "Bacaan tidak ditemukan",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            if (query.isNotBlank()) "Coba gunakan kata kunci lain." else "Simpan bacaan agar mudah dibuka kembali.",
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.onSurfaceVariant
-        )
-    }
+    EmptyStatePanel(
+        icon = R.drawable.ic_book_open,
+        title = if (favoritesOnly) "Belum ada bacaan tersimpan" else "Bacaan tidak ditemukan",
+        message = if (query.isNotBlank()) "Coba gunakan kata kunci lain." else "Simpan bacaan agar mudah dibuka kembali.",
+        modifier = Modifier.padding(top = 8.dp)
+    )
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -456,7 +434,7 @@ private fun DuaSheet(
             Text(item.translation, style = MaterialTheme.typography.bodyLarge)
             if (item.benefit.isNotBlank()) {
                 Spacer(Modifier.height(17.dp))
-                Surface(shape = RoundedCornerShape(18.dp), color = colors.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
+                LiquidGlass(radius = 18.dp, tint = 0.06f, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(15.dp)) {
                         DetailLabel("FAEDAH")
                         Text(item.benefit, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
@@ -573,24 +551,16 @@ private fun HadithSheet(
 private fun DetailHeader(title: String, subtitle: String, favorite: Boolean, onFavorite: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = DisplaySerifStyle.copy(fontSize = 24.sp, lineHeight = 30.sp), color = MaterialTheme.colorScheme.onBackground, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(10.dp))
-        Surface(
+        GlassIconButton(
+            icon = if (favorite) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark,
+            contentDescription = if (favorite) "Hapus dari tersimpan" else "Simpan bacaan",
             onClick = onFavorite,
-            modifier = Modifier.size(48.dp),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceVariant
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    painterResource(if (favorite) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark),
-                    if (favorite) "Hapus dari tersimpan" else "Simpan bacaan",
-                    Modifier.size(20.dp)
-                )
-            }
-        }
+            iconSize = 19.dp
+        )
     }
 }
 

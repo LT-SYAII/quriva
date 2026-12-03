@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -53,6 +54,10 @@ import androidx.compose.ui.unit.sp
 import com.quriva.app.R
 import com.quriva.app.data.AppPreferences
 import com.quriva.app.model.Bookmark
+import com.quriva.app.ui.components.EmptyStatePanel
+import com.quriva.app.ui.components.GlassIconButton
+import com.quriva.app.ui.components.GlassPill
+import com.quriva.app.ui.components.GlassSearchField
 import com.quriva.app.ui.components.LiquidGlass
 import com.quriva.app.ui.AnimatedListItem
 import com.quriva.app.ui.interactiveClickable
@@ -85,7 +90,12 @@ fun BookmarksScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        androidx.compose.foundation.layout.WindowInsetsSides.Top +
+                            androidx.compose.foundation.layout.WindowInsetsSides.Horizontal
+                    )
+                )
         ) {
             FeatureTopBar(
                 title = "Bookmark",
@@ -93,23 +103,34 @@ fun BookmarksScreen(
                 onBack = onBack,
                 actions = {
                     if (bookmarks.isNotEmpty()) {
-                        IconButton(onClick = { showClearDialog = true }, modifier = Modifier.size(48.dp)) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_delete),
-                                contentDescription = "Hapus semua bookmark",
-                                tint = colors.onSurfaceVariant,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
+                        GlassIconButton(
+                            icon = R.drawable.ic_delete,
+                            contentDescription = "Hapus semua bookmark",
+                            onClick = { showClearDialog = true },
+                            tint = colors.onSurfaceVariant,
+                            iconSize = 18.dp
+                        )
                     }
                 }
             )
 
             if (bookmarks.isNotEmpty()) {
-                OutlinedTextField(value = query, onValueChange = { query = it }, placeholder = { Text("Cari bookmark atau tag") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp))
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp)) {
-                    FilterChip(selected = folder.isBlank(), onClick = { folder = "" }, label = { Text("Semua") })
-                    folders.forEach { name -> Spacer(Modifier.size(6.dp)); FilterChip(selected = folder == name, onClick = { folder = name }, label = { Text(name) }) }
+                GlassSearchField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = "Cari bookmark atau tag",
+                    modifier = Modifier.padding(horizontal = 18.dp)
+                )
+                Row(
+                    modifier = Modifier
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp, vertical = 8.dp),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(7.dp)
+                ) {
+                    GlassPill(text = "Semua", selected = folder.isBlank(), onClick = { folder = "" })
+                    folders.forEach { name ->
+                        GlassPill(text = name, selected = folder == name, onClick = { folder = name })
+                    }
                 }
             }
 
@@ -274,41 +295,12 @@ private fun BookmarkRow(
 
 @Composable
 private fun EmptyBookmarks() {
-    val colors = MaterialTheme.colorScheme
-    Column(
+    EmptyStatePanel(
+        icon = R.drawable.ic_bookmark,
+        title = "Simpan ayat yang bermakna",
+        message = "Tekan ikon bookmark di samping ayat saat membaca. Semua bookmark tersimpan di perangkat ini.",
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 32.dp)
-            .padding(top = 72.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Surface(
-            shape = CircleShape,
-            color = Color.Transparent,
-            border = BorderStroke(1.dp, colors.outline)
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_bookmark),
-                contentDescription = null,
-                tint = colors.onBackground,
-                modifier = Modifier
-                    .padding(16.dp)
-                    .size(26.dp)
-            )
-        }
-        Spacer(Modifier.height(22.dp))
-        Text(
-            text = "Simpan ayat yang bermakna",
-            style = MaterialTheme.typography.headlineSmall,
-            color = colors.onBackground,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = "Tekan ikon bookmark di samping ayat saat membaca. Semua bookmark tersimpan di perangkat ini.",
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-    }
+            .padding(horizontal = 20.dp)
+            .padding(top = 32.dp)
+    )
 }
