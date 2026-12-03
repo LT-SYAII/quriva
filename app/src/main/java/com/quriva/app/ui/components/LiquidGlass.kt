@@ -838,41 +838,6 @@ private fun DockItemContent(
     }
 }
 
-private fun islamicPatternTile(sizePx: Int, strokePx: Float, color: Color): ImageBitmap {
-    val bitmap = ImageBitmap(sizePx, sizePx)
-    val c = sizePx / 2f
-    val r = sizePx * 0.36f
-    CanvasDrawScope().draw(
-        Density(1f),
-        LayoutDirection.Ltr,
-        androidx.compose.ui.graphics.Canvas(bitmap),
-        Size(sizePx.toFloat(), sizePx.toFloat())
-    ) {
-        val diamond = Path().apply {
-            moveTo(c, c - r)
-            lineTo(c + r, c)
-            lineTo(c, c + r)
-            lineTo(c - r, c)
-            close()
-        }
-        drawPath(diamond, color, style = Stroke(strokePx))
-        val d = r / 1.4142f
-        val square = Path().apply {
-            moveTo(c - d, c - d)
-            lineTo(c + d, c - d)
-            lineTo(c + d, c + d)
-            lineTo(c - d, c + d)
-            close()
-        }
-        drawPath(square, color, style = Stroke(strokePx))
-        drawLine(color, Offset(0f, c), Offset(c - r, c), strokePx)
-        drawLine(color, Offset(c + r, c), Offset(sizePx.toFloat(), c), strokePx)
-        drawLine(color, Offset(c, 0f), Offset(c, c - r), strokePx)
-        drawLine(color, Offset(c, c + r), Offset(c, sizePx.toFloat()), strokePx)
-    }
-    return bitmap
-}
-
 @Composable
 fun QurivaBackdrop(
     modifier: Modifier = Modifier,
@@ -881,49 +846,20 @@ fun QurivaBackdrop(
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = colors.background.luminance() < 0.4f
-    val density = LocalDensity.current
-    val tilePx = with(density) { 56.dp.toPx() }.toInt().coerceAtLeast(2)
-    val strokePx = with(density) { 1.dp.toPx() }
-    val tile = remember(dark, tilePx, strokePx) {
-        islamicPatternTile(tilePx, strokePx, if (dark) Color.White.copy(alpha = 0.045f) else Color.Black.copy(alpha = 0.05f))
-    }
-    val patternBrush = remember(tile) { ShaderBrush(ImageShader(tile, TileMode.Repeated, TileMode.Repeated)) }
-    val warm = Color(0xFFDEBE80)
-    val cool = Color(0xFF6EAA9B)
     val backdrop = rememberLayerBackdrop()
 
     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
         Box(modifier = modifier.fillMaxSize()) {
-            // Recorded layer: static background + screen content, so glass
+            // Recorded layer: solid background + screen content, so glass
             // samples scrolling cards. Glass overlays are siblings below,
             // never children: recording them here makes RenderNode reference
             // itself and crashes RenderThread (SIGSEGV).
-            Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
-                Canvas(Modifier.fillMaxSize()) {
-                    drawRect(if (dark) Color(0xFF070707) else Color(0xFFF2F2F0))
-                    drawRect(
-                        Brush.radialGradient(
-                            listOf(warm.copy(alpha = if (dark) 0.26f else 0.14f), Color.Transparent),
-                            center = Offset(size.width * 0.92f, size.height * 0.06f),
-                            radius = size.width * 0.78f
-                        )
-                    )
-                    drawRect(
-                        Brush.radialGradient(
-                            listOf(cool.copy(alpha = if (dark) 0.14f else 0.08f), Color.Transparent),
-                            center = Offset(size.width * 0.04f, size.height * 0.42f),
-                            radius = size.width * 0.72f
-                        )
-                    )
-                    drawRect(
-                        Brush.radialGradient(
-                            listOf(warm.copy(alpha = if (dark) 0.12f else 0.06f), Color.Transparent),
-                            center = Offset(size.width * 0.5f, size.height),
-                            radius = size.width * 0.8f
-                        )
-                    )
-                    drawRect(patternBrush)
-                }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(if (dark) Color.Black else Color(0xFFF2F2F0))
+                    .layerBackdrop(backdrop)
+            ) {
                 CompositionLocalProvider(LocalRecordingBackdrop provides backdrop) {
                     content()
                 }
