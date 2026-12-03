@@ -14,7 +14,6 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +41,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -620,72 +618,70 @@ private fun SectionHeader(count: Int) {
 @Composable
 private fun SurahRow(surah: SurahMeta, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Surface(
-            onClick = onClick,
-            color = Color.Transparent,
-            modifier = Modifier.fillMaxWidth()
+    Surface(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.surfaceVariant),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(43.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(colors.surfaceVariant)
-                        .border(1.dp, colors.outlineVariant, RoundedCornerShape(14.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = surah.number.toString(),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = colors.onBackground
-                    )
-                }
-                Spacer(Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = surah.latinName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.onBackground
-                    )
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        text = surah.translation + " · " + surah.ayahCount + " ayat",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = surah.nameArabic,
-                        fontFamily = ArabicFontFamily,
-                        fontSize = 23.sp,
-                        lineHeight = 31.sp,
-                        color = colors.onBackground,
-                        textAlign = TextAlign.End
-                    )
-                    Spacer(Modifier.height(1.dp))
-                    Text(
-                        text = surah.place,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = surah.number.toString(),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onBackground
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = surah.latinName,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onBackground
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = surah.translation + " · " + surah.ayahCount + " ayat",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = surah.nameArabic,
+                    fontFamily = ArabicFontFamily,
+                    fontSize = 23.sp,
+                    lineHeight = 31.sp,
+                    color = colors.onBackground,
+                    textAlign = TextAlign.End
+                )
+                Spacer(Modifier.height(1.dp))
+                Text(
+                    text = surah.place,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant
+                )
             }
         }
-        HorizontalDivider(
-            modifier = Modifier.padding(start = 77.dp, end = 20.dp),
-            color = colors.outlineVariant
-        )
     }
 }
 
@@ -693,43 +689,52 @@ private fun SurahRow(surah: SurahMeta, onClick: () -> Unit) {
 private fun SkeletonSurahRow() {
     val colors = MaterialTheme.colorScheme
     val placeholder = colors.surfaceVariant
-    Row(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 17.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 20.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outlineVariant)
     ) {
-        Box(
+        Row(
             modifier = Modifier
-                .size(43.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(placeholder)
-        )
-        Spacer(Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Box(
                 modifier = Modifier
-                    .width(150.dp)
-                    .height(14.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .background(placeholder)
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Box(
+                    modifier = Modifier
+                        .width(150.dp)
+                        .height(14.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(placeholder)
+                )
+                Spacer(Modifier.height(8.dp))
+                Box(
+                    modifier = Modifier
+                        .width(100.dp)
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(colors.onBackground.fade(0.05f))
+                )
+            }
             Box(
                 modifier = Modifier
-                    .width(100.dp)
-                    .height(10.dp)
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(colors.onBackground.fade(0.05f))
+                    .width(64.dp)
+                    .height(26.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(placeholder)
             )
         }
-        Box(
-            modifier = Modifier
-                .width(64.dp)
-                .height(26.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(placeholder)
-        )
     }
 }
 
