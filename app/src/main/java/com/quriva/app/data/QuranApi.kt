@@ -79,7 +79,7 @@ object Reciters {
         Reciter(6, "Mahmoud Khalil Al-Husary", "Murottal"),
         Reciter(9, "Mohamed Siddiq al-Minshawi", "Murattal"),
         Reciter(10, "Sa'ud ash-Shuraym", "Murottal"),
-        Reciter(11, "Mohamed al-Tablawi", "Murottal"),
+        Reciter(11, "Abdul Muhsin Al-Qasim", "Murottal"),
         Reciter(12, "Mahmoud Khalil Al-Husary", "Muallim"),
         Reciter(1, "AbdulBaset AbdulSamad", "Mujawwad"),
         Reciter(8, "Mohamed Siddiq al-Minshawi", "Mujawwad")
@@ -132,11 +132,34 @@ object QuranApi {
     private const val BASE = "https://api.quran.com/api/v4"
 
     suspend fun chapterAudioUrl(reciterId: Int, surahNumber: Int): String =
+        chapterAudio(reciterId, surahNumber).url
+
+    /**
+     * Chapter audio with verse timings. Quran.com returns the timings only when
+     * segments=true; word-level segments are ignored because the player
+     * highlights whole ayat.
+     */
+    suspend fun chapterAudio(reciterId: Int, surahNumber: Int): ChapterAudio =
         withContext(Dispatchers.IO) {
-            val json = getJson("$BASE/chapter_recitations/$reciterId/$surahNumber")
+            val json = getJson(
+                "$BASE/chapter_recitations/$reciterId/$surahNumber?segments=true"
+            )
             val file = json.optJSONObject("audio_file")
                 ?: throw IOException("Audio untuk surah ini tidak tersedia.")
-            normalizeAudioUrl(file.optString("audio_url"))
+            val url = normalizeAudioUrl(file.optString("audio_url"))
+            val timings = ArrayList<AyahTiming>()
+            val arr = file.optJSONArray("timestamps") ?: JSONArray()
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val verseKey = o.optString("verse_key")
+                val ayah = verseKey.substringAfter(':').toIntOrNull() ?: continue
+                val from = o.optLong("timestamp_from", -1L)
+                val to = o.optLong("timestamp_to", -1L)
+                if (from >= 0L && to > from) {
+                    timings += AyahTiming(ayah, from, to)
+                }
+            }
+            ChapterAudio(url = url, timings = timings.sortedBy { it.ayahNumber })
         }
 
     suspend fun ayahAudioList(reciterId: Int, surahNumber: Int): List<AyahAudio> =

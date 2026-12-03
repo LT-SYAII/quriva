@@ -144,6 +144,32 @@ data class QariCollection(
     }
 }
 
+/**
+ * Quran.com chapter recitation id whose published timings match this edition.
+ * Only Hafs editions are mapped; other riwayah recordings are different audio
+ * files, so reusing Hafs timings would desynchronise the highlight.
+ */
+fun QariCollection.quranComReciterId(recitation: Recitation): Int? {
+    if (recitation.riwayah.id != RIWAYAH_HAFS.id) return null
+    // Only ids verified against /resources/chapter_reciters are used. Some
+    // legacy ids in Reciters (for example 11) point at a different reciter on
+    // Quran.com today, so guessing would play the wrong voice.
+    return when (qari.providerSlug) {
+        "abdul-basit-abdul-samad" ->
+            if (recitation.style == RecitationStyle.MUJAWWAD) 1 else 2
+        "muhammad-siddiq-al-minshawi" ->
+            if (recitation.style == RecitationStyle.MUJAWWAD) 8 else 9
+        "mahmoud-khalil-al-hosary" -> 6
+        "mishary-alafasy" -> 7
+        "abdul-rahman-al-sudais" -> 3
+        "abu-bakr-al-shatri" -> 4
+        "hani-al-rifai" -> 5
+        "saud-al-shuraim" -> 10
+        "yasser-al-dosary" -> 97
+        else -> null
+    }
+}
+
 /** Lightweight directory entry used by "Semua qari" before detail is opened. */
 @Immutable
 data class QariSummary(
@@ -572,7 +598,8 @@ private val CURATED_WAY2QURAN: List<CuratedQari> = listOf(
         countryCode = "EG",
         photoUrl = "https://media.way2quran.com/imgs/muhammad-mahmoud-al-tablawi.jpg",
         pageUrl = "https://way2quran.com/ar/reciters/muhammad-mahmoud-al-tablawi",
-        legacyReciterId = 11,
+        // Quran.com id 11 is Abdul Muhsin Al-Qasim today, not Tablawi.
+        legacyReciterId = null,
         editions = listOf(
             CuratedEdition("hafs-an-asim", "Hafs An Asim", null, "1-114", "https://media.way2quran.com/muhammad-mahmoud-al-tablawi/hafs-an-asim/{surah}.MP3")
         )
@@ -1010,7 +1037,7 @@ class Way2QuranQariProvider : QariCatalogProvider {
  * Remote failure is non-fatal: Home keeps working with the verified snapshot.
  */
 class QariCatalogRepository private constructor(context: Context) {
-    private val cacheFile = File(context.filesDir, "qari_catalog_way2quran_v2.json")
+    private val cacheFile = File(context.filesDir, "qari_catalog_way2quran_v3.json")
     private val directoryCacheFile = File(context.filesDir, "qari_directory_way2quran_v1.json")
     private val directoryMutex = Mutex()
 

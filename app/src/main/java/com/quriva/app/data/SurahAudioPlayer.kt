@@ -76,6 +76,8 @@ class SurahAudioPlayer(context: Context) {
         private set
     var playlistSize by mutableIntStateOf(0)
         private set
+    var ayahTimings by mutableStateOf<List<AyahTiming>>(emptyList())
+        private set
 
     var repeatMode by mutableStateOf(RepeatMode.OFF)
         private set
@@ -165,6 +167,7 @@ class SurahAudioPlayer(context: Context) {
         if (ayahs.isEmpty()) return
         val action: (MediaController) -> Unit = { c ->
             errorMessage = null
+            ayahTimings = emptyList()
             val items = ayahs.map { a ->
                 buildAyahItem(
                     surahNumber,
@@ -194,10 +197,12 @@ class SurahAudioPlayer(context: Context) {
         url: String,
         startPositionMs: Long = 0L,
         source: String = "quran.com",
-        editionId: String? = null
+        editionId: String? = null,
+        timings: List<AyahTiming> = emptyList()
     ) {
         val action: (MediaController) -> Unit = { c ->
             errorMessage = null
+            ayahTimings = timings
             val extras = Bundle().apply {
                 putInt(EXTRA_SURAH, surahNumber)
                 putString(EXTRA_SURAH_NAME, surahName)
@@ -241,6 +246,7 @@ class SurahAudioPlayer(context: Context) {
         activeEditionId = null
         activeAyahNumber = 0
         playlistSize = 0
+        ayahTimings = emptyList()
     }
 
     fun toggle() {
@@ -268,6 +274,16 @@ class SurahAudioPlayer(context: Context) {
 
     fun next() { controller?.seekToNextMediaItem() }
     fun previous() { controller?.seekToPreviousMediaItem() }
+
+    fun pause() {
+        controller?.pause()
+    }
+
+    fun seekToMs(positionMs: Long) {
+        val c = controller ?: return
+        c.seekTo(positionMs.coerceAtLeast(0L))
+        syncPosition()
+    }
 
     fun seekToFraction(fraction: Float) {
         val c = controller ?: return
@@ -308,6 +324,7 @@ class SurahAudioPlayer(context: Context) {
         val c = controller ?: return
         positionMs = c.currentPosition.coerceAtLeast(0L)
         durationMs = c.duration.coerceAtLeast(0L)
+        updateTimedAyah()
     }
 
     fun release() {
@@ -360,6 +377,25 @@ class SurahAudioPlayer(context: Context) {
         activeSource = extras?.getString(EXTRA_SOURCE) ?: "quran.com"
         activeEditionId = extras?.getString(EXTRA_EDITION)
         activeAyahNumber = extras?.getInt(EXTRA_AYAH, 0) ?: 0
+        updateTimedAyah()
+    }
+
+    /**
+     * Chapter audio carries verse timings instead of one media item per ayah.
+     * Derive the highlighted ayah from the playback position. Per-ayah
+     * playlists already expose the ayah through their media item extras.
+     */
+    private fun updateTimedAyah() {
+        if (ayahTimings.isEmpty() || playlistSize > 1) return
+        val pos = positionMs
+        val match = ayahTimings.firstOrNull { pos >= it.startMs && pos < it.endMs }
+            ?: ayahTimings.lastOrNull { pos >= it.startMs }
+            ?: return
+        val previous = activeAyahNumber
+        activeAyahNumber = match.ayahNumber
+        if (match.ayahNumber != previous && previous > 0 && activeSurahNumber in 1..114) {
+            onAyahPlayed?.invoke(activeSurahNumber, match.ayahNumber)
+        }
     }
 
     private fun buildAyahItem(

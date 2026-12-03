@@ -9,6 +9,21 @@ data class AyahAudio(
     val url: String
 )
 
+/** Verse boundaries inside one chapter audio file, in milliseconds. */
+@Immutable
+data class AyahTiming(
+    val ayahNumber: Int,
+    val startMs: Long,
+    val endMs: Long
+)
+
+/** Chapter audio plus the verse timings published for that exact file. */
+@Immutable
+data class ChapterAudio(
+    val url: String,
+    val timings: List<AyahTiming> = emptyList()
+)
+
 enum class RepeatMode(val label: String) {
     OFF("Mati"),
     SURAH("Surah"),
