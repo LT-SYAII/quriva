@@ -76,7 +76,6 @@ import com.quriva.app.ui.screens.PrayerScreen
 import com.quriva.app.ui.screens.ProgressScreen
 import com.quriva.app.ui.screens.QariDetailScreen
 import com.quriva.app.ui.screens.QuranNavigationScreen
-import com.quriva.app.ui.screens.ReaderScreen
 import com.quriva.app.ui.screens.SearchScreen
 import com.quriva.app.ui.screens.SurahPlayerScreen
 import com.quriva.app.ui.screens.TajweedGuideScreen
@@ -160,8 +159,10 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
     }
 
     QurivaTheme(darkTheme = darkTheme, highContrast = prefs.highContrast, largeText = prefs.largeControls) {
+        val appText = remember(prefs.uiLanguage) {
+            AppText(resolveEnglishUi(prefs.uiLanguage))
+        }
         var showMenu by rememberSaveable { mutableStateOf(false) }
-        var showSettings by rememberSaveable { mutableStateOf(false) }
         val density = LocalDensity.current
         val navigationBarPadding = with(density) {
             WindowInsets.navigationBars.getBottom(density).toDp()
@@ -172,7 +173,7 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = navBackStackEntry?.destination?.route
         val onReader = currentRoute?.startsWith("reader") == true
-        val onPlayer = currentRoute == "player"
+        val onPlayer = currentRoute?.startsWith("player") == true || onReader
         val miniPlayerVisible = audioPlayer.activeSurahNumber in 1..114 &&
             audioPlayer.activeReciterId > 0 &&
             !onReader && !onPlayer
@@ -246,25 +247,25 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                                 items = listOf(
                                     GlassDockItem(
                                         icon = R.drawable.ic_book_open,
-                                        label = "Beranda",
+                                        label = appText.s("Beranda", "Home"),
                                         selected = selectedIndex == 0,
                                         onClick = { openTab("home") }
                                     ),
                                     GlassDockItem(
                                         icon = R.drawable.ic_search,
-                                        label = "Cari",
+                                        label = appText.s("Cari", "Search"),
                                         selected = selectedIndex == 1,
                                         onClick = { openTab("search") }
                                     ),
                                     GlassDockItem(
                                         icon = R.drawable.ic_bookmark,
-                                        label = "Simpan",
+                                        label = appText.s("Simpan", "Saved"),
                                         selected = selectedIndex == 2,
                                         onClick = { openTab("bookmarks") }
                                     ),
                                     GlassDockItem(
                                         icon = R.drawable.ic_menu,
-                                        label = "Menu",
+                                        label = appText.s("Menu", "Menu"),
                                         onClick = { showMenu = true }
                                     )
                                 )
@@ -295,8 +296,7 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                                 onOpenKhatam = { navController.navigate("khatam") },
                                 onOpenBookmarks = { navController.navigate("bookmarks") },
                                 onOpenProgress = { navController.navigate("progress") },
-                                onOpenAudioDownloads = { navController.navigate("audio-downloads") },
-                                onOpenSettings = { showSettings = true }
+                                onOpenAudioDownloads = { navController.navigate("audio-downloads") }
                             )
                         }
                         composable("baca") {
@@ -325,21 +325,37 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                                 qariId = qariId,
                                 audioPlayer = audioPlayer,
                                 onBack = { navController.popBackStack() },
-                                onOpenPlayer = { navController.navigate("player") },
+                                onOpenPlayer = { surah ->
+                                    navController.navigate(
+                                        "player?requestedSurah=" + surah + "&requestedAyah=0"
+                                    )
+                                },
                                 onOpenSurah = { number, ayah ->
                                     navController.navigate("reader/" + number + "?ayah=" + ayah)
                                 }
                             )
                         }
-                        composable("player") {
+                        composable(
+                            route = "player?requestedSurah={requestedSurah}&requestedAyah={requestedAyah}",
+                            arguments = listOf(
+                                navArgument("requestedSurah") {
+                                    type = NavType.IntType
+                                    defaultValue = 0
+                                },
+                                navArgument("requestedAyah") {
+                                    type = NavType.IntType
+                                    defaultValue = 0
+                                }
+                            )
+                        ) { entry ->
                             SurahPlayerScreen(
+                                requestedSurah = entry.arguments?.getInt("requestedSurah") ?: 0,
+                                requestedAyah = entry.arguments?.getInt("requestedAyah") ?: 0,
+                                prefs = prefs,
                                 audioPlayer = audioPlayer,
                                 onBack = { navController.popBackStack() },
                                 onOpenQari = { qariId ->
                                     navController.navigate("qari/" + Uri.encode(qariId))
-                                },
-                                onOpenReader = { surah, ayah ->
-                                    navController.navigate("reader/" + surah + "?ayah=" + ayah)
                                 }
                             )
                         }
@@ -436,13 +452,17 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                         ) { entry ->
                             val number = entry.arguments?.getInt("number") ?: 1
                             val ayah = entry.arguments?.getInt("ayah") ?: 1
-                            ReaderScreen(
-                                surahNumber = number,
-                                initialAyah = ayah,
+                            // Reading lives in the player now, so listening and
+                            // reading share one surface and one highlight.
+                            SurahPlayerScreen(
+                                requestedSurah = number,
+                                requestedAyah = ayah,
                                 prefs = prefs,
                                 audioPlayer = audioPlayer,
                                 onBack = { navController.popBackStack() },
-                                onOpenSettings = { showSettings = true }
+                                onOpenQari = { qariId ->
+                                    navController.navigate("qari/" + Uri.encode(qariId))
+                                }
                             )
                         }
                     }
@@ -450,19 +470,10 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
             }
         }
 
-        if (showSettings) {
-            SettingsSheet(
-                prefs = prefs,
-                onUpdateFound = { info ->
-                    pendingUpdate = info
-                    showSettings = false
-                },
-                onDismiss = { showSettings = false }
-            )
-        }
-
         if (showMenu) {
             AppMenuSheet(
+                text = appText,
+                prefs = prefs,
                 onDismiss = { showMenu = false },
                 onNavigate = { route ->
                     val current = navController.currentBackStackEntry?.destination?.route
@@ -471,8 +482,7 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                     } else if (current != route) {
                         navController.navigate(route) { launchSingleTop = true }
                     }
-                },
-                onOpenSettings = { showSettings = true }
+                }
             )
         }
 

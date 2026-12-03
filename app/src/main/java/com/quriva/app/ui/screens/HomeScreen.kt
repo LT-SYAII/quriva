@@ -84,8 +84,7 @@ fun HomeScreen(
     onOpenKhatam: () -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenProgress: () -> Unit,
-    onOpenAudioDownloads: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenAudioDownloads: () -> Unit
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as Application
@@ -132,8 +131,7 @@ fun HomeScreen(
             item(key = "top") {
                 HomeTopBar(
                     greeting = greeting,
-                    hijriLabel = hijriLabel,
-                    onOpenSettings = onOpenSettings
+                    hijriLabel = hijriLabel
                 )
             }
 
@@ -231,8 +229,7 @@ fun HomeScreen(
 @Composable
 private fun HomeTopBar(
     greeting: String,
-    hijriLabel: String,
-    onOpenSettings: () -> Unit
+    hijriLabel: String
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
@@ -257,21 +254,6 @@ private fun HomeTopBar(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-            }
-            Surface(
-                onClick = onOpenSettings,
-                shape = CircleShape,
-                color = colors.surfaceVariant,
-                border = BorderStroke(1.dp, colors.outlineVariant)
-            ) {
-                Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_tune),
-                        contentDescription = "Pengaturan",
-                        tint = colors.onBackground,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
             }
         }
         Spacer(Modifier.height(22.dp))

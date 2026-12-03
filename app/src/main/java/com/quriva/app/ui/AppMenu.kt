@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quriva.app.R
+import com.quriva.app.data.AppPreferences
 import com.quriva.app.ui.components.GlassIconButton
 import java.util.Locale
 
@@ -55,7 +56,8 @@ private class AppMenuEntry(
 fun AppMenuSheet(
     onDismiss: () -> Unit,
     onNavigate: (String) -> Unit,
-    onOpenSettings: () -> Unit
+    text: AppText,
+    prefs: AppPreferences
 ) {
     val colors = MaterialTheme.colorScheme
     val go: (String) -> Unit = { route ->
@@ -63,39 +65,105 @@ fun AppMenuSheet(
         onNavigate(route)
     }
     val groups = listOf(
-        "Utama" to listOf(
-            AppMenuEntry("Beranda", "Streak, qari, dan pintasan", R.drawable.ic_book_open) { go("home") },
-            AppMenuEntry("Cari ayat", "6.236 ayat, pencarian offline", R.drawable.ic_search) { go("search") }
+        text.s("Utama", "Main") to listOf(
+            AppMenuEntry(
+                text.s("Beranda", "Home"),
+                text.s("Streak, qari, dan pintasan", "Streak, reciters, and shortcuts"),
+                R.drawable.ic_book_open
+            ) { go("home") },
+            AppMenuEntry(
+                text.s("Cari ayat", "Search verses"),
+                text.s("6.236 ayat, pencarian offline", "6,236 verses, offline search"),
+                R.drawable.ic_search
+            ) { go("search") }
         ),
-        "Baca" to listOf(
-            AppMenuEntry("Baca Al-Qur'an", "114 surah, lanjutkan tilawah", R.drawable.ic_book_open) { go("baca") },
-            AppMenuEntry("Semua qari", "Direktori foto & audio", R.drawable.ic_headphones) { go("all-qari") },
-            AppMenuEntry("Juz", "30 juz Al-Qur'an", R.drawable.ic_layers) { go("juz") },
-            AppMenuEntry("Halaman mushaf", "604 halaman", R.drawable.ic_book_open) { go("pages") },
-            AppMenuEntry("Navigasi", "Hizb, rub, manzil", R.drawable.ic_navigation) { go("quran-navigation") }
+        text.s("Baca", "Read") to listOf(
+            AppMenuEntry(
+                text.s("Baca Al-Qur'an", "Read the Quran"),
+                text.s("114 surah, lanjutkan tilawah", "114 surahs, continue reciting"),
+                R.drawable.ic_book_open
+            ) { go("baca") },
+            AppMenuEntry(
+                text.s("Semua qari", "All reciters"),
+                text.s("Direktori foto & audio", "Photo and audio directory"),
+                R.drawable.ic_headphones
+            ) { go("all-qari") },
+            AppMenuEntry(
+                text.s("Juz", "Juz"),
+                text.s("30 juz Al-Qur'an", "30 parts of the Quran"),
+                R.drawable.ic_layers
+            ) { go("juz") },
+            AppMenuEntry(
+                text.s("Halaman mushaf", "Mushaf pages"),
+                text.s("604 halaman", "604 pages"),
+                R.drawable.ic_book_open
+            ) { go("pages") },
+            AppMenuEntry(
+                text.s("Navigasi", "Navigation"),
+                text.s("Hizb, rub, manzil", "Hizb, rub, manzil"),
+                R.drawable.ic_navigation
+            ) { go("quran-navigation") }
         ),
-        "Ibadah" to listOf(
-            AppMenuEntry("Salat & kiblat", "Jadwal offline dan arah", R.drawable.ic_schedule) { go("prayer") },
-            AppMenuEntry("Khatam", "Target dan proyeksi", R.drawable.ic_chart) { go("khatam") },
-            AppMenuEntry("Hafalan", "Murajaah dan audio", R.drawable.ic_book_open) { go("memorization") },
-            AppMenuEntry("Koleksi Islami", "Doa, dzikir, hadis", R.drawable.ic_bookmark) { go("islamic-content") },
-            AppMenuEntry("Kalender", "Peristiwa hijriah", R.drawable.ic_schedule) { go("islamic-calendar") },
-            AppMenuEntry("Hari Jumat", "Al-Kahf dan amalan", R.drawable.ic_notification) { go("friday") }
+        text.s("Ibadah", "Worship") to listOf(
+            AppMenuEntry(
+                text.s("Salat & kiblat", "Prayer & qibla"),
+                text.s("Jadwal offline dan arah", "Offline times and direction"),
+                R.drawable.ic_schedule
+            ) { go("prayer") },
+            AppMenuEntry(
+                text.s("Khatam", "Khatam"),
+                text.s("Target dan proyeksi", "Target and projection"),
+                R.drawable.ic_chart
+            ) { go("khatam") },
+            AppMenuEntry(
+                text.s("Hafalan", "Memorization"),
+                text.s("Murajaah dan audio", "Review and audio"),
+                R.drawable.ic_book_open
+            ) { go("memorization") },
+            AppMenuEntry(
+                text.s("Koleksi Islami", "Islamic collection"),
+                text.s("Doa, dzikir, hadis", "Duas, dhikr, hadith"),
+                R.drawable.ic_bookmark
+            ) { go("islamic-content") },
+            AppMenuEntry(
+                text.s("Kalender", "Calendar"),
+                text.s("Peristiwa hijriah", "Hijri events"),
+                R.drawable.ic_schedule
+            ) { go("islamic-calendar") },
+            AppMenuEntry(
+                text.s("Hari Jumat", "Friday"),
+                text.s("Al-Kahf dan amalan", "Al-Kahf and practices"),
+                R.drawable.ic_notification
+            ) { go("friday") }
         ),
-        "Belajar & audio" to listOf(
-            AppMenuEntry("Audio offline", "Unduh surah atau juz", R.drawable.ic_headphones) { go("audio-downloads") },
-            AppMenuEntry("Panduan tajwid", "Warna dan latihan", R.drawable.ic_tune) { go("tajweed-guide") }
+        text.s("Belajar & audio", "Learn & audio") to listOf(
+            AppMenuEntry(
+                text.s("Audio offline", "Offline audio"),
+                text.s("Unduh surah atau juz", "Download surahs or juz"),
+                R.drawable.ic_headphones
+            ) { go("audio-downloads") },
+            AppMenuEntry(
+                text.s("Panduan tajwid", "Tajweed guide"),
+                text.s("Warna dan latihan", "Colors and practice"),
+                R.drawable.ic_tune
+            ) { go("tajweed-guide") }
         ),
-        "Simpanan" to listOf(
-            AppMenuEntry("Bookmark", "Folder dan tag", R.drawable.ic_bookmark) { go("bookmarks") },
-            AppMenuEntry("Catatan", "Refleksi per ayat", R.drawable.ic_copy) { go("notes") },
-            AppMenuEntry("Aktivitas", "Streak dan ritme", R.drawable.ic_chart) { go("progress") }
-        ),
-        "Aplikasi" to listOf(
-            AppMenuEntry("Pengaturan", "Tampilan dan pengingat", R.drawable.ic_tune) {
-                onDismiss()
-                onOpenSettings()
-            }
+        text.s("Simpanan", "Saved") to listOf(
+            AppMenuEntry(
+                text.s("Bookmark", "Bookmarks"),
+                text.s("Folder dan tag", "Folders and tags"),
+                R.drawable.ic_bookmark
+            ) { go("bookmarks") },
+            AppMenuEntry(
+                text.s("Catatan", "Notes"),
+                text.s("Refleksi per ayat", "Reflections per verse"),
+                R.drawable.ic_copy
+            ) { go("notes") },
+            AppMenuEntry(
+                text.s("Aktivitas", "Activity"),
+                text.s("Streak dan ritme", "Streak and rhythm"),
+                R.drawable.ic_chart
+            ) { go("progress") }
         )
     )
 
@@ -117,19 +185,22 @@ fun AppMenuSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Menu Quriva",
+                        text = text.s("Menu Quriva", "Quriva menu"),
                         style = MaterialTheme.typography.headlineSmall,
                         color = colors.onSurface
                     )
                     Text(
-                        text = "Semua fitur dalam satu tempat.",
+                        text = text.s(
+                            "Semua fitur dalam satu tempat.",
+                            "Every feature in one place."
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant
                     )
                 }
                 GlassIconButton(
                     icon = R.drawable.ic_close,
-                    contentDescription = "Tutup menu",
+                    contentDescription = text.s("Tutup menu", "Close menu"),
                     onClick = onDismiss,
                     modifier = Modifier.size(42.dp),
                     iconSize = 17.dp
@@ -161,13 +232,16 @@ fun AppMenuSheet(
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Cari ayat",
+                            text = text.s("Cari ayat", "Search verses"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.onSurface
                         )
                         Text(
-                            text = "6.236 ayat, pencarian offline",
+                            text = text.s(
+                                "6.236 ayat, pencarian offline",
+                                "6,236 verses, offline search"
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceVariant
                         )
@@ -181,10 +255,48 @@ fun AppMenuSheet(
                 }
             }
 
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = text.s("Bahasa antarmuka", "Interface language"),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.4.sp,
+                color = colors.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    "system" to text.s("Sistem", "System"),
+                    "en" to "English",
+                    "id" to "Indonesia"
+                ).forEach { (value, label) ->
+                    val selected = prefs.uiLanguage == value
+                    Surface(
+                        onClick = { prefs.updateUiLanguage(value) },
+                        shape = CircleShape,
+                        color = if (selected) colors.onSurface else colors.surfaceVariant,
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            colors.outlineVariant
+                        )
+                    ) {
+                        Text(
+                            text = label,
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (selected) colors.surface else colors.onSurface
+                        )
+                    }
+                }
+            }
+
             groups.forEach { (title, entries) ->
                 Spacer(Modifier.height(18.dp))
                 Text(
-                    text = title.uppercase(Locale.forLanguageTag("id-ID")),
+                    text = title.uppercase(
+                        if (text.english) Locale.ENGLISH else Locale.forLanguageTag("id-ID")
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.4.sp,

@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -54,9 +55,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.quriva.app.R
 import com.quriva.app.data.QariCollection
+import com.quriva.app.data.QuranApi
 import com.quriva.app.data.Recitation
 import com.quriva.app.data.SurahAudioPlayer
 import com.quriva.app.data.isUsableQariPhoto
+import com.quriva.app.data.quranComReciterId
 import com.quriva.app.model.SurahMeta
 import com.quriva.app.ui.QariDetailViewModel
 import com.quriva.app.ui.QariDetailViewModelFactory
@@ -67,6 +70,8 @@ import com.quriva.app.ui.components.countryLabel
 import com.quriva.app.ui.theme.ArabicFontFamily
 import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.theme.fade
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 /**
  * One qari, every published edition, and the full 114-surah index. Surah rows
@@ -78,7 +83,7 @@ fun QariDetailScreen(
     qariId: String,
     audioPlayer: SurahAudioPlayer,
     onBack: () -> Unit,
-    onOpenPlayer: () -> Unit,
+    onOpenPlayer: (surah: Int) -> Unit,
     onOpenSurah: (surah: Int, ayah: Int) -> Unit
 ) {
     val context = LocalContext.current
@@ -93,6 +98,8 @@ fun QariDetailScreen(
     val collection = state.qari
 
     var selectedEditionId by rememberSaveable(qariId) { mutableStateOf<String?>(null) }
+    var startingSurah by remember { mutableStateOf<Int?>(null) }
+    val scope = rememberCoroutineScope()
     val recitation = remember(collection, selectedEditionId) {
         collection?.recitations?.firstOrNull { it.id == selectedEditionId }
             ?: collection?.preferredRecitation
@@ -102,19 +109,42 @@ fun QariDetailScreen(
     }
 
     fun playSurah(surah: SurahMeta) {
+        if (startingSurah != null) return
         val edition = recitation ?: return
         val qari = collection ?: return
         val asset = edition.audioAsset(surah.number) ?: return
-        audioPlayer.playChapterUrl(
-            surahNumber = surah.number,
-            surahName = surah.latinName,
-            reciterId = qari.playbackReciterId,
-            reciterName = qari.qari.name,
-            url = asset.url,
-            source = edition.provenance.providerId,
-            editionId = edition.id
-        )
-        onOpenPlayer()
+        startingSurah = surah.number
+        scope.launch {
+            try {
+                // Prefer the Quran.com file when it publishes timings for this
+                // exact edition, so the player can highlight ayat in sync.
+                val quranComId = qari.quranComReciterId(edition)
+                val chapter = if (quranComId != null) {
+                    try {
+                        QuranApi.chapterAudio(quranComId, surah.number)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (t: Throwable) {
+                        null
+                    }
+                } else {
+                    null
+                }
+                audioPlayer.playChapterUrl(
+                    surahNumber = surah.number,
+                    surahName = surah.latinName,
+                    reciterId = qari.playbackReciterId,
+                    reciterName = qari.qari.name,
+                    url = chapter?.url ?: asset.url,
+                    source = if (chapter != null) "quran.com" else edition.provenance.providerId,
+                    editionId = edition.id,
+                    timings = chapter?.timings.orEmpty()
+                )
+                onOpenPlayer(surah.number)
+            } finally {
+                startingSurah = null
+            }
+        }
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
@@ -254,7 +284,7 @@ fun QariDetailScreen(
                             onPlay = {
                                 if (isCurrent) {
                                     if (!audioPlayer.isPlaying) audioPlayer.toggle()
-                                    onOpenPlayer()
+                                    onOpenPlayer(surah.number)
                                 } else {
                                     playSurah(surah)
                                 }

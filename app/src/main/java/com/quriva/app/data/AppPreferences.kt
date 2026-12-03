@@ -28,6 +28,9 @@ class AppPreferences(context: Context) {
     var themeMode by mutableStateOf(prefs.getString(KEY_THEME, "system") ?: "system")
         private set
 
+    var uiLanguage by mutableStateOf(prefs.getString(KEY_UI_LANGUAGE, "system") ?: "system")
+        private set
+
     var arabicSize by mutableFloatStateOf(prefs.getFloat(KEY_ARABIC_SIZE, 27f))
         private set
 
@@ -61,7 +64,7 @@ class AppPreferences(context: Context) {
     var tafsirId by mutableIntStateOf(prefs.getInt(KEY_TAFSIR, 169))
         private set
 
-    var translationId by mutableIntStateOf(prefs.getInt(KEY_TRANSLATION, 33))
+    var translationId by mutableIntStateOf(prefs.getInt(KEY_TRANSLATION, defaultTranslationId()))
         private set
 
     var playbackSpeed by mutableFloatStateOf(prefs.getFloat(KEY_PLAYBACK_SPEED, 1.0f))
@@ -191,6 +194,15 @@ class AppPreferences(context: Context) {
     fun updateThemeMode(mode: String) {
         themeMode = mode
         prefs.edit().putString(KEY_THEME, mode).apply()
+    }
+
+    fun updateUiLanguage(language: String) {
+        val normalized = when (language) {
+            "en", "id" -> language
+            else -> "system"
+        }
+        uiLanguage = normalized
+        prefs.edit().putString(KEY_UI_LANGUAGE, normalized).apply()
     }
 
     fun updateArabicSize(sp: Float) {
@@ -998,8 +1010,14 @@ class AppPreferences(context: Context) {
     private fun todayKey(): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
+    private fun defaultTranslationId(): Int {
+        val language = Locale.getDefault().language
+        return if (language == "id" || language == "in") 33 else 20
+    }
+
     private companion object {
         const val KEY_THEME = "theme_mode"
+        const val KEY_UI_LANGUAGE = "ui_language"
         const val KEY_ARABIC_SIZE = "arabic_size"
         const val KEY_TRANSLATION_SIZE = "translation_size"
         const val KEY_SHOW_TRANSLATION = "show_translation"
