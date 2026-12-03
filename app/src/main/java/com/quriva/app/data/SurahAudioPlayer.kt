@@ -70,6 +70,8 @@ class SurahAudioPlayer(context: Context) {
         private set
     var activeSource by mutableStateOf<String?>(null)
         private set
+    var activeEditionId by mutableStateOf<String?>(null)
+        private set
     var activeAyahNumber by mutableIntStateOf(0)
         private set
     var playlistSize by mutableIntStateOf(0)
@@ -191,7 +193,8 @@ class SurahAudioPlayer(context: Context) {
         reciterName: String,
         url: String,
         startPositionMs: Long = 0L,
-        source: String = "quran.com"
+        source: String = "quran.com",
+        editionId: String? = null
     ) {
         val action: (MediaController) -> Unit = { c ->
             errorMessage = null
@@ -201,6 +204,7 @@ class SurahAudioPlayer(context: Context) {
                 putInt(EXTRA_RECITER, reciterId)
                 putString(EXTRA_RECITER_NAME, reciterName)
                 putString(EXTRA_SOURCE, source)
+                putString(EXTRA_EDITION, editionId)
                 putInt(EXTRA_AYAH, 0)
             }
             val item = MediaItem.Builder()
@@ -234,6 +238,7 @@ class SurahAudioPlayer(context: Context) {
         durationMs = 0L
         currentTitle = null
         activeSurahNumber = 0
+        activeEditionId = null
         activeAyahNumber = 0
         playlistSize = 0
     }
@@ -353,6 +358,7 @@ class SurahAudioPlayer(context: Context) {
         activeReciterId = extras?.getInt(EXTRA_RECITER, 0) ?: 0
         activeReciterName = extras?.getString(EXTRA_RECITER_NAME)
         activeSource = extras?.getString(EXTRA_SOURCE) ?: "quran.com"
+        activeEditionId = extras?.getString(EXTRA_EDITION)
         activeAyahNumber = extras?.getInt(EXTRA_AYAH, 0) ?: 0
     }
 
@@ -400,6 +406,7 @@ class SurahAudioPlayer(context: Context) {
         const val EXTRA_RECITER = "reciter_id"
         const val EXTRA_RECITER_NAME = "reciter_name"
         const val EXTRA_SOURCE = "audio_source"
+        const val EXTRA_EDITION = "recitation_edition"
         const val EXTRA_AYAH = "ayah_number"
         const val EXTRA_VERSE_KEY = "verse_key"
 

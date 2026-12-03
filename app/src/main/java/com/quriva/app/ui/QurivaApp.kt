@@ -78,6 +78,7 @@ import com.quriva.app.ui.screens.QariDetailScreen
 import com.quriva.app.ui.screens.QuranNavigationScreen
 import com.quriva.app.ui.screens.ReaderScreen
 import com.quriva.app.ui.screens.SearchScreen
+import com.quriva.app.ui.screens.SurahPlayerScreen
 import com.quriva.app.ui.screens.TajweedGuideScreen
 import com.quriva.app.ui.theme.QurivaTheme
 
@@ -171,9 +172,10 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = navBackStackEntry?.destination?.route
         val onReader = currentRoute?.startsWith("reader") == true
+        val onPlayer = currentRoute == "player"
         val miniPlayerVisible = audioPlayer.activeSurahNumber in 1..114 &&
             audioPlayer.activeReciterId > 0 &&
-            !onReader
+            !onReader && !onPlayer
         val dockPadding = baseDockPadding + if (miniPlayerVisible) 76.dp else 0.dp
 
         CompositionLocalProvider(
@@ -214,60 +216,60 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
 
             QurivaBackdrop(
                 bottomBar = { backdrop ->
-                    // The dock keeps its exact geometry; the mini player floats
-                    // above it with an offset so it never moves the dock.
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
-                            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-                    ) {
-                        if (miniPlayerVisible) {
-                            MiniAudioPlayer(
-                                audioPlayer = audioPlayer,
-                                backdrop = backdrop,
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .offset(y = (-72).dp),
-                                onOpen = {
-                                    if (!onReader) {
-                                        val surah = audioPlayer.activeSurahNumber.coerceIn(1, 114)
-                                        val ayah = audioPlayer.activeAyahNumber.coerceAtLeast(1)
-                                        navController.navigate("reader/" + surah + "?ayah=" + ayah)
+                    // The full-screen player is immersive: no dock or mini
+                    // player. Every other route keeps the dock geometry.
+                    if (!onPlayer) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                        ) {
+                            if (miniPlayerVisible) {
+                                MiniAudioPlayer(
+                                    audioPlayer = audioPlayer,
+                                    backdrop = backdrop,
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .offset(y = (-72).dp),
+                                    onOpen = {
+                                        if (!onReader) {
+                                            navController.navigate("player") { launchSingleTop = true }
+                                        }
                                     }
-                                }
-                            )
-                        }
-                        GlassBottomDock(
-                            backdrop = backdrop,
-                            selectedIndex = selectedIndex,
-                            items = listOf(
-                                GlassDockItem(
-                                    icon = R.drawable.ic_book_open,
-                                    label = "Beranda",
-                                    selected = selectedIndex == 0,
-                                    onClick = { openTab("home") }
-                                ),
-                                GlassDockItem(
-                                    icon = R.drawable.ic_search,
-                                    label = "Cari",
-                                    selected = selectedIndex == 1,
-                                    onClick = { openTab("search") }
-                                ),
-                                GlassDockItem(
-                                    icon = R.drawable.ic_bookmark,
-                                    label = "Simpan",
-                                    selected = selectedIndex == 2,
-                                    onClick = { openTab("bookmarks") }
-                                ),
-                                GlassDockItem(
-                                    icon = R.drawable.ic_menu,
-                                    label = "Menu",
-                                    onClick = { showMenu = true }
+                                )
+                            }
+                            GlassBottomDock(
+                                backdrop = backdrop,
+                                selectedIndex = selectedIndex,
+                                items = listOf(
+                                    GlassDockItem(
+                                        icon = R.drawable.ic_book_open,
+                                        label = "Beranda",
+                                        selected = selectedIndex == 0,
+                                        onClick = { openTab("home") }
+                                    ),
+                                    GlassDockItem(
+                                        icon = R.drawable.ic_search,
+                                        label = "Cari",
+                                        selected = selectedIndex == 1,
+                                        onClick = { openTab("search") }
+                                    ),
+                                    GlassDockItem(
+                                        icon = R.drawable.ic_bookmark,
+                                        label = "Simpan",
+                                        selected = selectedIndex == 2,
+                                        onClick = { openTab("bookmarks") }
+                                    ),
+                                    GlassDockItem(
+                                        icon = R.drawable.ic_menu,
+                                        label = "Menu",
+                                        onClick = { showMenu = true }
+                                    )
                                 )
                             )
-                        )
+                        }
                     }
                 }
             ) {
@@ -323,8 +325,21 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                                 qariId = qariId,
                                 audioPlayer = audioPlayer,
                                 onBack = { navController.popBackStack() },
+                                onOpenPlayer = { navController.navigate("player") },
                                 onOpenSurah = { number, ayah ->
                                     navController.navigate("reader/" + number + "?ayah=" + ayah)
+                                }
+                            )
+                        }
+                        composable("player") {
+                            SurahPlayerScreen(
+                                audioPlayer = audioPlayer,
+                                onBack = { navController.popBackStack() },
+                                onOpenQari = { qariId ->
+                                    navController.navigate("qari/" + Uri.encode(qariId))
+                                },
+                                onOpenReader = { surah, ayah ->
+                                    navController.navigate("reader/" + surah + "?ayah=" + ayah)
                                 }
                             )
                         }
