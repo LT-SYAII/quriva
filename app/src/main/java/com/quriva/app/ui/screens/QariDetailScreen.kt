@@ -57,6 +57,7 @@ import com.quriva.app.R
 import com.quriva.app.data.QariCollection
 import com.quriva.app.data.Recitation
 import com.quriva.app.data.SurahAudioPlayer
+import com.quriva.app.data.isUsableQariPhoto
 import com.quriva.app.model.SurahMeta
 import com.quriva.app.ui.QariDetailViewModel
 import com.quriva.app.ui.QariDetailViewModelFactory
@@ -107,7 +108,11 @@ fun QariDetailScreen(
         ) {
             FeatureTopBar(
                 title = collection?.qari?.name ?: "Qari",
-                subtitle = "Foto asli dari Way2Quran",
+                subtitle = if (isUsableQariPhoto(collection?.qari?.portraitUrl)) {
+                    "Foto asli dari Way2Quran"
+                } else {
+                    "Profil qari dari Way2Quran"
+                },
                 onBack = onBack
             )
 
@@ -251,8 +256,13 @@ fun QariDetailScreen(
 
                 item(key = "credit") {
                     val providerName = recitation?.provenance?.providerName ?: "Way2Quran"
+                    val photoCredit = if (isUsableQariPhoto(collection?.qari?.portraitUrl)) {
+                        "Foto & metadata qari: Way2Quran."
+                    } else {
+                        "Metadata qari: Way2Quran."
+                    }
                     Text(
-                        text = "Foto & metadata qari: Way2Quran. Audio: " + providerName + ".",
+                        text = photoCredit + " Audio: " + providerName + ".",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant,
                         modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)
@@ -287,6 +297,7 @@ private fun QariHero(
     val flag = countryFlag(collection.qari.countryCode)
     val country = countryLabel(collection.qari.countryCode)
     val coverage = recitation?.surahCount ?: 0
+    val hasPhoto = isUsableQariPhoto(collection.qari.portraitUrl)
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Spacer(Modifier.height(8.dp))
@@ -328,6 +339,14 @@ private fun QariHero(
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.onSurfaceVariant
                 )
+                if (!hasPhoto) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Belum ada foto asli di Way2Quran.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant
+                    )
+                }
             }
         }
 
@@ -351,7 +370,11 @@ private fun QariHero(
                         color = colors.onBackground
                     )
                     Text(
-                        text = "Sumber foto dan data qari ini",
+                        text = if (hasPhoto) {
+                            "Sumber foto dan data qari ini"
+                        } else {
+                            "Sumber data qari ini"
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant
                     )
@@ -478,7 +501,7 @@ private fun SurahHeader(recitation: Recitation?, loading: Boolean) {
                 )
             }
         }
-        if (recitation != null) {
+        if (recitation != null && recitation.surahCount in 1 until 114) {
             Spacer(Modifier.height(12.dp))
             LinearProgressIndicator(
                 progress = { (recitation.surahCount / 114f).coerceIn(0f, 1f) },
