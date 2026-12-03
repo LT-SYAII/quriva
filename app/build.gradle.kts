@@ -1,5 +1,9 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
+// Dev prereleases can skip R8 when the build host cannot keep a 40-minute
+// minify task alive. Production release builds keep minification enabled.
+val fastDevRelease = providers.gradleProperty("qurivaFastDevRelease").isPresent
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -36,6 +40,10 @@ android {
         }
         create("devRelease") {
             initWith(getByName("release"))
+            if (fastDevRelease) {
+                isMinifyEnabled = false
+                isShrinkResources = false
+            }
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
             resValue("string", "app_name", "Quriva Dev")
