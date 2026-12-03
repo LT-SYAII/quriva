@@ -52,6 +52,7 @@ import com.quriva.app.data.AppPreferences
 import com.quriva.app.data.IslamicCalendar
 import com.quriva.app.data.QariCollection
 import com.quriva.app.data.SurahAudioPlayer
+import com.quriva.app.data.isUsableQariPhoto
 import com.quriva.app.ui.HomeViewModel
 import com.quriva.app.ui.HomeViewModelFactory
 import com.quriva.app.ui.ProgressViewModel
@@ -96,6 +97,7 @@ fun HomeScreen(
     val stats = remember(prefs.readingProgress) { ProgressViewModel.compute(prefs) }
     val qaris = remember(qariState.featured, qariState.all) {
         qariState.featured.ifEmpty { qariState.all }
+            .filter { isUsableQariPhoto(it.qari.portraitUrl) }
     }
     val hijriLabel = remember(prefs.hijriAdjustment) {
         IslamicCalendar.hijriLabel(IslamicCalendar.today(prefs.hijriAdjustment))
@@ -206,6 +208,23 @@ fun HomeScreen(
                 )
             }
         }
+
+        // Keeps scrolling content readable beneath the transparent status bar.
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(safeTop + 10.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            colors.background.copy(alpha = 0.96f),
+                            colors.background.copy(alpha = 0.84f),
+                            Color.Transparent
+                        )
+                    )
+                )
+        )
     }
 }
 

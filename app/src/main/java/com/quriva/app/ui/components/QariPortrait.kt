@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
+import com.quriva.app.data.isUsableQariPhoto
 import com.quriva.app.ui.LocalReduceMotion
 import java.util.Locale
 
@@ -44,9 +45,7 @@ fun QariPortrait(
 ) {
     val context = LocalContext.current
     val reduceMotion = LocalReduceMotion.current
-    val validUrl = portraitUrl
-        ?.trim()
-        ?.takeIf { it.isNotBlank() && !it.contains("small-logo", ignoreCase = true) }
+    val validUrl = portraitUrl?.trim()?.takeIf { isUsableQariPhoto(it) }
     val clipped = modifier.size(size).clip(shape)
 
     if (validUrl == null) {

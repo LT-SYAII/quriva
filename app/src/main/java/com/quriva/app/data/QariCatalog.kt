@@ -6,10 +6,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -163,6 +166,39 @@ data class QariDirectoryPage(
     val fromFallback: Boolean = false
 )
 
+/**
+ * A provider portrait is usable only when it points at a real photo. Way2Quran
+ * uses small-logo.png and social-media-logo.jpg for reciters without one, so
+ * those placeholders must never be treated as a portrait.
+ */
+fun isUsableQariPhoto(url: String?): Boolean {
+    val value = url?.trim().orEmpty()
+    if (value.isEmpty()) return false
+    val lower = value.lowercase(Locale.ROOT)
+    return PLACEHOLDER_PHOTO_MARKERS.none { marker -> lower.contains(marker) }
+}
+
+private val PLACEHOLDER_PHOTO_MARKERS = listOf(
+    "small-logo",
+    "social-media-logo",
+    "way2quran-icon",
+    "main-logo",
+    "default-logo",
+    "placeholder"
+)
+
+/** Maps a full collection to the lightweight directory shape. */
+fun QariCollection.toSummary(): QariSummary = QariSummary(
+    id = qari.id,
+    slug = qari.providerSlug ?: qari.id,
+    name = qari.name,
+    arabicName = qari.arabicName,
+    portraitUrl = qari.portraitUrl?.takeIf { isUsableQariPhoto(it) },
+    countryCode = qari.countryCode,
+    providerProfileUrl = qari.providerProfileUrl,
+    provenance = qari.provenance
+)
+
 enum class VerificationStatus { SOURCE_VERIFIED, UNVERIFIED }
 
 @Immutable
@@ -247,6 +283,8 @@ object QariCatalogStore {
 
 private const val WAY2QURAN_BASE = "https://way2quran.com/api/public/v1"
 private const val CACHE_MAX_AGE_MS = 24L * 60L * 60L * 1000L
+private const val WAY2QURAN_DIRECTORY_PAGE_SIZE = 100
+private const val WAY2QURAN_DIRECTORY_MAX_PAGES = 20
 
 private val WAY2QURAN_USAGE =
     "Metadata dan foto dari Way2Quran Public API v1. Audio dialirkan dari media.way2quran.com; " +
@@ -744,6 +782,7 @@ class Way2QuranQariProvider : QariCatalogProvider {
     override val sourceUrl = WAY2QURAN_BASE
 
     private val audioSemaphore = Semaphore(4)
+    private val directorySemaphore = Semaphore(4)
 
     override suspend fun fetch(): QariProviderResult = fetchCurated()
 
@@ -780,24 +819,7 @@ class Way2QuranQariProvider : QariCatalogProvider {
             }
         }
         val root = JSONObject(getText(WAY2QURAN_BASE + "/reciters?" + params))
-        val data = root.optJSONArray("data") ?: JSONArray()
-        val provenance = way2QuranProvenance()
-        val items = ArrayList<QariSummary>(data.length())
-        for (i in 0 until data.length()) {
-            val item = data.optJSONObject(i) ?: continue
-            val slug = item.stringOrNull("slug") ?: continue
-            val name = item.stringOrNull("nameEn") ?: continue
-            items += QariSummary(
-                id = "way2quran:" + slug,
-                slug = slug,
-                name = name,
-                arabicName = item.stringOrNull("nameAr"),
-                portraitUrl = item.stringOrNull("photoUrl")?.takeUnless { it.contains("small-logo") },
-                countryCode = item.stringOrNull("countryCode"),
-                providerProfileUrl = item.stringOrNull("pageUrl"),
-                provenance = provenance
-            )
-        }
+        val items = parseDirectoryItems(root, way2QuranProvenance())
         val pagination = root.optJSONObject("pagination")
         QariDirectoryPage(
             items = items,
@@ -805,6 +827,77 @@ class Way2QuranQariProvider : QariCatalogProvider {
             totalPages = pagination?.optInt("totalPages", 1) ?: 1,
             totalItems = pagination?.optInt("totalItems", items.size) ?: items.size
         )
+    }
+
+    /**
+     * Loads every directory page once so the app can search locally and show
+     * only reciters whose provider entry has a real portrait. A full refresh is
+     * about 14 requests per day, far below Way2Quran's daily limit.
+     */
+    suspend fun fetchFullDirectory(): List<QariSummary> = coroutineScope {
+        val provenance = way2QuranProvenance()
+        val first = fetchDirectoryPage(1)
+        val totalPages = first.optJSONObject("pagination")?.optInt("totalPages", 1) ?: 1
+        if (totalPages > WAY2QURAN_DIRECTORY_MAX_PAGES) {
+            throw IOException(
+                "Direktori Way2Quran melebihi " + WAY2QURAN_DIRECTORY_MAX_PAGES + " halaman."
+            )
+        }
+        val roots = if (totalPages <= 1) {
+            listOf(first)
+        } else {
+            listOf(first) + (2..totalPages).map { page ->
+                async { fetchDirectoryPage(page) }
+            }.awaitAll()
+        }
+        roots.asSequence()
+            .flatMap { root -> parseDirectoryItems(root, provenance).asSequence() }
+            .distinctBy { it.slug }
+            .toList()
+    }
+
+    private suspend fun fetchDirectoryPage(page: Int): JSONObject =
+        directorySemaphore.withPermit {
+            var lastError: Throwable? = null
+            repeat(2) { attempt ->
+                try {
+                    return@withPermit JSONObject(getText(directoryUrl(page)))
+                } catch (t: Throwable) {
+                    lastError = t
+                    if (attempt == 0) delay(400)
+                }
+            }
+            throw IOException("Halaman direktori " + page + " gagal dimuat.", lastError)
+        }
+
+    private fun directoryUrl(page: Int): String =
+        WAY2QURAN_BASE + "/reciters?page=" + page +
+            "&pageSize=" + WAY2QURAN_DIRECTORY_PAGE_SIZE
+
+    private fun parseDirectoryItems(
+        root: JSONObject,
+        provenance: ContentProvenance
+    ): List<QariSummary> {
+        val data = root.optJSONArray("data") ?: return emptyList()
+        val items = ArrayList<QariSummary>(data.length())
+        for (i in 0 until data.length()) {
+            val item = data.optJSONObject(i) ?: continue
+            val slug = item.stringOrNull("slug") ?: continue
+            val name = item.stringOrNull("nameEn") ?: continue
+            val photo = item.stringOrNull("photoUrl")
+            if (!isUsableQariPhoto(photo)) continue
+            items += QariSummary(
+                id = "way2quran:" + slug,
+                slug = slug,
+                name = name,
+                arabicName = item.stringOrNull("nameAr"),
+                portraitUrl = photo,
+                countryCode = item.stringOrNull("countryCode"),
+                providerProfileUrl = item.stringOrNull("pageUrl"),
+                provenance = provenance
+            )
+        }
+        return items
     }
 
     private suspend fun fetchOne(curated: CuratedQari, provenance: ContentProvenance): QariCollection {
@@ -821,7 +914,7 @@ class Way2QuranQariProvider : QariCatalogProvider {
             arabicName = detail.stringOrNull("nameAr") ?: curated.arabicName,
             legacyReciterId = curated.legacyReciterId,
             providerSlug = curated.slug,
-            portraitUrl = detail.stringOrNull("photoUrl")?.takeUnless { it.contains("small-logo") }
+            portraitUrl = detail.stringOrNull("photoUrl")?.takeIf { isUsableQariPhoto(it) }
                 ?: curated.photoUrl,
             countryCode = detail.stringOrNull("countryCode") ?: curated.countryCode,
             providerProfileUrl = detail.stringOrNull("pageUrl") ?: curated.pageUrl,
@@ -846,7 +939,7 @@ class Way2QuranQariProvider : QariCatalogProvider {
                 name = detail.stringOrNull("nameEn") ?: prettifySlug(slug),
                 arabicName = detail.stringOrNull("nameAr"),
                 providerSlug = slug,
-                portraitUrl = detail.stringOrNull("photoUrl")?.takeUnless { it.contains("small-logo") },
+                portraitUrl = detail.stringOrNull("photoUrl")?.takeIf { isUsableQariPhoto(it) },
                 countryCode = detail.stringOrNull("countryCode"),
                 providerProfileUrl = detail.stringOrNull("pageUrl"),
                 provenance = provenance
@@ -918,6 +1011,11 @@ class Way2QuranQariProvider : QariCatalogProvider {
  */
 class QariCatalogRepository private constructor(context: Context) {
     private val cacheFile = File(context.filesDir, "qari_catalog_way2quran_v2.json")
+    private val directoryCacheFile = File(context.filesDir, "qari_directory_way2quran_v1.json")
+    private val directoryMutex = Mutex()
+
+    @Volatile
+    private var directoryCache: List<QariSummary>? = null
     private val way2quran = Way2QuranQariProvider()
     private val mp3quran = Mp3QuranQariProvider()
     private val bundled = BundledQariProvider
@@ -1013,33 +1111,125 @@ class QariCatalogRepository private constructor(context: Context) {
         QariCatalogStore.findById(qariId)
     }
 
+    @Suppress("UNUSED_PARAMETER")
     suspend fun searchDirectory(
         query: String,
         page: Int,
         pageSize: Int = 30
     ): QariDirectoryPage = withContext(Dispatchers.IO) {
-        try {
-            way2quran.fetchPage(page, query, pageSize)
-        } catch (t: Throwable) {
-            val fallback = bundled.snapshot().qaris.map { collection ->
-                QariSummary(
-                    id = collection.qari.id,
-                    slug = collection.qari.providerSlug ?: collection.qari.id,
-                    name = collection.qari.name,
-                    arabicName = collection.qari.arabicName,
-                    portraitUrl = collection.qari.portraitUrl,
-                    countryCode = collection.qari.countryCode,
-                    providerProfileUrl = collection.qari.providerProfileUrl,
-                    provenance = collection.qari.provenance
+        val directory = loadDirectory()
+        val needle = query.trim()
+        val items = if (needle.isEmpty()) {
+            directory.items
+        } else {
+            directory.items.filter { entry ->
+                entry.name.contains(needle, ignoreCase = true) ||
+                    entry.arabicName?.contains(needle) == true ||
+                    entry.slug.contains(needle, ignoreCase = true)
+            }
+        }
+        QariDirectoryPage(
+            items = items,
+            page = 1,
+            totalPages = 1,
+            totalItems = items.size,
+            fromFallback = directory.fromFallback
+        )
+    }
+
+    private data class DirectorySnapshot(
+        val items: List<QariSummary>,
+        val fromFallback: Boolean
+    )
+
+    /**
+     * Returns the photo-bearing directory once per process. A fresh disk cache
+     * avoids network work; a stale cache is still used when the provider is
+     * offline so the screen never silently loses qaris.
+     */
+    private suspend fun loadDirectory(): DirectorySnapshot = directoryMutex.withLock {
+        directoryCache?.let { return@withLock DirectorySnapshot(it, false) }
+        readDirectoryCache(CACHE_MAX_AGE_MS)?.let { cached ->
+            directoryCache = cached
+            return@withLock DirectorySnapshot(cached, false)
+        }
+        val remote = runCatching { way2quran.fetchFullDirectory() }.getOrNull()
+        if (!remote.isNullOrEmpty()) {
+            val ordered = prioritizeCurated(remote)
+            directoryCache = ordered
+            writeDirectoryCache(ordered)
+            return@withLock DirectorySnapshot(ordered, false)
+        }
+        readDirectoryCache(Long.MAX_VALUE)?.let { stale ->
+            directoryCache = stale
+            return@withLock DirectorySnapshot(stale, false)
+        }
+        val fallback = bundled.snapshot().qaris
+            .map { it.toSummary() }
+            .filter { isUsableQariPhoto(it.portraitUrl) }
+        DirectorySnapshot(fallback, true)
+    }
+
+    /** Keeps the twelve Home qaris at the top of the full directory. */
+    private fun prioritizeCurated(items: List<QariSummary>): List<QariSummary> {
+        val curatedSlugs = CURATED_WAY2QURAN.map { it.slug }.toSet()
+        val (known, rest) = items.partition { it.slug in curatedSlugs }
+        return known + rest
+    }
+
+    private fun readDirectoryCache(maxAgeMs: Long): List<QariSummary>? {
+        return try {
+            if (!directoryCacheFile.exists()) return null
+            val age = System.currentTimeMillis() - directoryCacheFile.lastModified()
+            if (age > maxAgeMs) return null
+            val root = JSONObject(directoryCacheFile.readText())
+            if (root.optInt("version", 0) != 1) return null
+            val retrievedAt = root.optLong("retrievedAtMs", directoryCacheFile.lastModified())
+            val provenance = way2QuranProvenance(retrievedAt)
+            val array = root.optJSONArray("items") ?: return null
+            val items = ArrayList<QariSummary>(array.length())
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val slug = item.stringOrNull("slug") ?: continue
+                val name = item.stringOrNull("name") ?: continue
+                val portrait = item.stringOrNull("portraitUrl")
+                if (!isUsableQariPhoto(portrait)) continue
+                items += QariSummary(
+                    id = item.stringOrNull("id") ?: ("way2quran:" + slug),
+                    slug = slug,
+                    name = name,
+                    arabicName = item.stringOrNull("arabicName"),
+                    portraitUrl = portrait,
+                    countryCode = item.stringOrNull("countryCode"),
+                    providerProfileUrl = item.stringOrNull("providerProfileUrl"),
+                    provenance = provenance
                 )
-            }.filter { query.isBlank() || it.name.contains(query, true) || it.arabicName?.contains(query) == true }
-            QariDirectoryPage(
-                items = fallback,
-                page = 1,
-                totalPages = 1,
-                totalItems = fallback.size,
-                fromFallback = true
-            )
+            }
+            items.ifEmpty { null }
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
+    private fun writeDirectoryCache(items: List<QariSummary>) {
+        runCatching {
+            val root = JSONObject()
+            root.put("version", 1)
+            root.put("retrievedAtMs", System.currentTimeMillis())
+            val array = JSONArray()
+            items.forEach { entry ->
+                val item = JSONObject()
+                item.put("id", entry.id)
+                item.put("slug", entry.slug)
+                item.put("name", entry.name)
+                entry.arabicName?.let { item.put("arabicName", it) }
+                entry.portraitUrl?.let { item.put("portraitUrl", it) }
+                entry.countryCode?.let { item.put("countryCode", it) }
+                entry.providerProfileUrl?.let { item.put("providerProfileUrl", it) }
+                array.put(item)
+            }
+            root.put("items", array)
+            directoryCacheFile.writeText(root.toString())
         }
     }
 

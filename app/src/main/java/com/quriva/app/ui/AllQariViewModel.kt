@@ -48,7 +48,7 @@ class AllQariViewModel(application: Application) : AndroidViewModel(application)
         _state.value = _state.value.copy(query = query)
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
-            delay(400)
+            delay(150)
             loadFirst(query)
         }
     }

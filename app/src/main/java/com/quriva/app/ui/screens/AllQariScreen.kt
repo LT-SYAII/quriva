@@ -58,11 +58,13 @@ import com.quriva.app.ui.components.QariPortrait
 import com.quriva.app.ui.components.countryFlag
 import com.quriva.app.ui.components.countryLabel
 import com.quriva.app.ui.theme.fade
+import java.text.NumberFormat
+import java.util.Locale
 
 /**
- * Searchable directory over the full Way2Quran reciter list. The curated Home
- * catalog stays instant; this screen pages the provider only when opened and
- * debounces typing so the daily request budget is respected.
+ * Searchable directory over the full Way2Quran reciter list. Only reciters
+ * whose provider entry has a real portrait are shown; the full photo-bearing
+ * list is cached for a day and searched locally.
  */
 @Composable
 fun AllQariScreen(
@@ -87,9 +89,9 @@ fun AllQariScreen(
             FeatureTopBar(
                 title = "Semua qari",
                 subtitle = if (state.totalItems > 0) {
-                    state.totalItems.toString() + " qari di Way2Quran"
+                    formatDirectoryCount(state.totalItems) + " qari berfoto · Way2Quran"
                 } else {
-                    "Direktori Way2Quran"
+                    "Direktori foto Way2Quran"
                 },
                 onBack = onBack
             )
@@ -195,17 +197,21 @@ fun AllQariScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = if (state.error != null) {
-                                    "Direktori gagal dimuat"
-                                } else {
-                                    "Qari tidak ditemukan"
+                                text = when {
+                                    state.error != null -> "Direktori gagal dimuat"
+                                    state.query.isNotBlank() -> "Qari berfoto tidak ditemukan"
+                                    else -> "Belum ada qari berfoto"
                                 },
                                 style = MaterialTheme.typography.titleMedium,
                                 color = colors.onBackground
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = state.error ?: "Coba kata kunci lain.",
+                                text = state.error ?: if (state.query.isNotBlank()) {
+                                    "Qari tanpa foto asli tidak ditampilkan. Coba nama lain."
+                                } else {
+                                    "Coba muat ulang direktori."
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.onSurfaceVariant,
                                 textAlign = TextAlign.Center
@@ -276,10 +282,16 @@ fun AllQariScreen(
                             )
                         }
                         Text(
+                            text = "Hanya qari dengan foto asli yang ditampilkan.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 22.dp)
+                        )
+                        Text(
                             text = "Data & foto: Way2Quran",
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 22.dp, bottom = 6.dp)
+                            modifier = Modifier.padding(top = 3.dp, bottom = 6.dp)
                         )
                     }
                 }
@@ -287,6 +299,9 @@ fun AllQariScreen(
         }
     }
 }
+
+private fun formatDirectoryCount(value: Int): String =
+    NumberFormat.getIntegerInstance(Locale.forLanguageTag("id-ID")).format(value)
 
 @Composable
 private fun DirectoryRow(qari: QariSummary, onClick: () -> Unit) {
