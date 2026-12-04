@@ -297,7 +297,8 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                                 onOpenKhatam = { navController.navigate("khatam") },
                                 onOpenBookmarks = { navController.navigate("bookmarks") },
                                 onOpenProgress = { navController.navigate("progress") },
-                                onOpenAudioDownloads = { navController.navigate("audio-downloads") }
+                                onOpenAudioDownloads = { navController.navigate("audio-downloads") },
+                                onOpenSettings = { navController.navigate("settings") }
                             )
                         }
                         composable("baca") {
@@ -444,6 +445,7 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                         composable("settings") {
                             SettingsScreen(
                                 prefs = prefs,
+                                onUpdateFound = { pendingUpdate = it },
                                 onBack = { navController.popBackStack() }
                             )
                         }
