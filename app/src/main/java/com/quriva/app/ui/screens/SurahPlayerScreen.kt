@@ -3,6 +3,7 @@ package com.quriva.app.ui.screens
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -815,42 +816,48 @@ private fun PlayerTopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 8.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Surface(
             onClick = onBack,
             shape = CircleShape,
-            color = colors.surfaceVariant
+            color = colors.surfaceVariant,
+            border = BorderStroke(1.dp, colors.outlineVariant)
         ) {
-            Box(modifier = Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                 Icon(
                     painter = painterResource(R.drawable.ic_chevron_down),
                     contentDescription = text.s("Tutup pemutar", "Close player"),
-                    tint = colors.onBackground,
+                    tint = colors.onSurface,
                     modifier = Modifier.size(20.dp)
                 )
             }
         }
         Column(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = if (isPlaying) {
-                    text.s("SEDANG DIPUTAR", "NOW PLAYING")
+                    text.s("Sedang diputar", "Now playing")
                 } else {
-                    text.s("PEMUTAR", "PLAYER")
+                    text.s("Pemutar surah", "Surah player")
                 },
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.6.sp,
-                color = colors.onSurfaceVariant
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.2.sp,
+                color = colors.onSurfaceVariant,
+                maxLines = 1
             )
+            Spacer(Modifier.height(2.dp))
             Text(
                 text = surahName,
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurfaceVariant.fade(0.7f),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -858,13 +865,14 @@ private fun PlayerTopBar(
         Surface(
             onClick = onOptions,
             shape = CircleShape,
-            color = colors.surfaceVariant
+            color = colors.surfaceVariant,
+            border = BorderStroke(1.dp, colors.outlineVariant)
         ) {
-            Box(modifier = Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                 Icon(
                     painter = painterResource(R.drawable.ic_tune),
                     contentDescription = text.s("Opsi lirik", "Lyrics options"),
-                    tint = colors.onBackground,
+                    tint = colors.onSurface,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -889,25 +897,24 @@ private fun PlayerSectionSwitch(
             color = colors.surfaceVariant,
             border = BorderStroke(1.dp, colors.outlineVariant)
         ) {
-            Row(modifier = Modifier.padding(3.dp)) {
+            Row(
+                modifier = Modifier.padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 listOf(false to text.s("Cover", "Cover"), true to text.s("Ayat", "Verses"))
                     .forEach { (value, label) ->
                         val selected = lyrics == value
                         Surface(
                             onClick = { onSelect(value) },
                             shape = CircleShape,
-                            color = if (selected) colors.onBackground else Color.Transparent
+                            color = if (selected) colors.onSurface else Color.Transparent
                         ) {
                             Text(
                                 text = label,
-                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = if (selected) {
-                                    FontWeight.SemiBold
-                                } else {
-                                    FontWeight.Normal
-                                },
-                                color = if (selected) colors.background else colors.onSurfaceVariant
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (selected) colors.surface else colors.onSurfaceVariant
                             )
                         }
                     }
@@ -934,216 +941,180 @@ private fun PlayerCoverPane(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(8.dp))
-        if (qariCollection != null &&
-            isUsableQariPhoto(qariCollection.qari.portraitUrl)
+        Spacer(Modifier.height(10.dp))
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp),
+            shape = RoundedCornerShape(30.dp),
+            color = colors.surfaceVariant,
+            border = BorderStroke(1.dp, colors.outlineVariant)
         ) {
-            QariPortrait(
-                name = qariName,
-                portraitUrl = qariCollection.qari.portraitUrl,
-                size = 228.dp,
-                shape = RoundedCornerShape(30.dp),
-                contentDescription = text.s("Foto " + qariName, "Photo of " + qariName)
-            )
-        } else {
-            Surface(
-                modifier = Modifier.size(228.dp),
-                shape = RoundedCornerShape(30.dp),
-                color = colors.surfaceVariant,
-                border = BorderStroke(1.dp, colors.outlineVariant)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(18.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
+                if (qariCollection != null &&
+                    isUsableQariPhoto(qariCollection.qari.portraitUrl)
                 ) {
-                    Text(
-                        text = surahArabic,
-                        fontFamily = ArabicFontFamily,
-                        fontSize = 46.sp,
-                        lineHeight = 60.sp,
-                        color = colors.onBackground,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1
+                    QariPortrait(
+                        name = qariName,
+                        portraitUrl = qariCollection.qari.portraitUrl,
+                        size = 220.dp,
+                        shape = RoundedCornerShape(24.dp),
+                        contentDescription = text.s("Foto " + qariName, "Photo of " + qariName)
                     )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = surahName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.onBackground,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = text.s("Surah ", "Surah ") + displayNumber,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.onSurfaceVariant
-                    )
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .size(220.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(colors.surface)
+                            .padding(20.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = surahArabic.ifBlank { "۞" },
+                            fontFamily = ArabicFontFamily,
+                            fontSize = 52.sp,
+                            lineHeight = 64.sp,
+                            color = colors.onSurface,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = text.s("Surah ", "Surah ") + displayNumber,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(24.dp))
         Text(
             text = surahName.ifBlank { text.s("Tilawah", "Recitation") },
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.Bold,
-            color = colors.onBackground,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.onSurface,
             textAlign = TextAlign.Center,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
         if (surahArabic.isNotBlank()) {
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = surahArabic,
                 fontFamily = ArabicFontFamily,
-                fontSize = 22.sp,
-                lineHeight = 32.sp,
+                fontSize = 28.sp,
+                lineHeight = 38.sp,
                 color = colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 1
             )
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(10.dp))
         Text(
             text = qariName,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.onBackground,
+            fontWeight = FontWeight.Medium,
+            color = colors.onSurface,
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+        Spacer(Modifier.height(2.dp))
         Text(
-            text = qariMeta,
-            style = MaterialTheme.typography.labelMedium,
+            text = qariMeta.ifBlank { credit },
+            style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
 
-        Spacer(Modifier.height(16.dp))
-        if (qariCollection != null) {
-            Surface(
-                onClick = { onOpenQari(qariCollection.qari.id) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                color = colors.surface,
-                border = BorderStroke(1.dp, colors.outlineVariant)
+        Spacer(Modifier.height(20.dp))
+        Surface(
+            onClick = { if (qariCollection != null) onOpenQari(qariCollection.qari.id) },
+            enabled = qariCollection != null,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = colors.surfaceVariant,
+            border = BorderStroke(1.dp, colors.outlineVariant)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                if (qariCollection != null) {
                     QariPortrait(
                         name = qariCollection.qari.name,
                         portraitUrl = qariCollection.qari.portraitUrl,
-                        size = 48.dp,
-                        shape = RoundedCornerShape(15.dp)
+                        size = 44.dp,
+                        shape = CircleShape
                     )
-                    Spacer(Modifier.width(10.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = text.s("TENTANG QARI", "ABOUT THE RECITER"),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.1.sp,
-                            color = colors.onSurfaceVariant
-                        )
-                        Text(
-                            text = qariCollection.qari.name,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.onBackground,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = buildString {
-                                val country = countryLabel(qariCollection.qari.countryCode)
-                                if (!country.isNullOrBlank()) {
-                                    append(countryFlag(qariCollection.qari.countryCode) ?: "")
-                                    append(country)
-                                    append(" · ")
-                                }
-                                append(qariCollection.recitations.size)
-                                append(text.s(" edisi", " editions"))
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.onSurfaceVariant,
-                            maxLines = 1
-                        )
+                } else {
+                    Surface(shape = CircleShape, color = colors.surface) {
+                        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_headphones),
+                                contentDescription = null,
+                                tint = colors.onSurface,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (qariCollection != null) {
+                            text.s("Qari", "Reciter")
+                        } else {
+                            text.s("Qari default", "Default reciter")
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant
+                    )
+                    Text(
+                        text = qariCollection?.qari?.name ?: qariName,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (qariCollection != null) {
                     Icon(
                         painter = painterResource(R.drawable.ic_arrow_forward),
                         contentDescription = text.s("Buka halaman qari", "Open reciter page"),
                         tint = colors.onSurfaceVariant,
-                        modifier = Modifier.size(17.dp)
+                        modifier = Modifier.size(16.dp)
                     )
-                }
-            }
-        } else {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                color = colors.surface,
-                border = BorderStroke(1.dp, colors.outlineVariant)
-            ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(shape = CircleShape, color = colors.surfaceVariant) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_headphones),
-                            contentDescription = null,
-                            tint = colors.onBackground,
-                            modifier = Modifier.padding(10.dp).size(18.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = text.s("QARI DEFAULT", "DEFAULT RECITER"),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.1.sp,
-                            color = colors.onSurfaceVariant
-                        )
-                        Text(
-                            text = qariName,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.onBackground,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = text.s(
-                                "Pilih qari dari direktori untuk mengganti.",
-                                "Pick a reciter from the directory to change."
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.onSurfaceVariant,
-                            maxLines = 1
-                        )
-                    }
                 }
             }
         }
 
-        Spacer(Modifier.height(10.dp))
-        Text(
-            text = credit,
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(vertical = 4.dp)
-        )
-        Spacer(Modifier.height(16.dp))
+        if (qariMeta.isNotBlank() && qariMeta != credit) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = credit,
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+        }
+        Spacer(Modifier.height(18.dp))
     }
 }
 
@@ -1176,43 +1147,19 @@ private fun PlayerBottomBar(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .padding(top = 6.dp, bottom = 8.dp)
+            .padding(top = 8.dp, bottom = 10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (isUsableQariPhoto(portraitUrl)) {
-                QariPortrait(
-                    name = qariName,
-                    portraitUrl = portraitUrl,
-                    size = 48.dp,
-                    shape = RoundedCornerShape(14.dp)
-                )
-            } else {
-                Surface(
-                    modifier = Modifier.size(48.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    color = colors.surfaceVariant,
-                    border = BorderStroke(1.dp, colors.outlineVariant)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_headphones),
-                            contentDescription = null,
-                            tint = colors.onBackground,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = surahName.ifBlank { text.s("Tilawah", "Recitation") },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = colors.onBackground,
+                    color = colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = buildString {
                         append(qariName)
@@ -1225,30 +1172,38 @@ private fun PlayerBottomBar(
                             }
                         )
                     },
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
             if (isBuffering) {
-                Text(
-                    text = text.s("Memuat…", "Loading…"),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.onSurfaceVariant
-                )
+                Surface(
+                    shape = CircleShape,
+                    color = colors.surfaceVariant,
+                    border = BorderStroke(1.dp, colors.outlineVariant)
+                ) {
+                    Text(
+                        text = text.s("Memuat", "Loading"),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant
+                    )
+                }
             }
         }
 
+        Spacer(Modifier.height(8.dp))
         Slider(
             value = fraction,
             onValueChange = onScrub,
             onValueChangeFinished = onScrubFinished,
             enabled = duration > 0L,
             colors = SliderDefaults.colors(
-                thumbColor = colors.onBackground,
-                activeTrackColor = colors.onBackground,
-                inactiveTrackColor = colors.onBackground.fade(0.18f)
+                thumbColor = colors.onSurface,
+                activeTrackColor = colors.onSurface,
+                inactiveTrackColor = colors.outlineVariant
             )
         )
         Row(modifier = Modifier.fillMaxWidth()) {
@@ -1265,93 +1220,101 @@ private fun PlayerBottomBar(
             )
         }
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onToggleRepeat, modifier = Modifier.size(44.dp)) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_repeat),
-                    contentDescription = if (repeatOn) {
-                        text.s("Matikan ulang surah", "Turn off surah repeat")
-                    } else {
-                        text.s("Ulangi surah", "Repeat surah")
-                    },
-                    tint = if (repeatOn) colors.onBackground else colors.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
+            Box(modifier = Modifier.width(56.dp), contentAlignment = Alignment.CenterStart) {
+                Surface(
+                    onClick = onCycleSpeed,
+                    shape = CircleShape,
+                    color = colors.surfaceVariant,
+                    border = BorderStroke(1.dp, colors.outlineVariant)
+                ) {
+                    Text(
+                        text = formatSpeed(speed),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onSurface
+                    )
+                }
             }
+
+            Spacer(Modifier.weight(1f))
             IconButton(
                 onClick = onPrevious,
                 enabled = previousNumber != null,
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier.size(44.dp)
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_skip_previous),
                     contentDescription = text.s("Sebelumnya", "Previous"),
-                    tint = if (previousNumber != null) {
-                        colors.onBackground
-                    } else {
-                        colors.onSurfaceVariant.fade(0.35f)
-                    },
-                    modifier = Modifier.size(26.dp)
+                    tint = if (previousNumber != null) colors.onSurface else colors.onSurfaceVariant.fade(0.35f),
+                    modifier = Modifier.size(28.dp)
                 )
             }
+            Spacer(Modifier.width(8.dp))
             Surface(
                 onClick = onTogglePlayback,
                 shape = CircleShape,
-                color = colors.onBackground,
-                modifier = Modifier.size(70.dp)
+                color = colors.onSurface,
+                modifier = Modifier.size(64.dp)
             ) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Icon(
                         painter = painterResource(
                             if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play
                         ),
-                        contentDescription = if (isPlaying) {
-                            text.s("Jeda", "Pause")
-                        } else {
-                            text.s("Putar", "Play")
-                        },
-                        tint = colors.background,
-                        modifier = Modifier.size(27.dp)
+                        contentDescription = if (isPlaying) text.s("Jeda", "Pause") else text.s("Putar", "Play"),
+                        tint = colors.surface,
+                        modifier = Modifier.size(28.dp)
                     )
                 }
             }
+            Spacer(Modifier.width(8.dp))
             IconButton(
                 onClick = onNext,
                 enabled = nextNumber != null,
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier.size(44.dp)
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_skip_next),
                     contentDescription = text.s("Berikutnya", "Next"),
-                    tint = if (nextNumber != null) {
-                        colors.onBackground
-                    } else {
-                        colors.onSurfaceVariant.fade(0.35f)
-                    },
-                    modifier = Modifier.size(26.dp)
+                    tint = if (nextNumber != null) colors.onSurface else colors.onSurfaceVariant.fade(0.35f),
+                    modifier = Modifier.size(28.dp)
                 )
             }
-            Surface(
-                onClick = onCycleSpeed,
-                shape = CircleShape,
-                color = colors.surfaceVariant
-            ) {
-                Text(
-                    text = formatSpeed(speed),
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onBackground
-                )
+            Spacer(Modifier.weight(1f))
+
+            Box(modifier = Modifier.width(56.dp), contentAlignment = Alignment.CenterEnd) {
+                Surface(
+                    onClick = onToggleRepeat,
+                    shape = CircleShape,
+                    color = if (repeatOn) colors.onSurface else colors.surfaceVariant,
+                    border = if (repeatOn) null else BorderStroke(1.dp, colors.outlineVariant)
+                ) {
+                    Box(
+                        modifier = Modifier.size(40.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_repeat),
+                            contentDescription = if (repeatOn) {
+                                text.s("Matikan ulang surah", "Turn off surah repeat")
+                            } else {
+                                text.s("Ulangi surah", "Repeat surah")
+                            },
+                            tint = if (repeatOn) colors.surface else colors.onSurface,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
             }
         }
         playbackError?.let { error ->
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = error,
                 style = MaterialTheme.typography.labelSmall,

@@ -18,7 +18,7 @@ android {
         applicationId = "com.quriva.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 34
+        versionCode = 35
         versionName = "2.8.0"
 
         vectorDrawables {
