@@ -36,7 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quriva.app.R
-import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.AnimatedListItem
 
@@ -59,7 +59,7 @@ fun PagesScreen(
                 )
         ) {
             FeatureTopBar("Halaman Mushaf", "604 halaman · Madinah", onBack)
-            LiquidGlass(
+            EditorialCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
@@ -95,7 +95,7 @@ fun PagesScreen(
             ) {
                 itemsIndexed(pages, key = { _, page -> page }) { index, page ->
                     AnimatedListItem(index = index) {
-                        LiquidGlass(
+                        EditorialCard(
                             onClick = { onOpenPage(page) },
                             modifier = Modifier.fillMaxWidth(),
                             radius = 16.dp,
@@ -104,8 +104,9 @@ fun PagesScreen(
                             Column(modifier = Modifier.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
                                     "$page",
-                                    style = DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 26.sp),
-                                    color = colors.onBackground,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.onSurface,
                                     textAlign = TextAlign.Center
                                 )
                                 Text("Hal.", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)

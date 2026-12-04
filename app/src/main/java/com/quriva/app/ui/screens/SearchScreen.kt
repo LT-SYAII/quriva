@@ -66,7 +66,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.quriva.app.R
 import com.quriva.app.model.SearchResult
-import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.AnimatedListItem
 import com.quriva.app.ui.SearchViewModel
 import com.quriva.app.ui.SearchViewModelFactory
@@ -138,10 +138,10 @@ fun SearchScreen(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = if ((colors.background.red * 0.2126f + colors.background.green * 0.7152f + colors.background.blue * 0.0722f) < 0.4f) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.72f),
-                    unfocusedContainerColor = if ((colors.background.red * 0.2126f + colors.background.green * 0.7152f + colors.background.blue * 0.0722f) < 0.4f) Color.White.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.58f),
-                    focusedBorderColor = colors.onBackground.fade(0.28f),
-                    unfocusedBorderColor = if ((colors.background.red * 0.2126f + colors.background.green * 0.7152f + colors.background.blue * 0.0722f) < 0.4f) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.45f),
+                    focusedContainerColor = colors.surfaceVariant,
+                    unfocusedContainerColor = colors.surfaceVariant,
+                    focusedBorderColor = colors.outline,
+                    unfocusedBorderColor = colors.outlineVariant,
                     cursorColor = colors.onSurface
                 )
             )
@@ -256,7 +256,7 @@ private fun SearchResultRow(
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()

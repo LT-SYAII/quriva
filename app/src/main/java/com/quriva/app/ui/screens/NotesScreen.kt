@@ -45,8 +45,8 @@ import androidx.compose.ui.unit.dp
 import com.quriva.app.R
 import com.quriva.app.data.AppPreferences
 import com.quriva.app.ui.components.EmptyStatePanel
-import com.quriva.app.ui.components.GlassSearchField
-import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.components.EditorialSearchField
+import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.AnimatedListItem
 import com.quriva.app.ui.interactiveClickable
 
@@ -79,7 +79,7 @@ fun NotesScreen(
             )
 
             if (notes.isNotEmpty()) {
-                GlassSearchField(
+                EditorialSearchField(
                     value = query,
                     onValueChange = { query = it },
                     placeholder = "Cari catatan",
@@ -100,7 +100,7 @@ fun NotesScreen(
                 LazyColumn(modifier = Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(bottom = LocalDockPadding.current)) {
                     itemsIndexed(visible, key = { _, note -> "${note.surahNumber}:${note.ayahNumber}" }) { index, note ->
                         AnimatedListItem(index = index) {
-                            LiquidGlass(
+                            EditorialCard(
                                 onClick = { onOpenAyah(note.surahNumber, note.ayahNumber) },
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
                                 radius = 20.dp,

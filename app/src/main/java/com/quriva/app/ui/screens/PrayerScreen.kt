@@ -103,8 +103,8 @@ import com.quriva.app.data.PrayerMethod
 import com.quriva.app.data.PrayerReminderScheduler
 import com.quriva.app.data.PrayerTimes
 import com.quriva.app.ui.components.EditorialHeading
-import com.quriva.app.ui.components.GlassPill
-import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.components.EditorialPill
+import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.theme.DisplaySerifStyle
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -324,7 +324,7 @@ private fun NextPrayerHero(
         ((next.millis - now).coerceIn(0L, 6L * 60 * 60 * 1000) / (6f * 60 * 60 * 1000)).coerceIn(0f, 1f)
     }
     val progress by animateFloatAsState(progressTarget, tween(800), label = "nextPrayerProgress")
-    LiquidGlass(
+    EditorialCard(
         modifier = Modifier.fillMaxWidth(),
         radius = 28.dp,
         tint = 0.22f
@@ -365,7 +365,7 @@ private fun NextPrayerHero(
                         )
                     }
                     if (remindersEnabled) {
-                        GlassPill(text = "Pengingat aktif")
+                        EditorialPill(text = "Pengingat aktif")
                     }
                 }
                 Spacer(Modifier.height(20.dp))
@@ -427,7 +427,7 @@ private fun DayScheduleCard(
             timeZone = TimeZone.getTimeZone(zoneId)
         }.format(Date(now))
     }
-    LiquidGlass(
+    EditorialCard(
         radius = 24.dp,
         tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
@@ -435,10 +435,10 @@ private fun DayScheduleCard(
         Column(Modifier.padding(vertical = 8.dp)) {
             Row(Modifier.padding(horizontal = 17.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Jadwal hari ini", style = DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp), color = colors.onBackground)
+                    Text("Jadwal hari ini", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
                     Text(dateLabel, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 }
-                GlassPill(text = "Offline")
+                EditorialPill(text = "Offline")
             }
             times.forEachIndexed { index, time ->
                 val isNext = next?.prayer == time.prayer && next.millis == time.millis
@@ -509,13 +509,13 @@ private fun PrayerSettingsCard(
     onAsrChanged: (Boolean) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         radius = 24.dp,
         tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text("Lokasi & metode", style = DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp), color = colors.onBackground)
+            Text("Lokasi & metode", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
             Text(
                 "Pilih kota terdekat agar jadwal lebih akurat.",
                 style = MaterialTheme.typography.labelSmall,
@@ -663,7 +663,7 @@ private fun QiblaCard(city: PrayerCity) {
     val angleToQibla = ((qibla - heading + 540.0) % 360.0) - 180.0
     val aligned = sensorReady && abs(angleToQibla) <= 4.0
 
-    LiquidGlass(
+    EditorialCard(
         radius = 24.dp,
         tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
@@ -671,14 +671,14 @@ private fun QiblaCard(city: PrayerCity) {
         Column(Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Arah Kiblat", style = DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp), color = colors.onBackground)
+                    Text("Arah Kiblat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
                     Text(
                         "Ka'bah · $rounded° dari utara",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant
                     )
                 }
-                GlassPill(text = "${city.name} · ${city.timeZoneId.substringAfterLast('/')}")
+                EditorialPill(text = "${city.name} · ${city.timeZoneId.substringAfterLast('/')}")
             }
             Spacer(Modifier.height(16.dp))
             Box(
@@ -827,7 +827,7 @@ private fun PrayerReminderCard(
     onOpenExactAlarmSettings: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         radius = 24.dp,
         tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
@@ -835,7 +835,7 @@ private fun PrayerReminderCard(
         Column(Modifier.padding(16.dp).animateContentSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Pengingat salat", style = DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp), color = colors.onBackground)
+                    Text("Pengingat salat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
                     Text(
                         "Notifikasi offline sesuai jadwal kota",
                         style = MaterialTheme.typography.labelSmall,
@@ -853,7 +853,7 @@ private fun PrayerReminderCard(
                         horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         listOf(0, 5, 10, 15, 20).forEach { minutes ->
-                            GlassPill(
+                            EditorialPill(
                                 text = if (minutes == 0) "Tepat waktu" else "$minutes menit",
                                 selected = prefs.prayerReminderMinutes == minutes,
                                 onClick = { onMinutes(minutes) }
@@ -867,7 +867,7 @@ private fun PrayerReminderCard(
                         horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         listOf(Prayer.FAJR, Prayer.DHUHR, Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA).forEach { prayer ->
-                            GlassPill(
+                            EditorialPill(
                                 text = prayer.label,
                                 selected = prayer.id in prefs.prayerEnabledIds,
                                 onClick = { onPrayerToggle(prayer, prayer.id !in prefs.prayerEnabledIds) }
@@ -875,7 +875,7 @@ private fun PrayerReminderCard(
                         }
                     }
                     Spacer(Modifier.height(12.dp))
-                    LiquidGlass(
+                    EditorialCard(
                         radius = 16.dp,
                         tint = 0.05f
                     ) {
@@ -906,7 +906,7 @@ private fun PrayerReminderCard(
                     }
                     if (notificationAccess != NotificationAccess.GRANTED) {
                         Spacer(Modifier.height(12.dp))
-                        LiquidGlass(
+                        EditorialCard(
                             radius = 16.dp,
                             tint = 0.05f
                         ) {
@@ -930,7 +930,7 @@ private fun PrayerReminderCard(
                     }
                     if (!exactAllowed) {
                         Spacer(Modifier.height(9.dp))
-                        LiquidGlass(
+                        EditorialCard(
                             radius = 16.dp,
                             tint = 0.05f
                         ) {

@@ -56,9 +56,9 @@ import com.quriva.app.data.AppPreferences
 import com.quriva.app.model.Bookmark
 import com.quriva.app.ui.components.EmptyStatePanel
 import com.quriva.app.ui.components.GlassIconButton
-import com.quriva.app.ui.components.GlassPill
-import com.quriva.app.ui.components.GlassSearchField
-import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.components.EditorialPill
+import com.quriva.app.ui.components.EditorialSearchField
+import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.AnimatedListItem
 import com.quriva.app.ui.interactiveClickable
 import com.quriva.app.ui.theme.ArabicFontFamily
@@ -115,7 +115,7 @@ fun BookmarksScreen(
             )
 
             if (bookmarks.isNotEmpty()) {
-                GlassSearchField(
+                EditorialSearchField(
                     value = query,
                     onValueChange = { query = it },
                     placeholder = "Cari bookmark atau tag",
@@ -127,9 +127,9 @@ fun BookmarksScreen(
                         .padding(horizontal = 18.dp, vertical = 8.dp),
                     horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(7.dp)
                 ) {
-                    GlassPill(text = "Semua", selected = folder.isBlank(), onClick = { folder = "" })
+                    EditorialPill(text = "Semua", selected = folder.isBlank(), onClick = { folder = "" })
                     folders.forEach { name ->
-                        GlassPill(text = name, selected = folder == name, onClick = { folder = name })
+                        EditorialPill(text = name, selected = folder == name, onClick = { folder = name })
                     }
                 }
             }
@@ -211,7 +211,7 @@ private fun BookmarkRow(
     onEdit: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
         radius = 21.dp,

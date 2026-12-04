@@ -58,8 +58,8 @@ import com.quriva.app.data.AppPreferences
 import com.quriva.app.data.KhatamPlanner
 import com.quriva.app.data.KhatamStats
 import com.quriva.app.ui.components.EditorialHeading
-import com.quriva.app.ui.components.GlassPill
-import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.components.EditorialPill
+import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.theme.DisplaySerifStyle
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -162,7 +162,7 @@ fun KhatamScreen(
                         Spacer(Modifier.height(14.dp))
                     }
                     item(key = "khatam-reset") {
-                        LiquidGlass(
+                        EditorialCard(
                             radius = 20.dp,
                             tint = 0.06f,
                             modifier = Modifier.fillMaxWidth()
@@ -193,7 +193,7 @@ fun KhatamScreen(
                     }
                 } else {
                     item(key = "khatam-start-note") {
-                        LiquidGlass(
+                        EditorialCard(
                             radius = 20.dp,
                             tint = 0.06f,
                             modifier = Modifier.fillMaxWidth()
@@ -201,8 +201,9 @@ fun KhatamScreen(
                             Column(Modifier.padding(16.dp)) {
                                 Text(
                                     "Mulai dari posisi sekarang",
-                                    style = DisplaySerifStyle.copy(fontSize = 20.sp, lineHeight = 26.sp),
-                                    color = colors.onBackground
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.onSurface
                                 )
                                 Spacer(Modifier.height(3.dp))
                                 Text(
@@ -253,7 +254,7 @@ fun KhatamScreen(
 private fun KhatamHero(stats: KhatamStats) {
     val colors = MaterialTheme.colorScheme
     val percent = (stats.percent * 100).roundToInt()
-    LiquidGlass(
+    EditorialCard(
         modifier = Modifier.fillMaxWidth(),
         radius = 28.dp,
         tint = 0.22f
@@ -366,7 +367,7 @@ private fun KhatamHero(stats: KhatamStats) {
 @Composable
 private fun KhatamTargetCard(stats: KhatamStats, onTargetSelected: (Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         radius = 24.dp,
         tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
@@ -374,8 +375,9 @@ private fun KhatamTargetCard(stats: KhatamStats, onTargetSelected: (Int) -> Unit
         Column(Modifier.padding(16.dp)) {
             Text(
                 "Target khatam",
-                style = DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp),
-                color = colors.onBackground
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onSurface
             )
             Text(
                 if (stats.started) {
@@ -392,7 +394,7 @@ private fun KhatamTargetCard(stats: KhatamStats, onTargetSelected: (Int) -> Unit
                 horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 khatamTargets.forEach { days ->
-                    GlassPill(
+                    EditorialPill(
                         text = "$days hari",
                         selected = stats.targetDays == days,
                         onClick = { onTargetSelected(days) }
@@ -406,7 +408,7 @@ private fun KhatamTargetCard(stats: KhatamStats, onTargetSelected: (Int) -> Unit
 @Composable
 private fun KhatamProjectionCard(stats: KhatamStats) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         radius = 24.dp,
         tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
@@ -416,8 +418,9 @@ private fun KhatamProjectionCard(stats: KhatamStats) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         "Proyeksi harian",
-                        style = DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp),
-                        color = colors.onBackground
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onSurface
                     )
                     Text(
                         "Berdasarkan target ${stats.targetDays} hari",
@@ -425,7 +428,7 @@ private fun KhatamProjectionCard(stats: KhatamStats) {
                         color = colors.onSurfaceVariant
                     )
                 }
-                GlassPill(
+                EditorialPill(
                     text = if (stats.onTrack) "Sesuai jalur" else "Perlu dikejar",
                     selected = stats.onTrack
                 )
@@ -486,7 +489,7 @@ private fun KhatamStat(label: String, value: String, modifier: Modifier = Modifi
 @Composable
 private fun KhatamGuideCard(stats: KhatamStats) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         radius = 24.dp,
         tint = 0.06f,
         modifier = Modifier.fillMaxWidth()
@@ -494,8 +497,9 @@ private fun KhatamGuideCard(stats: KhatamStats) {
         Column(Modifier.padding(16.dp)) {
             Text(
                 "Cara kerja",
-                style = DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp),
-                color = colors.onBackground
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onSurface
             )
             Spacer(Modifier.height(9.dp))
             listOf(

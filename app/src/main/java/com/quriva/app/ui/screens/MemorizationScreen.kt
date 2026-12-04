@@ -85,8 +85,8 @@ import com.quriva.app.model.MemorizationEntry
 import com.quriva.app.model.MemorizationStatus
 import com.quriva.app.ui.components.EditorialHeading
 import com.quriva.app.ui.components.EmptyStatePanel
-import com.quriva.app.ui.components.GlassPill
-import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.components.EditorialPill
+import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.theme.ArabicFontFamily
 import kotlinx.coroutines.Dispatchers
@@ -176,7 +176,7 @@ fun MemorizationScreen(
                 item(key = "session") {
                     SectionEyebrow("SUSUN SESI", "Pilih surah dan rentang ayat")
                     Spacer(Modifier.height(10.dp))
-                    LiquidGlass(
+                    EditorialCard(
                         radius = 24.dp,
                         tint = 0.10f,
                         modifier = Modifier.fillMaxWidth()
@@ -256,14 +256,14 @@ fun MemorizationScreen(
                     }
 
                     Spacer(Modifier.height(20.dp))
-                    Text("Status hafalan", style = DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp), color = colors.onBackground)
+                    Text("Status hafalan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
                     Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         MemorizationStatus.entries.forEach { item ->
-                            GlassPill(
+                            EditorialPill(
                                 text = item.label,
                                 selected = status == item,
                                 onClick = { status = item }
@@ -351,7 +351,7 @@ fun MemorizationScreen(
                 item(key = "repeat") {
                     SectionEyebrow("PENGULANGAN", "Dengarkan, tirukan, lalu tandai progres")
                     Spacer(Modifier.height(10.dp))
-                    LiquidGlass(
+                    EditorialCard(
                         radius = 24.dp,
                         tint = 0.18f,
                         modifier = Modifier.fillMaxWidth()
@@ -488,7 +488,7 @@ fun MemorizationScreen(
                     EditorialHeading(
                         title = "Daftar Hafalan",
                         subtitle = "Ketuk untuk membuka kembali sesi",
-                        trailing = { GlassPill(text = prefs.memorizationEntries.size.toString()) }
+                        trailing = { EditorialPill(text = prefs.memorizationEntries.size.toString()) }
                     )
                     Spacer(Modifier.height(12.dp))
                 }
@@ -532,7 +532,7 @@ private fun SectionEyebrow(label: String, subtitle: String) {
 @Composable
 private fun DueReviewCard(entries: List<MemorizationEntry>, onSelect: (MemorizationEntry) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         radius = 26.dp,
         tint = 0.18f,
         modifier = Modifier.fillMaxWidth()
@@ -582,7 +582,7 @@ private fun RangeLabel(label: String, value: Int, total: Int) {
 @Composable
 private fun PracticeToggle(label: String, hidden: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         onClick = onClick,
         modifier = modifier,
         radius = 18.dp,
@@ -612,7 +612,7 @@ private fun PracticeAyahCard(
     onReveal: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         onClick = onReveal,
         radius = 22.dp,
         tint = 0.08f,
@@ -660,7 +660,7 @@ private fun PracticeAyahCard(
 @Composable
 private fun HiddenAnswer(text: String) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         radius = 13.dp,
         tint = 0.04f,
         modifier = Modifier.fillMaxWidth()
@@ -685,7 +685,7 @@ private fun QuizCard(
     onNext: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         radius = 24.dp,
         tint = 0.08f,
         modifier = Modifier.fillMaxWidth().animateContentSize()
@@ -729,7 +729,7 @@ private fun QuizCard(
 private fun SavedMemorizationCard(entry: MemorizationEntry, onOpen: () -> Unit, onDelete: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val days = TimeUnit.MILLISECONDS.toDays((entry.reviewAt - System.currentTimeMillis()).coerceAtLeast(0))
-    LiquidGlass(
+    EditorialCard(
         onClick = onOpen,
         radius = 20.dp,
         tint = 0.08f,

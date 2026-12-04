@@ -59,8 +59,8 @@ import androidx.compose.ui.unit.sp
 import com.quriva.app.R
 import com.quriva.app.data.AppPreferences
 import com.quriva.app.ui.components.EditorialHeading
-import com.quriva.app.ui.components.GlassPill
-import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.components.EditorialPill
+import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.ProgressViewModel
 import com.quriva.app.ui.StreakRange
 import com.quriva.app.ui.StreakStats
@@ -93,7 +93,7 @@ fun ProgressScreen(
                 subtitle = "Perjalanan baca dan dengarmu",
                 onBack = onBack,
                 actions = {
-                    GlassPill(text = "🔥 ${stats.streakDays}")
+                    EditorialPill(text = "🔥 ${stats.streakDays}")
                 }
             )
 
@@ -120,7 +120,7 @@ fun ProgressScreen(
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     StreakRange.entries.forEach { r ->
-                        GlassPill(
+                        EditorialPill(
                             text = r.label,
                             selected = range == r,
                             onClick = { range = r }
@@ -160,7 +160,7 @@ private fun HeroStreakCard(stats: StreakStats) {
     val target = 30f
     val targetProgress = (stats.streakDays / target).coerceIn(0f, 1f)
     val progress by animateFloatAsState(targetProgress, tween(900), label = "heroRing")
-    LiquidGlass(
+    EditorialCard(
         modifier = Modifier.fillMaxWidth(),
         radius = 30.dp,
         tint = 0.20f
@@ -230,7 +230,7 @@ private fun TodayDashboard(stats: StreakStats) {
     val goal = 20
     val targetP = (todayTotal / goal.toFloat()).coerceIn(0f, 1f)
     val p by animateFloatAsState(targetP, tween(700), label = "todayGoal")
-    LiquidGlass(
+    EditorialCard(
         radius = 24.dp,
         tint = 0.10f,
         modifier = Modifier.fillMaxWidth()
@@ -263,7 +263,7 @@ private fun TodayDashboard(stats: StreakStats) {
 @Composable
 private fun MiniMetric(title: String, value: String, unit: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(modifier = modifier, radius = 16.dp, tint = 0.06f) {
+    EditorialCard(modifier = modifier, radius = 16.dp, tint = 0.06f) {
         Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(title, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
@@ -285,7 +285,7 @@ private fun InsightRow(stats: StreakStats) {
 @Composable
 private fun InsightCard(title: String, value: String, sub: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(modifier = modifier, radius = 18.dp, tint = 0.06f) {
+    EditorialCard(modifier = modifier, radius = 18.dp, tint = 0.06f) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(title, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
@@ -298,10 +298,10 @@ private fun InsightCard(title: String, value: String, sub: String, modifier: Mod
 @Composable
 private fun DailyView(stats: StreakStats) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(radius = 24.dp, tint = 0.08f, modifier = Modifier.fillMaxWidth()) {
+    EditorialCard(radius = 24.dp, tint = 0.08f, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp).animateContentSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Kalender Aktivitas", style = com.quriva.app.ui.theme.DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp), color = colors.onBackground)
+                Text("Kalender Aktivitas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
                 Spacer(Modifier.weight(1f))
                 Text("35 hari", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             }
@@ -375,9 +375,9 @@ private fun Legend() {
 private fun WeeklyView(stats: StreakStats) {
     val colors = MaterialTheme.colorScheme
     val maxVal = max(1, stats.weeks.maxOfOrNull { it.readCount + it.playCount } ?: 1)
-    LiquidGlass(radius = 24.dp, tint = 0.08f, modifier = Modifier.fillMaxWidth()) {
+    EditorialCard(radius = 24.dp, tint = 0.08f, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp).animateContentSize()) {
-            Text("Tren 8 Minggu", style = com.quriva.app.ui.theme.DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp), color = colors.onBackground)
+            Text("Tren 8 Minggu", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
             Spacer(Modifier.height(14.dp))
             Row(modifier = Modifier.fillMaxWidth().height(140.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
                 stats.weeks.forEach { w ->
@@ -414,9 +414,9 @@ private fun WeeklyView(stats: StreakStats) {
 private fun MonthlyView(stats: StreakStats) {
     val colors = MaterialTheme.colorScheme
     val maxVal = max(1, stats.months.maxOfOrNull { it.readCount + it.playCount } ?: 1)
-    LiquidGlass(radius = 24.dp, tint = 0.08f, modifier = Modifier.fillMaxWidth()) {
+    EditorialCard(radius = 24.dp, tint = 0.08f, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp).animateContentSize()) {
-            Text("Ringkasan 6 Bulan", style = com.quriva.app.ui.theme.DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp), color = colors.onBackground)
+            Text("Ringkasan 6 Bulan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
             Spacer(Modifier.height(14.dp))
             stats.months.forEach { m ->
                 val total = m.readCount + m.playCount

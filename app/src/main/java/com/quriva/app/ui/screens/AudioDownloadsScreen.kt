@@ -78,9 +78,9 @@ import com.quriva.app.data.SurahAudioPlayer
 import com.quriva.app.model.SurahMeta
 import com.quriva.app.ui.components.EditorialHeading
 import com.quriva.app.ui.components.EmptyStatePanel
-import com.quriva.app.ui.components.GlassPill
-import com.quriva.app.ui.components.GlassSearchField
-import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.components.EditorialPill
+import com.quriva.app.ui.components.EditorialSearchField
+import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.theme.DisplaySerifStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -211,7 +211,7 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                 }
 
                 item(key = "queue-controls") {
-                    LiquidGlass(
+                    EditorialCard(
                         radius = 24.dp,
                         tint = 0.10f,
                         modifier = Modifier.fillMaxWidth()
@@ -226,7 +226,7 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                                 }
                                 Spacer(Modifier.width(11.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text("Unduh satu juz", style = DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 28.sp), color = colors.onBackground)
+                                    Text("Unduh satu juz", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
                                     Text("Surah terkait ditambahkan berurutan", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                                 }
                             }
@@ -318,7 +318,7 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                         } else null
                     )
                     Spacer(Modifier.height(10.dp))
-                    GlassSearchField(
+                    EditorialSearchField(
                         value = query,
                         onValueChange = { query = it },
                         placeholder = "Cari nama atau nomor surah"
@@ -328,7 +328,7 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         AudioFilter.entries.forEach { item ->
-                            GlassPill(
+                            EditorialPill(
                                 text = item.label,
                                 selected = filter == item,
                                 onClick = { filter = item }
@@ -336,7 +336,7 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                         }
                     }
                     AnimatedVisibility(selectionMode) {
-                        LiquidGlass(
+                        EditorialCard(
                             radius = 18.dp,
                             tint = 0.24f,
                             modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
@@ -417,7 +417,7 @@ private fun AudioStorageHero(
     reciter: String
 ) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         modifier = Modifier.fillMaxWidth(),
         radius = 28.dp,
         tint = 0.20f
@@ -465,7 +465,7 @@ private fun AudioStorageHero(
 @Composable
 private fun AudioMetric(label: String, value: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(modifier = modifier, radius = 15.dp, tint = 0.06f) {
+    EditorialCard(modifier = modifier, radius = 15.dp, tint = 0.06f) {
         Column(Modifier.padding(11.dp)) {
             Text(label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -488,7 +488,7 @@ private fun AudioSurahCard(
     val progress = workInfo?.progress?.getInt("progress", 0) ?: 0
     val running = workInfo?.state == WorkInfo.State.RUNNING
     val waiting = workInfo != null && !running
-    LiquidGlass(
+    EditorialCard(
         onClick = {
             if (selectionMode) onSelect()
             else if (!downloaded && workInfo == null) onDownload()

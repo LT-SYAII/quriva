@@ -69,8 +69,8 @@ import com.quriva.app.data.IslamicReminderScheduler
 import com.quriva.app.data.NotificationCenter
 import com.quriva.app.model.UpcomingIslamicEvent
 import com.quriva.app.ui.components.EditorialHeading
-import com.quriva.app.ui.components.GlassPill
-import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.components.EditorialPill
+import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.theme.DisplaySerifStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -173,7 +173,7 @@ fun IslamicCalendarScreen(prefs: AppPreferences, onBack: () -> Unit) {
                         title = "Peristiwa Mendatang",
                         subtitle = "Disusun menurut tanggal terdekat",
                         trailing = {
-                            GlassPill(text = events.size.toString())
+                            EditorialPill(text = events.size.toString())
                         }
                     )
                     Spacer(Modifier.height(11.dp))
@@ -186,7 +186,7 @@ fun IslamicCalendarScreen(prefs: AppPreferences, onBack: () -> Unit) {
 
                 item(key = "calendar-note") {
                     Spacer(Modifier.height(8.dp))
-                    LiquidGlass(
+                    EditorialCard(
                         radius = 18.dp,
                         tint = 0.06f,
                         modifier = Modifier.fillMaxWidth()
@@ -213,7 +213,7 @@ private fun HijriDateHero(
     now: Long
 ) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         modifier = Modifier.fillMaxWidth(),
         radius = 28.dp,
         tint = 0.20f
@@ -273,7 +273,7 @@ private fun CalendarSettingsCard(
     onNotifications: (Boolean) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         radius = 22.dp,
         tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
@@ -318,7 +318,7 @@ private fun CalendarSettingsCard(
 @Composable
 private fun FastDayCard(day: String, days: Long, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         modifier = modifier,
         radius = 20.dp,
         tint = 0.08f
@@ -341,7 +341,7 @@ private fun EventCard(event: UpcomingIslamicEvent, now: Long) {
     val colors = MaterialTheme.colorScheme
     val days = calendarDaysUntil(now, event.targetMillis)
     val month = IslamicCalendar.monthNames[event.event.hijriMonth - 1]
-    LiquidGlass(
+    EditorialCard(
         radius = 21.dp,
         tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
@@ -474,7 +474,7 @@ fun FridayScreen(prefs: AppPreferences, onBack: () -> Unit, onOpenKahf: () -> Un
                         subtitle = "Atur waktu yang paling nyaman"
                     )
                     Spacer(Modifier.height(10.dp))
-                    LiquidGlass(
+                    EditorialCard(
                         radius = 23.dp,
                         tint = 0.08f,
                         modifier = Modifier.fillMaxWidth()
@@ -557,7 +557,7 @@ fun FridayScreen(prefs: AppPreferences, onBack: () -> Unit, onOpenKahf: () -> Un
 @Composable
 private fun FridayCountdownHero(days: Long, hours: Long, minutes: Long) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         modifier = Modifier.fillMaxWidth(),
         radius = 28.dp,
         tint = 0.18f
@@ -579,9 +579,9 @@ private fun FridayCountdownHero(days: Long, hours: Long, minutes: Long) {
 @Composable
 private fun CountdownMetric(value: String, label: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(modifier = modifier, radius = 18.dp, tint = 0.06f) {
+    EditorialCard(modifier = modifier, radius = 18.dp, tint = 0.06f) {
         Column(Modifier.padding(vertical = 13.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value, style = DisplaySerifStyle.copy(fontSize = 30.sp, lineHeight = 34.sp), color = colors.onBackground)
+            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
             Text(label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         }
     }
@@ -590,7 +590,7 @@ private fun CountdownMetric(value: String, label: String, modifier: Modifier = M
 @Composable
 private fun FridayPracticeCard(text: String, checked: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         onClick = onClick,
         radius = 18.dp,
         tint = if (checked) 0.24f else 0.06f,

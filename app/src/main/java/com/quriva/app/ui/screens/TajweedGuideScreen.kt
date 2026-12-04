@@ -48,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -55,7 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quriva.app.R
 import com.quriva.app.ui.components.EditorialHeading
-import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.TajweedRules
 
@@ -89,7 +90,7 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = LocalDockPadding.current)
             ) {
                 item(key = "tajweed-hero") {
-                    LiquidGlass(
+                    EditorialCard(
                         radius = 27.dp,
                         tint = 0.20f,
                         modifier = Modifier.fillMaxWidth()
@@ -129,7 +130,7 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
 
                 items(rules, key = { it.first }) { (id, info) ->
                     val expanded = expandedRule == id
-                    LiquidGlass(
+                    EditorialCard(
                         onClick = { expandedRule = if (expanded) null else id },
                         radius = 19.dp,
                         tint = if (expanded) 0.20f else 0.06f,
@@ -179,7 +180,7 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                         }
                     )
                     Spacer(Modifier.height(11.dp))
-                    LiquidGlass(
+                    EditorialCard(
                         radius = 24.dp,
                         tint = 0.10f,
                         modifier = Modifier.fillMaxWidth().animateContentSize()
@@ -200,7 +201,7 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                                 val correct = option.first == current.first
                                 val answered = selectedAnswer != null
                                 val content = colors.onBackground
-                                LiquidGlass(
+                                EditorialCard(
                                     onClick = {
                                         if (!answered) {
                                             selectedAnswer = option.first
@@ -256,11 +257,26 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
     }
 }
 
-private fun ruleColor(id: String): Color = when {
-    "madda" in id -> Color(0xFFF2F2F2)
-    "ghunnah" in id -> Color(0xFFC9C9C9)
-    "ikhafa" in id -> Color(0xFFA3A3A3)
-    "idgham" in id -> Color(0xFF858585)
-    "qalqalah" in id -> Color(0xFF6E6E6E)
-    else -> Color(0xFFB8B8B8)
+@Composable
+private fun ruleColor(id: String): Color {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.4f
+    return if (dark) {
+        when {
+            "madda" in id -> Color(0xFFF2F2F2)
+            "ghunnah" in id -> Color(0xFFC9C9C9)
+            "ikhafa" in id -> Color(0xFFA3A3A3)
+            "idgham" in id -> Color(0xFF858585)
+            "qalqalah" in id -> Color(0xFF6E6E6E)
+            else -> Color(0xFFB8B8B8)
+        }
+    } else {
+        when {
+            "madda" in id -> Color(0xFF1F1F1F)
+            "ghunnah" in id -> Color(0xFF3D3D3D)
+            "ikhafa" in id -> Color(0xFF5A5A5A)
+            "idgham" in id -> Color(0xFF737373)
+            "qalqalah" in id -> Color(0xFF8C8C8C)
+            else -> Color(0xFF4A4A4A)
+        }
+    }
 }

@@ -55,8 +55,8 @@ import com.quriva.app.ui.AllQariViewModel
 import com.quriva.app.ui.AllQariViewModelFactory
 import com.quriva.app.ui.components.EditorialHeading
 import com.quriva.app.ui.components.EmptyStatePanel
-import com.quriva.app.ui.components.GlassSearchField
-import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.components.EditorialSearchField
+import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.components.QariPortrait
 import com.quriva.app.ui.components.countryFlag
@@ -120,7 +120,7 @@ fun AllQariScreen(
                 }
 
                 item(key = "search") {
-                    GlassSearchField(
+                    EditorialSearchField(
                         value = state.query,
                         onValueChange = viewModel::setQuery,
                         placeholder = "Cari nama qari",
@@ -194,7 +194,7 @@ fun AllQariScreen(
                                     color = colors.onBackground,
                                     strokeWidth = 2.dp
                                 )
-                                state.canLoadMore -> LiquidGlass(
+                                state.canLoadMore -> EditorialCard(
                                     onClick = viewModel::loadMore,
                                     radius = 999.dp,
                                     tint = 0.08f
@@ -253,7 +253,7 @@ private fun DirectoryRow(qari: QariSummary, onClick: () -> Unit) {
         if (country != null) add(country)
     }.joinToString(" · ")
 
-    LiquidGlass(
+    EditorialCard(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()

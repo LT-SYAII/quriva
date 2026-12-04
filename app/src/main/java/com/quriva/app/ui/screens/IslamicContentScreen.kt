@@ -75,9 +75,9 @@ import com.quriva.app.model.IslamicContentItem
 import com.quriva.app.ui.components.EditorialHeading
 import com.quriva.app.ui.components.EmptyStatePanel
 import com.quriva.app.ui.components.GlassIconButton
-import com.quriva.app.ui.components.GlassPill
-import com.quriva.app.ui.components.GlassSearchField
-import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.components.EditorialPill
+import com.quriva.app.ui.components.EditorialSearchField
+import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.theme.ArabicFontFamily
 
@@ -154,7 +154,7 @@ fun IslamicContentScreen(prefs: AppPreferences, onBack: () -> Unit) {
                 }
 
                 item(key = "content-search") {
-                    GlassSearchField(
+                    EditorialSearchField(
                         value = query,
                         onValueChange = { query = it },
                         placeholder = "Cari judul, arti, atau sumber"
@@ -164,13 +164,13 @@ fun IslamicContentScreen(prefs: AppPreferences, onBack: () -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         ContentTab.entries.forEach { item ->
-                            GlassPill(
+                            EditorialPill(
                                 text = item.label,
                                 selected = tab == item,
                                 onClick = { tab = item }
                             )
                         }
-                        GlassPill(
+                        EditorialPill(
                             text = "Tersimpan",
                             selected = favoritesOnly,
                             onClick = { favoritesOnly = !favoritesOnly }
@@ -183,7 +183,7 @@ fun IslamicContentScreen(prefs: AppPreferences, onBack: () -> Unit) {
                     EditorialHeading(
                         title = tab.label,
                         subtitle = if (favoritesOnly) "Koleksi yang kamu simpan" else "Ketuk kartu untuk membaca lengkap",
-                        trailing = { GlassPill(text = resultCount.toString()) }
+                        trailing = { EditorialPill(text = resultCount.toString()) }
                     )
                     Spacer(Modifier.height(11.dp))
                 }
@@ -275,7 +275,7 @@ fun IslamicContentScreen(prefs: AppPreferences, onBack: () -> Unit) {
 @Composable
 private fun ContentOverviewCard(total: Int, duas: Int, favorites: Int) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         radius = 27.dp,
         tint = 0.20f,
         modifier = Modifier.fillMaxWidth()
@@ -306,9 +306,9 @@ private fun ContentOverviewCard(total: Int, duas: Int, favorites: Int) {
 @Composable
 private fun OverviewPill(value: String, label: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(modifier = modifier, radius = 15.dp, tint = 0.06f) {
+    EditorialCard(modifier = modifier, radius = 15.dp, tint = 0.06f) {
         Column(Modifier.padding(10.dp)) {
-            Text(value, style = DisplaySerifStyle.copy(fontSize = 22.sp, lineHeight = 26.sp), color = colors.onBackground)
+            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
             Text(label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -325,7 +325,7 @@ private fun ContentCard(
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         onClick = onClick,
         radius = 21.dp,
         tint = 0.08f,
@@ -346,7 +346,7 @@ private fun ContentCard(
                 Spacer(Modifier.width(11.dp))
             }
             Column(Modifier.weight(1f)) {
-                Text(title, style = DisplaySerifStyle.copy(fontSize = 20.sp, lineHeight = 25.sp), color = colors.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (arabic.isNotBlank()) {
                     Text(
                         arabic,
@@ -376,7 +376,7 @@ private fun ContentCard(
 @Composable
 private fun ContentSectionLabel(text: String, count: Int) {
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 13.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = DisplaySerifStyle.copy(fontSize = 20.sp, lineHeight = 25.sp), color = MaterialTheme.colorScheme.onBackground)
+        Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
         Spacer(Modifier.weight(1f))
         Text("$count bacaan", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -414,7 +414,7 @@ private fun DuaSheet(
         ) {
             DetailHeader(item.title, item.categoryName, favorite, onFavorite)
             Spacer(Modifier.height(18.dp))
-            LiquidGlass(radius = 23.dp, tint = 0.06f, modifier = Modifier.fillMaxWidth()) {
+            EditorialCard(radius = 23.dp, tint = 0.06f, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     item.arabic,
                     fontFamily = ArabicFontFamily,
@@ -434,7 +434,7 @@ private fun DuaSheet(
             Text(item.translation, style = MaterialTheme.typography.bodyLarge)
             if (item.benefit.isNotBlank()) {
                 Spacer(Modifier.height(17.dp))
-                LiquidGlass(radius = 18.dp, tint = 0.06f, modifier = Modifier.fillMaxWidth()) {
+                EditorialCard(radius = 18.dp, tint = 0.06f, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(15.dp)) {
                         DetailLabel("FAEDAH")
                         Text(item.benefit, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
@@ -494,7 +494,7 @@ private fun AsmaSheet(
         Column(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 38.dp)) {
             DetailHeader(item.latin, "Asmaul Husna · ${item.number} dari 99", favorite, onFavorite)
             Spacer(Modifier.height(22.dp))
-            LiquidGlass(radius = 26.dp, tint = 0.18f, modifier = Modifier.fillMaxWidth()) {
+            EditorialCard(radius = 26.dp, tint = 0.18f, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(27.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(item.arabic, fontFamily = ArabicFontFamily, fontSize = 52.sp, lineHeight = 72.sp, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(9.dp))
@@ -526,7 +526,7 @@ private fun HadithSheet(
         ) {
             DetailHeader(item.title, "Arbain Nawawi · Hadis ${item.number}", favorite, onFavorite)
             Spacer(Modifier.height(18.dp))
-            LiquidGlass(radius = 23.dp, tint = 0.06f, modifier = Modifier.fillMaxWidth()) {
+            EditorialCard(radius = 23.dp, tint = 0.06f, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     item.arabic,
                     fontFamily = ArabicFontFamily,
@@ -583,10 +583,49 @@ internal fun FeatureTopBar(
     onBack: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    com.quriva.app.ui.components.GlassTopBar(
-        title = title,
-        subtitle = subtitle,
-        onBack = onBack,
-        trailing = actions
-    )
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 20.dp, top = 10.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            onClick = onBack,
+            modifier = Modifier.size(40.dp),
+            shape = CircleShape,
+            color = colors.surfaceVariant,
+            border = BorderStroke(1.dp, colors.outlineVariant)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_back),
+                    contentDescription = "Kembali",
+                    tint = colors.onSurface,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        actions()
+    }
 }

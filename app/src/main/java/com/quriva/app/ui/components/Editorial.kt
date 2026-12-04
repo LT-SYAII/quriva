@@ -2,8 +2,10 @@ package com.quriva.app.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,21 +28,25 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quriva.app.R
-import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.theme.fade
 
+private val HomeGold = Color(0xFFDEBE80)
+
 /**
- * Editorial heading used by detail screens so they share the display-serif
- * voice of Home, Baca, Qari detail, and the player.
+ * Section heading that mirrors Home's section header: a plain, high-contrast
+ * headline with a readable supporting line. No glass, no faded typography.
  */
 @Composable
 fun EditorialHeading(
@@ -48,7 +54,6 @@ fun EditorialHeading(
     modifier: Modifier = Modifier,
     eyebrow: String? = null,
     subtitle: String? = null,
-    titleSize: TextUnit = 30.sp,
     trailing: (@Composable () -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
@@ -58,23 +63,21 @@ fun EditorialHeading(
                 text = eyebrow.uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 1.5.sp,
+                letterSpacing = 1.4.sp,
                 color = colors.onSurfaceVariant
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(5.dp))
         }
         Row(verticalAlignment = Alignment.Bottom) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = DisplaySerifStyle.copy(
-                        fontSize = titleSize,
-                        lineHeight = titleSize * 1.24f
-                    ),
-                    color = colors.onBackground
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onSurface
                 )
                 if (!subtitle.isNullOrBlank()) {
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(3.dp))
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
@@ -90,9 +93,114 @@ fun EditorialHeading(
     }
 }
 
-/** Shared glass search field with a clear action and the app's search styling. */
+/**
+ * Flat card matching Home: surfaceVariant, a 1dp outline, and an optional
+ * gold wash used by hero cards. This replaces translucent content glass.
+ */
 @Composable
-fun GlassSearchField(
+fun EditorialCard(
+    modifier: Modifier = Modifier,
+    radius: Dp = 24.dp,
+    tint: Float = 0f,
+    onClick: (() -> Unit)? = null,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.background.luminance() < 0.4f
+    val shape = RoundedCornerShape(radius)
+    val border = BorderStroke(1.dp, colors.outlineVariant)
+    val body: @Composable () -> Unit = {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            if (tint >= 0.14f) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clip(shape)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    HomeGold.copy(alpha = if (dark) 0.11f else 0.19f),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
+            }
+            content()
+        }
+    }
+
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            modifier = modifier,
+            shape = shape,
+            color = colors.surfaceVariant,
+            contentColor = colors.onSurface,
+            border = border
+        ) {
+            body()
+        }
+    } else {
+        Surface(
+            modifier = modifier,
+            shape = shape,
+            color = colors.surfaceVariant,
+            contentColor = colors.onSurface,
+            border = border
+        ) {
+            body()
+        }
+    }
+}
+
+/** Flat filter pill matching Baca's controls. */
+@Composable
+fun EditorialPill(
+    text: String,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    onClick: (() -> Unit)? = null
+) {
+    val colors = MaterialTheme.colorScheme
+    val shape = CircleShape
+    val color = if (selected) colors.onSurface else colors.surfaceVariant
+    val contentColor = if (selected) colors.surface else colors.onSurfaceVariant
+    val border = if (selected) null else BorderStroke(1.dp, colors.outlineVariant)
+    val label: @Composable () -> Unit = {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = contentColor,
+            maxLines = 1
+        )
+    }
+
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            modifier = modifier,
+            shape = shape,
+            color = color,
+            contentColor = contentColor,
+            border = border
+        ) { label() }
+    } else {
+        Surface(
+            modifier = modifier,
+            shape = shape,
+            color = color,
+            contentColor = contentColor,
+            border = border
+        ) { label() }
+    }
+}
+
+/** Flat search field matching Baca's search surface. */
+@Composable
+fun EditorialSearchField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
@@ -101,10 +209,11 @@ fun GlassSearchField(
     imeAction: ImeAction = ImeAction.Search
 ) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        radius = 20.dp,
-        tint = 0.06f
+        shape = RoundedCornerShape(20.dp),
+        color = colors.surfaceVariant,
+        border = BorderStroke(1.dp, colors.outlineVariant)
     ) {
         OutlinedTextField(
             value = value,
@@ -152,7 +261,7 @@ fun GlassSearchField(
     }
 }
 
-/** Glass empty state with the same card rhythm as the rest of the app. */
+/** Flat empty state using Home's card rhythm. */
 @Composable
 fun EmptyStatePanel(
     @DrawableRes icon: Int,
@@ -163,40 +272,40 @@ fun EmptyStatePanel(
     onAction: (() -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         modifier = modifier.fillMaxWidth(),
-        radius = 28.dp,
-        tint = 0.10f
+        radius = 26.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 28.dp),
+                .padding(horizontal = 24.dp, vertical = 26.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Surface(
                 shape = CircleShape,
-                color = colors.onBackground.fade(0.07f),
+                color = colors.surface,
                 border = BorderStroke(1.dp, colors.outlineVariant)
             ) {
-                Box(modifier = Modifier.size(54.dp), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.size(52.dp), contentAlignment = Alignment.Center) {
                     Icon(
                         painter = painterResource(icon),
                         contentDescription = null,
-                        tint = colors.onBackground,
-                        modifier = Modifier.size(23.dp)
+                        tint = colors.onSurface,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(15.dp))
             Text(
                 text = title,
-                style = DisplaySerifStyle.copy(fontSize = 24.sp, lineHeight = 30.sp),
-                color = colors.onBackground,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onSurface,
                 textAlign = TextAlign.Center
             )
-            Spacer(Modifier.height(7.dp))
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodySmall,
@@ -204,18 +313,18 @@ fun EmptyStatePanel(
                 textAlign = TextAlign.Center
             )
             if (actionLabel != null && onAction != null) {
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(16.dp))
                 Surface(
                     onClick = onAction,
                     shape = CircleShape,
-                    color = colors.onBackground
+                    color = colors.onSurface
                 ) {
                     Text(
                         text = actionLabel,
                         modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = colors.background
+                        color = colors.surface
                     )
                 }
             }

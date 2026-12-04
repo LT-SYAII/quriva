@@ -55,9 +55,9 @@ import com.quriva.app.data.QuranRepository
 import com.quriva.app.model.QuranNavPoint
 import com.quriva.app.ui.components.EditorialHeading
 import com.quriva.app.ui.components.EmptyStatePanel
-import com.quriva.app.ui.components.GlassPill
-import com.quriva.app.ui.components.GlassSearchField
-import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.components.EditorialPill
+import com.quriva.app.ui.components.EditorialSearchField
+import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.theme.DisplaySerifStyle
 
 private enum class NavKind(val label: String, val description: String) {
@@ -115,7 +115,7 @@ fun QuranNavigationScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = LocalDockPadding.current)
             ) {
                 item(key = "navigation-hero") {
-                    LiquidGlass(
+                    EditorialCard(
                         radius = 25.dp,
                         tint = 0.18f,
                         modifier = Modifier.fillMaxWidth()
@@ -167,7 +167,7 @@ fun QuranNavigationScreen(
                         horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         NavKind.entries.forEach { item ->
-                            GlassPill(
+                            EditorialPill(
                                 text = item.label,
                                 selected = kind == item,
                                 onClick = { kind = item; query = "" }
@@ -175,7 +175,7 @@ fun QuranNavigationScreen(
                         }
                     }
                     Spacer(Modifier.height(9.dp))
-                    GlassSearchField(
+                    EditorialSearchField(
                         value = query,
                         onValueChange = { query = it },
                         placeholder = "Cari nomor, surah, atau 2:255"
@@ -184,7 +184,7 @@ fun QuranNavigationScreen(
                     EditorialHeading(
                         title = kind.label,
                         subtitle = kind.description,
-                        trailing = { GlassPill(text = visible.size.toString()) }
+                        trailing = { EditorialPill(text = visible.size.toString()) }
                     )
                     Spacer(Modifier.height(11.dp))
                 }
@@ -223,7 +223,7 @@ private fun NavCard(
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         onClick = onClick,
         radius = 20.dp,
         tint = 0.08f,
@@ -239,8 +239,9 @@ private fun NavCard(
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         number.toString(),
-                        style = DisplaySerifStyle.copy(fontSize = 19.sp, lineHeight = 23.sp),
-                        color = colors.onBackground
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.onSurface
                     )
                 }
             }

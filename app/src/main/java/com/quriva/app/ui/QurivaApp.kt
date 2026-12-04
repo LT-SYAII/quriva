@@ -77,6 +77,7 @@ import com.quriva.app.ui.screens.ProgressScreen
 import com.quriva.app.ui.screens.QariDetailScreen
 import com.quriva.app.ui.screens.QuranNavigationScreen
 import com.quriva.app.ui.screens.SearchScreen
+import com.quriva.app.ui.screens.SettingsScreen
 import com.quriva.app.ui.screens.SurahPlayerScreen
 import com.quriva.app.ui.screens.TajweedGuideScreen
 import com.quriva.app.ui.theme.QurivaTheme
@@ -438,6 +439,12 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                                 prefs = prefs,
                                 onBack = { navController.popBackStack() },
                                 onOpenAyah = { surah, ayah -> navController.navigate("reader/" + surah + "?ayah=" + ayah) }
+                            )
+                        }
+                        composable("settings") {
+                            SettingsScreen(
+                                prefs = prefs,
+                                onBack = { navController.popBackStack() }
                             )
                         }
                         composable(

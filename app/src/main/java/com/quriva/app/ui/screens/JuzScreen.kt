@@ -48,7 +48,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quriva.app.R
 import com.quriva.app.model.JuzMeta
-import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.JuzUiState
 import com.quriva.app.ui.JuzViewModel
@@ -162,7 +162,7 @@ fun JuzScreen(
 @Composable
 private fun JuzIntro() {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
@@ -212,7 +212,7 @@ private fun JuzRow(
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    LiquidGlass(
+    EditorialCard(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
@@ -234,8 +234,9 @@ private fun JuzRow(
             ) {
                 Text(
                     text = juz.number.toString().padStart(2, '0'),
-                    style = DisplaySerifStyle.copy(fontSize = 27.sp, lineHeight = 31.sp),
-                    color = colors.onBackground
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onSurface
                 )
             }
             Spacer(Modifier.width(8.dp))

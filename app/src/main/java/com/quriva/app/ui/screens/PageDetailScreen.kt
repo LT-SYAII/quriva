@@ -51,7 +51,7 @@ import com.quriva.app.data.AppPreferences
 import com.quriva.app.data.QuranApi
 import com.quriva.app.data.QuranNavigationRepository
 import com.quriva.app.data.QuranRepository
-import com.quriva.app.ui.components.LiquidGlass
+import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.AnimatedListItem
 import com.quriva.app.ui.interactiveClickable
@@ -166,7 +166,7 @@ fun PageDetailScreen(
                     contentPadding = PaddingValues(bottom = LocalDockPadding.current)
                 ) {
                     item(key = "page-meta") {
-                        LiquidGlass(
+                        EditorialCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 18.dp)
@@ -189,8 +189,9 @@ fun PageDetailScreen(
                                     Spacer(Modifier.height(3.dp))
                                     Text(
                                         "Mushaf Madinah",
-                                        style = DisplaySerifStyle.copy(fontSize = 24.sp, lineHeight = 29.sp),
-                                        color = colors.onBackground
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.onSurface
                                     )
                                 }
                                 if (pageMeta != null) {
