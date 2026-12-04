@@ -888,36 +888,45 @@ private fun PlayerSectionSwitch(
 ) {
     val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
+    val labels = listOf(
+        false to text.s("Cover", "Cover"),
+        true to text.s("Ayat", "Verses")
+    )
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center
     ) {
         Surface(
-            shape = CircleShape,
+            shape = RoundedCornerShape(18.dp),
             color = colors.surfaceVariant,
             border = BorderStroke(1.dp, colors.outlineVariant)
         ) {
             Row(
-                modifier = Modifier.padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                modifier = Modifier.padding(4.dp)
             ) {
-                listOf(false to text.s("Cover", "Cover"), true to text.s("Ayat", "Verses"))
-                    .forEach { (value, label) ->
-                        val selected = lyrics == value
-                        Surface(
-                            onClick = { onSelect(value) },
-                            shape = CircleShape,
-                            color = if (selected) colors.onSurface else Color.Transparent
+                labels.forEach { (value, label) ->
+                    val selected = lyrics == value
+                    Surface(
+                        onClick = { onSelect(value) },
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (selected) colors.onSurface else Color.Transparent,
+                        contentColor = if (selected) colors.surface else colors.onSurfaceVariant
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(112.dp)
+                                .height(42.dp),
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = label,
-                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                 color = if (selected) colors.surface else colors.onSurfaceVariant
                             )
                         }
                     }
+                }
             }
         }
     }
