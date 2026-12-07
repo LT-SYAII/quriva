@@ -17,6 +17,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.quriva.app.MainActivity
 import com.quriva.app.R
+import com.quriva.app.ui.island.FloatingIslandController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +41,7 @@ class PlaybackService : MediaSessionService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val preferences by lazy { AppPreferences(applicationContext) }
     private var autoAdvanceInProgress = false
+    private var floatingIsland: FloatingIslandController? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -77,6 +79,15 @@ class PlaybackService : MediaSessionService() {
             .build()
             .apply { setSmallIcon(R.drawable.ic_notification) }
         setMediaNotificationProvider(notificationProvider)
+
+        // The floating island shares this player: it never creates a second
+        // ExoPlayer, MediaSession, or notification.
+        floatingIsland = FloatingIslandController(this, serviceScope, player).also { it.start() }
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        floatingIsland?.onConfigurationChanged()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
@@ -96,6 +107,8 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        floatingIsland?.stop()
+        floatingIsland = null
         serviceScope.cancel()
         mediaSession?.run {
             player.release()

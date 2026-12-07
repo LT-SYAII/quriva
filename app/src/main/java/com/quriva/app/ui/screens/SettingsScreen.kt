@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -80,6 +81,7 @@ import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.components.EditorialHeading
 import com.quriva.app.ui.components.EditorialPill
 import com.quriva.app.ui.components.LocalDockPadding
+import com.quriva.app.ui.island.OverlayPermission
 import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.localizeErrorMessage
 import com.quriva.app.ui.theme.ArabicFontFamily
@@ -115,6 +117,18 @@ fun SettingsScreen(
     var permissionAction by remember { mutableStateOf<NotificationPermissionAction?>(null) }
     val currentVersion = remember { UpdateRepository.currentVersionName(context) }
     val lifecycleOwner = LocalLifecycleOwner.current
+    var overlayGranted by remember { mutableStateOf(OverlayPermission.canDraw(context)) }
+    var overlayDenied by remember { mutableStateOf(false) }
+    var showOverlayOnboarding by remember { mutableStateOf(false) }
+    var pendingOverlayEnable by remember { mutableStateOf(false) }
+    val overlayLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        overlayGranted = OverlayPermission.canDraw(context)
+        overlayDenied = !overlayGranted
+        if (overlayGranted && pendingOverlayEnable) prefs.updateFloatingIslandEnabled(true)
+        pendingOverlayEnable = false
+    }
 
     val exportJson = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -187,6 +201,7 @@ fun SettingsScreen(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                overlayGranted = OverlayPermission.canDraw(context)
                 notificationAccess = NotificationCenter.access(context)
                 updateNotificationAccess = NotificationCenter.access(
                     context,
@@ -775,6 +790,87 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                 }
 
+                item(key = "floating-island-heading") {
+                    Spacer(Modifier.height(12.dp))
+                    EditorialHeading(
+                        title = text.s("Floating Dynamic Island", "Floating Dynamic Island"),
+                        subtitle = text.s("Kontrol tilawah di atas aplikasi lain", "Recitation controls above other apps")
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
+
+                item(key = "floating-island") {
+                    SettingsCard(title = text.s("Floating Dynamic Island", "Floating Dynamic Island")) {
+                        Text(
+                            text.s(
+                                "Keep your recitation controls visible while using other apps.",
+                                "Keep your recitation controls visible while using other apps."
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        SettingsSwitchRow(
+                            title = text.s("Aktifkan Floating Island", "Enable Floating Island"),
+                            subtitle = text.s("Pill kecil di atas aplikasi lain", "A small pill above other apps"),
+                            checked = prefs.floatingIslandEnabled,
+                            onCheckedChange = { enabled ->
+                                if (enabled && !overlayGranted) {
+                                    showOverlayOnboarding = true
+                                } else {
+                                    prefs.updateFloatingIslandEnabled(enabled)
+                                }
+                            }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    when {
+                                        overlayGranted -> text.s("Izin diberikan", "Permission granted")
+                                        overlayDenied -> text.s("Izin ditolak", "Permission denied")
+                                        else -> text.s("Izin diperlukan", "Permission required")
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    color = if (overlayGranted) colors.onSurface else colors.error
+                                )
+                                Text(
+                                    text.s(
+                                        "Hanya untuk menampilkan kontrol pemutar Quriva.",
+                                        "Only used to show Quriva playback controls."
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.onSurfaceVariant
+                                )
+                            }
+                            TextButton(
+                                onClick = {
+                                    pendingOverlayEnable = !overlayGranted
+                                    overlayLauncher.launch(OverlayPermission.requestIntent(context))
+                                }
+                            ) {
+                                Text(
+                                    if (overlayGranted) text.s("Pengaturan", "Settings")
+                                    else text.s("Izinkan", "Allow")
+                                )
+                            }
+                        }
+                        if (prefs.floatingIslandEnabled && overlayGranted) {
+                            SettingsSwitchRow(
+                                title = text.s("Tampilkan saat dijeda", "Show when paused"),
+                                subtitle = text.s("Island tetap terlihat saat audio dijeda", "Keep the island visible while audio is paused"),
+                                checked = prefs.floatingIslandShowWhenPaused,
+                                onCheckedChange = { prefs.updateFloatingIslandShowWhenPaused(it) }
+                            )
+                            TextButton(onClick = { prefs.resetFloatingIslandPosition() }) {
+                                Text(text.s("Reset posisi island", "Reset island position"))
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                }
+
                 item(key = "backup-heading") {
                     Spacer(Modifier.height(12.dp))
                     EditorialHeading(
@@ -944,6 +1040,35 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+    if (showOverlayOnboarding) {
+        AlertDialog(
+            onDismissRequest = { showOverlayOnboarding = false },
+            title = { Text(text.s("Floating Dynamic Island", "Floating Dynamic Island")) },
+            text = {
+                Text(
+                    text.s(
+                        "Island melayang menampilkan kontrol tilawah Quriva di atas aplikasi lain. Fitur ini memerlukan izin \"Gambar di atas aplikasi lain\".\n\nIzin hanya dipakai untuk menampilkan pemutar Quriva: tidak membaca, merekam, atau mengambil tangkapan layar aplikasi lain.",
+                        "The floating island shows your Quriva recitation controls above other apps. It needs the \"Display over other apps\" permission.\n\nThe permission is only used to show the Quriva player: it never reads, records, or captures other apps."
+                    ),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showOverlayOnboarding = false
+                        pendingOverlayEnable = true
+                        overlayLauncher.launch(OverlayPermission.requestIntent(context))
+                    }
+                ) { Text(text.s("Buka pengaturan izin", "Open permission settings")) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showOverlayOnboarding = false }) {
+                    Text(text.s("Nanti", "Later"))
+                }
+            }
+        )
     }
 }
 

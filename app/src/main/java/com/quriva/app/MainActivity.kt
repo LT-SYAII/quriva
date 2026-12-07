@@ -12,6 +12,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import com.quriva.app.data.AppPreferences
 import com.quriva.app.data.AppUpdateWorker
 import com.quriva.app.data.NotificationCenter
@@ -19,10 +20,12 @@ import com.quriva.app.data.PrayerReminderScheduler
 import com.quriva.app.data.ReminderScheduler
 import com.quriva.app.data.IslamicReminderScheduler
 import com.quriva.app.ui.QurivaApp
+import com.quriva.app.ui.island.AppPresence
 import com.quriva.app.widget.QurivaWidgetProvider
 
 class MainActivity : ComponentActivity() {
     private val updateRequestKey = mutableIntStateOf(0)
+    private val openRoute = mutableStateOf<String?>(null)
     private var firstStart = true
     private var stoppedAtElapsed = 0L
     private lateinit var preferences: AppPreferences
@@ -38,6 +41,10 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(EXTRA_CHECK_UPDATE, false)) {
             updateRequestKey.intValue++
             intent.removeExtra(EXTRA_CHECK_UPDATE)
+        }
+        intent.getStringExtra(EXTRA_OPEN_ROUTE)?.let {
+            openRoute.value = it
+            intent.removeExtra(EXTRA_OPEN_ROUTE)
         }
         preferences = AppPreferences(applicationContext)
         NotificationCenter.createChannels(this)
@@ -58,12 +65,18 @@ class MainActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         setContent {
-            QurivaApp(preferences, updateRequestKey.intValue)
+            QurivaApp(
+                prefs = preferences,
+                updateRequestKey = updateRequestKey.intValue,
+                openRoute = openRoute.value,
+                onOpenRouteHandled = { openRoute.value = null }
+            )
         }
     }
 
     override fun onStart() {
         super.onStart()
+        AppPresence.update(true)
         AppUpdateWorker.runNow(this)
         QurivaWidgetProvider.updateAll(this)
         requestNotificationPermissionOnce()
@@ -77,6 +90,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        AppPresence.update(false)
         stoppedAtElapsed = SystemClock.elapsedRealtime()
         QurivaWidgetProvider.updateAll(this)
         super.onStop()
@@ -88,6 +102,10 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(EXTRA_CHECK_UPDATE, false)) {
             updateRequestKey.intValue++
             intent.removeExtra(EXTRA_CHECK_UPDATE)
+        }
+        intent.getStringExtra(EXTRA_OPEN_ROUTE)?.let {
+            openRoute.value = it
+            intent.removeExtra(EXTRA_OPEN_ROUTE)
         }
     }
 
@@ -104,6 +122,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_CHECK_UPDATE = "check_update"
+        const val EXTRA_OPEN_ROUTE = "open_route"
         private const val UPDATE_REFRESH_AFTER_BACKGROUND_MS = 5 * 60 * 1000L
     }
 }

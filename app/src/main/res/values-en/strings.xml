@@ -1,4 +1,5 @@
 <resources>
+    <string name="app_name">Quriva</string>
     <string name="playback_channel_name">Recitation playback</string>
     <string name="quriva_widget_description">Live clock, next prayer with countdown, Hijri date, recitation progress, and worship progress.</string>
 

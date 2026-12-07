@@ -23,7 +23,8 @@ sealed interface IslandActivity {
         val positionMs: Long,
         val durationMs: Long,
         val ayahNumber: Int,
-        val ayahCount: Int
+        val ayahCount: Int,
+        val reciterId: Int = 0
     ) : IslandActivity {
         override val id: String get() = "now-playing"
 
@@ -44,3 +45,10 @@ sealed interface IslandActivity {
         override val id: String get() = "download-$surahNumber"
     }
 }
+
+/** State rendered by the floating (system overlay) island. */
+@Immutable
+data class FloatingIslandState(
+    val activity: IslandActivity? = null,
+    val expanded: Boolean = false
+)

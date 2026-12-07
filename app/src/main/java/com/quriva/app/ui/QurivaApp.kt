@@ -85,7 +85,12 @@ import com.quriva.app.ui.theme.QurivaTheme
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
+fun QurivaApp(
+    prefs: AppPreferences,
+    updateRequestKey: Int = 0,
+    openRoute: String? = null,
+    onOpenRouteHandled: () -> Unit = {}
+) {
     val context = LocalContext.current
     var pendingUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
     LaunchedEffect(updateRequestKey) {
@@ -172,6 +177,18 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
         val baseDockPadding = navigationBarPadding + 68.dp + 12.dp + 16.dp
 
         val navController = rememberNavController()
+        LaunchedEffect(openRoute) {
+            if (openRoute.isNullOrBlank()) return@LaunchedEffect
+            navController.navigate(openRoute) { launchSingleTop = true }
+            onOpenRouteHandled()
+        }
+        fun openActivePlayer() {
+            val surah = audioPlayer.activeSurahNumber
+            val ayah = audioPlayer.activeAyahNumber.coerceAtLeast(1)
+            if (surah in 1..114) {
+                navController.navigate("reader/$surah?ayah=$ayah") { launchSingleTop = true }
+            }
+        }
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = navBackStackEntry?.destination?.route
         val onReader = currentRoute?.startsWith("reader") == true
@@ -238,9 +255,7 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                                         .align(Alignment.BottomCenter)
                                         .offset(y = (-72).dp),
                                     onOpen = {
-                                        if (!onReader) {
-                                            navController.navigate("player") { launchSingleTop = true }
-                                        }
+                                        if (!onReader) openActivePlayer()
                                     }
                                 )
                             }
@@ -482,9 +497,7 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                     if (!onPlayer) {
                         DynamicIsland(
                             audioPlayer = audioPlayer,
-                            onOpenAudio = {
-                                navController.navigate("player") { launchSingleTop = true }
-                            },
+                            onOpenAudio = { openActivePlayer() },
                             onOpenDownloads = {
                                 navController.navigate("audio-downloads") { launchSingleTop = true }
                             }
