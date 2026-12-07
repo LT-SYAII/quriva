@@ -58,6 +58,7 @@ import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.components.LocalReduceTransparency
 import com.quriva.app.ui.components.MiniAudioPlayer
 import com.quriva.app.ui.components.QurivaBackdrop
+import com.quriva.app.ui.island.DynamicIsland
 import com.quriva.app.ui.screens.AllQariScreen
 import com.quriva.app.ui.screens.AudioDownloadsScreen
 import com.quriva.app.ui.screens.BacaScreen
@@ -475,6 +476,19 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
                                 }
                             )
                         }
+                    }
+                    // Floating live-activity capsule. Hidden on the immersive
+                    // player, where the full controls are already on screen.
+                    if (!onPlayer) {
+                        DynamicIsland(
+                            audioPlayer = audioPlayer,
+                            onOpenAudio = {
+                                navController.navigate("player") { launchSingleTop = true }
+                            },
+                            onOpenDownloads = {
+                                navController.navigate("audio-downloads") { launchSingleTop = true }
+                            }
+                        )
                     }
                 }
             }
