@@ -27,8 +27,9 @@ class AudioDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
     }
 
     private suspend fun download(surah: Int, reciter: Int, count: Int, name: String) {
+        val english = AppPreferences(applicationContext).uiLanguage == "en"
         val list = QuranApi.ayahAudioList(reciter, surah).associateBy { it.ayahNumber }
-        if ((1..count).any { it !in list }) throw IOException("Audio tidak lengkap")
+        if ((1..count).any { it !in list }) throw IOException(if (english) "Incomplete audio" else "Audio tidak lengkap")
         val dir = SurahAudioPlayer.audioDir(applicationContext)
         withContext(Dispatchers.IO) {
             SurahAudioPlayer.downloadMarker(applicationContext, surah, reciter).delete()
@@ -64,7 +65,12 @@ class AudioDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
                     NotificationCenter.notifyDownload(applicationContext, "Surah $name", progress)
                 }
                 SurahAudioPlayer.downloadMarker(applicationContext, surah, reciter).writeText(count.toString())
-                NotificationCenter.notifyDownload(applicationContext, "Surah $name selesai", 100, done = true)
+                NotificationCenter.notifyDownload(
+                    applicationContext,
+                    if (english) "Surah $name complete" else "Surah $name selesai",
+                    100,
+                    done = true
+                )
             } catch (t: Throwable) { throw t }
         }
     }

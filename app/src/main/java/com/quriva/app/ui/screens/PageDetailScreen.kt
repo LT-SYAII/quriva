@@ -52,6 +52,8 @@ import com.quriva.app.data.QuranApi
 import com.quriva.app.data.QuranNavigationRepository
 import com.quriva.app.data.QuranRepository
 import com.quriva.app.ui.components.EditorialCard
+import com.quriva.app.ui.LocalAppText
+import com.quriva.app.ui.localizeErrorMessage
 import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.AnimatedListItem
 import com.quriva.app.ui.interactiveClickable
@@ -70,6 +72,7 @@ fun PageDetailScreen(
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var verses by remember { mutableStateOf<List<PageAyah>>(emptyList()) }
@@ -88,7 +91,7 @@ fun PageDetailScreen(
         } catch (e: CancellationException) {
             throw e
         } catch (t: Throwable) {
-            error = QuranApi.friendlyNetworkError(t)
+            error = QuranApi.friendlyNetworkError(t, text.english)
         } finally {
             loading = false
         }
@@ -132,8 +135,8 @@ fun PageDetailScreen(
         ) {
             val pageMeta = verses.firstOrNull()
             FeatureTopBar(
-                title = "Halaman $page",
-                subtitle = if (pageMeta != null) "Juz ${pageMeta.juz} · Hizb ${pageMeta.hizb} · Manzil ${pageMeta.manzil}" else "Mushaf Madinah",
+                title = text.s("Halaman $page", "Page $page"),
+                subtitle = if (pageMeta != null) "Juz ${pageMeta.juz} · Hizb ${pageMeta.hizb} · Manzil ${pageMeta.manzil}" else text.s("Mushaf Madinah", "Madinah mushaf"),
                 onBack = onBack
             )
 
@@ -142,14 +145,14 @@ fun PageDetailScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator(color = colors.onBackground, strokeWidth = 2.dp)
                         Spacer(Modifier.height(12.dp))
-                        Text("Memuat halaman...", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        Text(text.s("Memuat halaman...", "Loading page..."), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
                 }
                 error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
-                        Text("Gagal memuat halaman", style = MaterialTheme.typography.titleLarge, color = colors.onBackground)
+                        Text(text.s("Gagal memuat halaman", "Failed to load page"), style = MaterialTheme.typography.titleLarge, color = colors.onBackground)
                         Spacer(Modifier.height(8.dp))
-                        Text(error ?: "", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+                        Text(localizeErrorMessage(error, text.english) ?: "", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
                         Spacer(Modifier.height(16.dp))
                         Button(
                             onClick = { reloadKey++ },
@@ -157,7 +160,7 @@ fun PageDetailScreen(
                                 containerColor = colors.onBackground,
                                 contentColor = colors.background
                             )
-                        ) { Text("Muat ulang") }
+                        ) { Text(text.s("Muat ulang", "Reload")) }
                     }
                 }
                 else -> LazyColumn(
@@ -180,7 +183,7 @@ fun PageDetailScreen(
                             ) {
                                 Column(Modifier.weight(1f)) {
                                     Text(
-                                        "HALAMAN $page",
+                                        text.s("HALAMAN $page", "PAGE $page"),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         letterSpacing = 1.3.sp,
@@ -188,7 +191,7 @@ fun PageDetailScreen(
                                     )
                                     Spacer(Modifier.height(3.dp))
                                     Text(
-                                        "Mushaf Madinah",
+                                        text.s("Mushaf Madinah", "Madinah mushaf"),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.SemiBold,
                                         color = colors.onSurface
@@ -220,7 +223,7 @@ fun PageDetailScreen(
                         }
                     }
                     if (verses.isEmpty()) {
-                        item { Text("Tidak ada ayat pada halaman ini.", modifier = Modifier.padding(24.dp), color = colors.onSurfaceVariant) }
+                        item { Text(text.s("Tidak ada ayat pada halaman ini.", "No verses on this page."), modifier = Modifier.padding(24.dp), color = colors.onSurfaceVariant) }
                     }
                 }
             }

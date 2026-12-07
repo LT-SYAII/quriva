@@ -1,0 +1,22 @@
+<resources>
+    <string name="playback_channel_name">Recitation playback</string>
+    <string name="quriva_widget_description">Live clock, next prayer with countdown, Hijri date, recitation progress, and worship progress.</string>
+
+    <string name="widget_local_time">LOCAL TIME</string>
+    <string name="widget_next_prayer">NEXT PRAYER</string>
+    <string name="widget_menuju">To %1$s ·</string>
+    <string name="widget_again">to go</string>
+    <string name="widget_worship">WORSHIP %1$d/%2$d</string>
+    <string name="widget_worship_description">Today\'s worship %1$d of %2$d</string>
+    <string name="widget_continue_hint">Continue recitation</string>
+    <string name="widget_start_reading">Start reading the Qur\'an</string>
+    <string name="widget_start_reading_sub">Al-Fatihah awaits</string>
+    <string name="widget_arrived">Prayer time has begun</string>
+    <string name="widget_unavailable">Schedule unavailable</string>
+
+    <string name="widget_preview_date">24 Nov · 24 Jumada al-Awwal 1447</string>
+    <string name="widget_preview_prayer">Maghrib</string>
+    <string name="widget_preview_time">17:58</string>
+    <string name="widget_preview_continue">Al-Fatihah · 1/7</string>
+    <string name="widget_preview_worship">WORSHIP 3/9</string>
+</resources>

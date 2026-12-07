@@ -30,7 +30,7 @@ data class AllQariUiState(
     val canLoadMore: Boolean get() = page in 1 until totalPages
 }
 
-class AllQariViewModel(application: Application) : AndroidViewModel(application) {
+class AllQariViewModel(application: Application, private val english: Boolean = false) : AndroidViewModel(application) {
 
     private val repository = QariCatalogRepository.get(application)
     private val cache = HashMap<String, QariDirectoryPage>()
@@ -93,7 +93,7 @@ class AllQariViewModel(application: Application) : AndroidViewModel(application)
             } catch (t: Throwable) {
                 _state.value = _state.value.copy(
                     loading = false,
-                    error = t.message ?: "Direktori qari belum dapat dimuat."
+                    error = t.message ?: if (english) "The reciter directory could not be loaded." else "Direktori qari belum dapat dimuat."
                 )
             }
         }
@@ -125,18 +125,18 @@ class AllQariViewModel(application: Application) : AndroidViewModel(application)
             } catch (t: Throwable) {
                 _state.value = _state.value.copy(
                     loadingMore = false,
-                    error = t.message ?: "Halaman berikutnya belum dapat dimuat."
+                    error = t.message ?: if (english) "The next page could not be loaded." else "Halaman berikutnya belum dapat dimuat."
                 )
             }
         }
     }
 }
 
-class AllQariViewModelFactory(private val application: Application) : ViewModelProvider.Factory {
+class AllQariViewModelFactory(private val application: Application, private val english: Boolean = false) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(AllQariViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
-            return AllQariViewModel(application) as T
+            return AllQariViewModel(application, english) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class: " + modelClass.name)
     }

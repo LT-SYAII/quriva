@@ -1,6 +1,7 @@
 package com.quriva.app.ui.screens
 
 import com.quriva.app.ui.components.LocalDockPadding
+import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.theme.fade
 
 import android.Manifest
@@ -139,6 +140,7 @@ fun PrayerScreen(prefs: AppPreferences, onBack: () -> Unit) {
     }
     val next = schedule.next(now)
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     var cityMenuOpen by remember { mutableStateOf(false) }
     var methodMenuOpen by remember { mutableStateOf(false) }
     var notificationAccess by remember {
@@ -191,8 +193,8 @@ fun PrayerScreen(prefs: AppPreferences, onBack: () -> Unit) {
             containerColor = colors.surface.fade(0f),
             topBar = {
                 FeatureTopBar(
-                    title = "Jadwal Salat",
-                    subtitle = "${city.name} · ${method.label}",
+                    title = text.s("Jadwal Salat", "Prayer schedule"),
+                    subtitle = "${city.name} · ${method.displayLabel(text.english)}",
                     onBack = onBack
                 )
             }
@@ -300,7 +302,10 @@ fun PrayerScreen(prefs: AppPreferences, onBack: () -> Unit) {
                     WorshipTrackerCard(prefs = prefs)
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        "Jadwal dihitung offline dari koordinat kota. Selisih satu hingga dua menit dengan jadwal resmi dapat terjadi.",
+                        text.s(
+                            "Jadwal dihitung offline dari koordinat kota. Selisih satu hingga dua menit dengan jadwal resmi dapat terjadi.",
+                            "The schedule is calculated offline from city coordinates. It may differ by one to two minutes from official times."
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -320,6 +325,7 @@ private fun NextPrayerHero(
     remindersEnabled: Boolean
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val progressTarget = if (next == null) 0f else {
         ((next.millis - now).coerceIn(0L, 6L * 60 * 60 * 1000) / (6f * 60 * 60 * 1000)).coerceIn(0f, 1f)
     }
@@ -352,7 +358,7 @@ private fun NextPrayerHero(
                     Spacer(Modifier.width(11.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "SALAT BERIKUTNYA",
+                            text.s("SALAT BERIKUTNYA", "NEXT PRAYER"),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.3.sp,
@@ -365,16 +371,16 @@ private fun NextPrayerHero(
                         )
                     }
                     if (remindersEnabled) {
-                        EditorialPill(text = "Pengingat aktif")
+                        EditorialPill(text = text.s("Pengingat aktif", "Reminders on"))
                     }
                 }
                 Spacer(Modifier.height(20.dp))
                 if (next == null) {
-                    Text("Jadwal tidak tersedia", style = DisplaySerifStyle.copy(fontSize = 26.sp, lineHeight = 32.sp), color = colors.onBackground)
+                    Text(text.s("Jadwal tidak tersedia", "Schedule unavailable"), style = DisplaySerifStyle.copy(fontSize = 26.sp, lineHeight = 32.sp), color = colors.onBackground)
                 } else {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
-                            next.prayer.label,
+                            next.prayer.displayLabel(text.english),
                             style = DisplaySerifStyle.copy(fontSize = 40.sp, lineHeight = 44.sp),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -390,7 +396,11 @@ private fun NextPrayerHero(
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        if (next.millis <= now) "Sekarang" else "${PrayerTimes.countdownLabel(next.millis - now)} lagi",
+                        if (next.millis <= now) text.s("Sekarang", "Now")
+                        else text.s(
+                            "${PrayerTimes.countdownLabel(next.millis - now)} lagi",
+                            "in ${PrayerTimes.countdownLabel(next.millis - now, english = true)}"
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.onSurfaceVariant
                     )
@@ -422,8 +432,12 @@ private fun DayScheduleCard(
     now: Long
 ) {
     val colors = MaterialTheme.colorScheme
-    val dateLabel = remember(zoneId, now) {
-        SimpleDateFormat("EEEE, d MMMM yyyy", Locale.forLanguageTag("id-ID")).apply {
+    val text = LocalAppText.current
+    val dateLabel = remember(zoneId, now, text.english) {
+        SimpleDateFormat(
+            "EEEE, d MMMM yyyy",
+            Locale.forLanguageTag(if (text.english) "en" else "id-ID")
+        ).apply {
             timeZone = TimeZone.getTimeZone(zoneId)
         }.format(Date(now))
     }
@@ -435,10 +449,10 @@ private fun DayScheduleCard(
         Column(Modifier.padding(vertical = 8.dp)) {
             Row(Modifier.padding(horizontal = 17.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Jadwal hari ini", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+                    Text(text.s("Jadwal hari ini", "Today's schedule"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
                     Text(dateLabel, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 }
-                EditorialPill(text = "Offline")
+                EditorialPill(text = text.s("Offline", "Offline"))
             }
             times.forEachIndexed { index, time ->
                 val isNext = next?.prayer == time.prayer && next.millis == time.millis
@@ -464,20 +478,20 @@ private fun DayScheduleCard(
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            time.prayer.label,
+                            time.prayer.displayLabel(text.english),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium,
                             color = if (time.prayer == Prayer.SUNRISE) colors.onSurfaceVariant else colors.onBackground
                         )
                         Text(
-                            if (time.prayer == Prayer.SUNRISE) "Matahari terbit" else time.prayer.arabic,
+                            if (time.prayer == Prayer.SUNRISE) text.s("Matahari terbit", "Sunrise") else time.prayer.arabic,
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceVariant
                         )
                     }
                     if (isNext) {
                         Text(
-                            "Berikutnya",
+                            text.s("Berikutnya", "Next"),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceVariant
                         )
@@ -509,15 +523,16 @@ private fun PrayerSettingsCard(
     onAsrChanged: (Boolean) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     EditorialCard(
         radius = 24.dp,
         tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text("Lokasi & metode", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+            Text(text.s("Lokasi & metode", "Location & method"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
             Text(
-                "Pilih kota terdekat agar jadwal lebih akurat.",
+                text.s("Pilih kota terdekat agar jadwal lebih akurat.", "Choose the nearest city for more accurate times."),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant
             )
@@ -531,7 +546,7 @@ private fun PrayerSettingsCard(
                     onValueChange = {},
                     readOnly = true,
                     singleLine = true,
-                    label = { Text("Kota") },
+                    label = { Text(text.s("Kota", "City")) },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(cityMenuOpen) },
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.menuAnchor().fillMaxWidth()
@@ -566,11 +581,11 @@ private fun PrayerSettingsCard(
                 onExpandedChange = onMethodMenuOpen
             ) {
                 OutlinedTextField(
-                    value = method.label,
+                    value = method.displayLabel(text.english),
                     onValueChange = {},
                     readOnly = true,
                     singleLine = true,
-                    label = { Text("Metode perhitungan") },
+                    label = { Text(text.s("Metode perhitungan", "Calculation method")) },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(methodMenuOpen) },
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.menuAnchor().fillMaxWidth()
@@ -583,12 +598,18 @@ private fun PrayerSettingsCard(
                         DropdownMenuItem(
                             text = {
                                 Column {
-                                    Text(item.label)
+                                    Text(item.displayLabel(text.english))
                                     Text(
                                         if (item.ishaMinutesAfterMaghrib != null) {
-                                            "Fajr ${item.fajrAngle.toInt()}° · Isya +${item.ishaMinutesAfterMaghrib} menit"
+                                            text.s(
+                                                "Fajr ${item.fajrAngle.toInt()}° · Isya +${item.ishaMinutesAfterMaghrib} menit",
+                                                "Fajr ${item.fajrAngle.toInt()}° · Isha +${item.ishaMinutesAfterMaghrib} min"
+                                            )
                                         } else {
-                                            "Fajr ${item.fajrAngle.toInt()}° · Isya ${item.ishaAngle.toInt()}°"
+                                            text.s(
+                                                "Fajr ${item.fajrAngle.toInt()}° · Isya ${item.ishaAngle.toInt()}°",
+                                                "Fajr ${item.fajrAngle.toInt()}° · Isha ${item.ishaAngle.toInt()}°"
+                                            )
                                         },
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colors.onSurfaceVariant
@@ -606,9 +627,9 @@ private fun PrayerSettingsCard(
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Ashar mazhab Hanafi", style = MaterialTheme.typography.bodyLarge)
+                    Text(text.s("Ashar mazhab Hanafi", "Hanafi Asr school"), style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "Bayangan dua kali tinggi benda",
+                        text.s("Bayangan dua kali tinggi benda", "Shadow twice the object's height"),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant
                     )
@@ -623,6 +644,7 @@ private fun PrayerSettingsCard(
 private fun QiblaCard(city: PrayerCity) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val sensorManager = remember(context) {
         context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
     }
@@ -671,9 +693,9 @@ private fun QiblaCard(city: PrayerCity) {
         Column(Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Arah Kiblat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+                    Text(text.s("Arah Kiblat", "Qibla direction"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
                     Text(
-                        "Ka'bah · $rounded° dari utara",
+                        text.s("Ka'bah · $rounded° dari utara", "Ka'bah · $rounded° from north"),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant
                     )
@@ -690,9 +712,15 @@ private fun QiblaCard(city: PrayerCity) {
                         .size(206.dp)
                         .semantics {
                             contentDescription = if (aligned) {
-                                "Kompas kiblat. Arah kiblat $rounded derajat dari utara. Ponsel sudah menghadap kiblat."
+                                text.s(
+                                    "Kompas kiblat. Arah kiblat $rounded derajat dari utara. Ponsel sudah menghadap kiblat.",
+                                    "Qibla compass. Qibla direction is $rounded degrees from north. The phone is facing the qibla."
+                                )
                             } else {
-                                "Kompas kiblat. Arah kiblat $rounded derajat dari utara. Putar ponsel hingga penanda kiblat sejajar dengan jarum tetap di atas."
+                                text.s(
+                                    "Kompas kiblat. Arah kiblat $rounded derajat dari utara. Putar ponsel hingga penanda kiblat sejajar dengan jarum tetap di atas.",
+                                    "Qibla compass. Qibla direction is $rounded degrees from north. Rotate the phone until the qibla marker aligns with the fixed needle at the top."
+                                )
                             }
                         }
                 ) {
@@ -736,7 +764,12 @@ private fun QiblaCard(city: PrayerCity) {
                             textAlign = android.graphics.Paint.Align.CENTER
                             typeface = android.graphics.Typeface.DEFAULT_BOLD
                         }
-                        listOf("U" to 0f, "T" to 90f, "S" to 180f, "B" to 270f).forEach { (label, angle) ->
+                        val directions = if (text.english) {
+                            listOf("N" to 0f, "E" to 90f, "S" to 180f, "W" to 270f)
+                        } else {
+                            listOf("U" to 0f, "T" to 90f, "S" to 180f, "B" to 270f)
+                        }
+                        directions.forEach { (label, angle) ->
                             val rad = Math.toRadians(angle.toDouble() - 90.0)
                             val r = radius - 31.dp.toPx()
                             drawContext.canvas.nativeCanvas.drawText(
@@ -799,11 +832,17 @@ private fun QiblaCard(city: PrayerCity) {
             Text(
                 when {
                     !sensorReady ->
-                        "Sensor arah tidak tersedia. Gunakan angka $rounded° dari utara sebagai panduan arah kiblat."
+                        text.s(
+                            "Sensor arah tidak tersedia. Gunakan angka $rounded° dari utara sebagai panduan arah kiblat.",
+                            "Direction sensor unavailable. Use $rounded° from north as a guide to the qibla."
+                        )
                     aligned ->
-                        "Tepat menghadap kiblat. Pertahankan posisi ponsel."
+                        text.s("Tepat menghadap kiblat. Pertahankan posisi ponsel.", "Facing the qibla. Keep the phone in place.")
                     else ->
-                        "Letakkan ponsel mendatar. Putar ponsel hingga penanda kiblat di tepi kompas sejajar dengan jarum tetap di atas."
+                        text.s(
+                            "Letakkan ponsel mendatar. Putar ponsel hingga penanda kiblat di tepi kompas sejajar dengan jarum tetap di atas.",
+                            "Hold the phone flat. Rotate it until the qibla marker on the compass rim aligns with the fixed needle at the top."
+                        )
                 },
                 style = MaterialTheme.typography.labelSmall,
                 color = if (aligned) colors.onBackground else colors.onSurfaceVariant,
@@ -827,6 +866,7 @@ private fun PrayerReminderCard(
     onOpenExactAlarmSettings: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     EditorialCard(
         radius = 24.dp,
         tint = 0.08f,
@@ -835,9 +875,9 @@ private fun PrayerReminderCard(
         Column(Modifier.padding(16.dp).animateContentSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Pengingat salat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+                    Text(text.s("Pengingat salat", "Prayer reminders"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
                     Text(
-                        "Notifikasi offline sesuai jadwal kota",
+                        text.s("Notifikasi offline sesuai jadwal kota", "Offline notifications based on city times"),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant
                     )
@@ -847,28 +887,28 @@ private fun PrayerReminderCard(
             AnimatedVisibility(prefs.prayerRemindersEnabled) {
                 Column {
                     Spacer(Modifier.height(14.dp))
-                    Text("Ingatkan sebelum", style = MaterialTheme.typography.labelMedium)
+                    Text(text.s("Ingatkan sebelum", "Remind before"), style = MaterialTheme.typography.labelMedium)
                     Row(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         listOf(0, 5, 10, 15, 20).forEach { minutes ->
                             EditorialPill(
-                                text = if (minutes == 0) "Tepat waktu" else "$minutes menit",
+                                text = if (minutes == 0) text.s("Tepat waktu", "On time") else text.s("$minutes menit", "$minutes min"),
                                 selected = prefs.prayerReminderMinutes == minutes,
                                 onClick = { onMinutes(minutes) }
                             )
                         }
                     }
                     Spacer(Modifier.height(10.dp))
-                    Text("Salat yang diingatkan", style = MaterialTheme.typography.labelMedium)
+                    Text(text.s("Salat yang diingatkan", "Prayers to remind"), style = MaterialTheme.typography.labelMedium)
                     Row(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         listOf(Prayer.FAJR, Prayer.DHUHR, Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA).forEach { prayer ->
                             EditorialPill(
-                                text = prayer.label,
+                                text = prayer.displayLabel(text.english),
                                 selected = prayer.id in prefs.prayerEnabledIds,
                                 onClick = { onPrayerToggle(prayer, prayer.id !in prefs.prayerEnabledIds) }
                             )
@@ -882,8 +922,8 @@ private fun PrayerReminderCard(
                         Column(Modifier.padding(horizontal = 13.dp, vertical = 4.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("Suara adzan", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                                    Text("Berkumandang tepat saat waktu salat masuk", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                                    Text(text.s("Suara adzan", "Adhan sound"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                    Text(text.s("Berkumandang tepat saat waktu salat masuk", "Plays when the prayer time begins"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                                 }
                                 Switch(
                                     checked = prefs.adhanEnabled,
@@ -893,8 +933,8 @@ private fun PrayerReminderCard(
                             if (prefs.adhanEnabled) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
-                                        Text("Adzan Subuh", style = MaterialTheme.typography.labelMedium)
-                                        Text("Gunakan suara adzan untuk Subuh", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                                        Text(text.s("Adzan Subuh", "Fajr adhan"), style = MaterialTheme.typography.labelMedium)
+                                        Text(text.s("Gunakan suara adzan untuk Subuh", "Use the adhan sound for Fajr"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                                     }
                                     Switch(
                                         checked = prefs.fajrAdhanEnabled,
@@ -912,19 +952,19 @@ private fun PrayerReminderCard(
                         ) {
                             Row(Modifier.padding(start = 13.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("Izin notifikasi diperlukan", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                    Text(text.s("Izin notifikasi diperlukan", "Notification permission required"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                                     Text(
                                         when (notificationAccess) {
-                                            NotificationAccess.PERMISSION_MISSING -> "Izinkan Quriva mengirim pengingat salat."
-                                            NotificationAccess.APP_BLOCKED -> "Notifikasi aplikasi sedang diblokir."
-                                            NotificationAccess.CHANNEL_BLOCKED -> "Kanal adzan salat sedang dimatikan."
+                                            NotificationAccess.PERMISSION_MISSING -> text.s("Izinkan Quriva mengirim pengingat salat.", "Allow Quriva to send prayer reminders.")
+                                            NotificationAccess.APP_BLOCKED -> text.s("Notifikasi aplikasi sedang diblokir.", "App notifications are currently blocked.")
+                                            NotificationAccess.CHANNEL_BLOCKED -> text.s("Kanal adzan salat sedang dimatikan.", "The prayer adhan channel is turned off.")
                                             NotificationAccess.GRANTED -> ""
                                         },
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colors.onSurfaceVariant
                                     )
                                 }
-                                TextButton(onClick = onOpenNotificationSettings) { Text("Buka") }
+                                TextButton(onClick = onOpenNotificationSettings) { Text(text.s("Buka", "Open")) }
                             }
                         }
                     }
@@ -936,14 +976,17 @@ private fun PrayerReminderCard(
                         ) {
                             Row(Modifier.padding(start = 13.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("Alarm presisi belum aktif", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                    Text(text.s("Alarm presisi belum aktif", "Exact alarms are off"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                                     Text(
-                                        "Pengingat tetap berjalan, tetapi bisa terlambat beberapa menit.",
+                                        text.s(
+                                            "Pengingat tetap berjalan, tetapi bisa terlambat beberapa menit.",
+                                            "Reminders still work but may be delayed by a few minutes."
+                                        ),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colors.onSurfaceVariant
                                     )
                                 }
-                                TextButton(onClick = onOpenExactAlarmSettings) { Text("Aktifkan") }
+                                TextButton(onClick = onOpenExactAlarmSettings) { Text(text.s("Aktifkan", "Enable")) }
                             }
                         }
                     }

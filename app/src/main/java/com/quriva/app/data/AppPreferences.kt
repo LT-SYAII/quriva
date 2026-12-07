@@ -28,7 +28,9 @@ class AppPreferences(context: Context) {
     var themeMode by mutableStateOf(prefs.getString(KEY_THEME, "system") ?: "system")
         private set
 
-    var uiLanguage by mutableStateOf(prefs.getString(KEY_UI_LANGUAGE, "system") ?: "system")
+    var uiLanguage by mutableStateOf(
+        prefs.getString(KEY_UI_LANGUAGE, "id")?.takeIf { it == "en" || it == "id" } ?: "id"
+    )
         private set
 
     var arabicSize by mutableFloatStateOf(prefs.getFloat(KEY_ARABIC_SIZE, 27f))
@@ -199,7 +201,7 @@ class AppPreferences(context: Context) {
     fun updateUiLanguage(language: String) {
         val normalized = when (language) {
             "en", "id" -> language
-            else -> "system"
+            else -> "id"
         }
         uiLanguage = normalized
         prefs.edit().putString(KEY_UI_LANGUAGE, normalized).apply()

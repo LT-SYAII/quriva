@@ -61,6 +61,7 @@ import com.quriva.app.ui.components.EditorialSearchField
 import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.AnimatedListItem
 import com.quriva.app.ui.interactiveClickable
+import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.theme.ArabicFontFamily
 
 @Composable
@@ -70,6 +71,7 @@ fun BookmarksScreen(
     onOpenAyah: (surah: Int, ayah: Int) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val bookmarks = prefs.bookmarks
     var showClearDialog by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
@@ -98,14 +100,14 @@ fun BookmarksScreen(
                 )
         ) {
             FeatureTopBar(
-                title = "Bookmark",
-                subtitle = if (bookmarks.isEmpty()) "Belum ada ayat tersimpan" else "${bookmarks.size} ayat tersimpan",
+                title = text.s("Bookmark", "Bookmarks"),
+                subtitle = if (bookmarks.isEmpty()) text.s("Belum ada ayat tersimpan", "No saved verses") else text.s(bookmarks.size.toString() + " ayat tersimpan", bookmarks.size.toString() + " saved verses"),
                 onBack = onBack,
                 actions = {
                     if (bookmarks.isNotEmpty()) {
                         GlassIconButton(
                             icon = R.drawable.ic_delete,
-                            contentDescription = "Hapus semua bookmark",
+                            contentDescription = text.s("Hapus semua bookmark", "Delete all bookmarks"),
                             onClick = { showClearDialog = true },
                             tint = colors.onSurfaceVariant,
                             iconSize = 18.dp
@@ -118,7 +120,7 @@ fun BookmarksScreen(
                 EditorialSearchField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = "Cari bookmark atau tag",
+                    placeholder = text.s("Cari bookmark atau tag", "Search bookmarks or tags"),
                     modifier = Modifier.padding(horizontal = 18.dp)
                 )
                 Row(
@@ -127,7 +129,7 @@ fun BookmarksScreen(
                         .padding(horizontal = 18.dp, vertical = 8.dp),
                     horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(7.dp)
                 ) {
-                    EditorialPill(text = "Semua", selected = folder.isBlank(), onClick = { folder = "" })
+                    EditorialPill(text = text.s("Semua", "All"), selected = folder.isBlank(), onClick = { folder = "" })
                     folders.forEach { name ->
                         EditorialPill(text = name, selected = folder == name, onClick = { folder = name })
                     }
@@ -165,8 +167,8 @@ fun BookmarksScreen(
     if (showClearDialog) {
         AlertDialog(
             onDismissRequest = { showClearDialog = false },
-            title = { Text("Hapus semua bookmark?") },
-            text = { Text("Semua ayat yang Anda simpan akan dihapus. Tindakan ini tidak dapat dibatalkan.") },
+            title = { Text(text.s("Hapus semua bookmark?", "Delete all bookmarks?")) },
+            text = { Text(text.s("Semua ayat yang Anda simpan akan dihapus. Tindakan ini tidak dapat dibatalkan.", "All saved verses will be deleted. This cannot be undone.")) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -174,12 +176,12 @@ fun BookmarksScreen(
                         showClearDialog = false
                     }
                 ) {
-                    Text("Hapus", color = colors.onBackground)
+                    Text(text.s("Hapus", "Delete"), color = colors.onBackground)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showClearDialog = false }) {
-                    Text("Batal", color = colors.onSurfaceVariant)
+                    Text(text.s("Batal", "Cancel"), color = colors.onSurfaceVariant)
                 }
             },
             containerColor = colors.surface,
@@ -190,16 +192,16 @@ fun BookmarksScreen(
     editBookmark?.let { item ->
         var folderText by remember(item) { mutableStateOf(item.folder) }
         var tagText by remember(item) { mutableStateOf(item.tags.joinToString(", ")) }
-        AlertDialog(onDismissRequest = { editBookmark = null }, title = { Text("Folder & tag") }, text = {
+        AlertDialog(onDismissRequest = { editBookmark = null }, title = { Text(text.s("Folder & tag", "Folder & tags")) }, text = {
             Column {
-                OutlinedTextField(folderText, { folderText = it }, label = { Text("Folder") }, singleLine = true)
+                OutlinedTextField(folderText, { folderText = it }, label = { Text(text.s("Folder", "Folder")) }, singleLine = true)
                 Spacer(Modifier.height(10.dp))
-                OutlinedTextField(tagText, { tagText = it }, label = { Text("Tag, pisahkan dengan koma") })
+                OutlinedTextField(tagText, { tagText = it }, label = { Text(text.s("Tag, pisahkan dengan koma", "Tags, comma-separated")) })
             }
         }, confirmButton = { TextButton(onClick = {
             prefs.updateBookmarkMeta(item.surahNumber, item.ayahNumber, folderText.trim(), tagText.split(',').map { it.trim() }.filter { it.isNotBlank() })
             editBookmark = null
-        }) { Text("Simpan") } }, dismissButton = { TextButton(onClick = { editBookmark = null }) { Text("Batal") } })
+        }) { Text(text.s("Simpan", "Save")) } }, dismissButton = { TextButton(onClick = { editBookmark = null }) { Text(text.s("Batal", "Cancel")) } })
     }
 }
 
@@ -211,6 +213,7 @@ private fun BookmarkRow(
     onEdit: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     EditorialCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
@@ -244,12 +247,12 @@ private fun BookmarkRow(
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = onEdit, modifier = Modifier.size(48.dp)) {
-                    Icon(painterResource(R.drawable.ic_tune), "Atur folder dan tag", Modifier.size(17.dp))
+                    Icon(painterResource(R.drawable.ic_tune), text.s("Atur folder dan tag", "Edit folder and tags"), Modifier.size(17.dp))
                 }
                 IconButton(onClick = onRemove, modifier = Modifier.size(48.dp)) {
                     Icon(
                         painter = painterResource(R.drawable.ic_bookmark_filled),
-                        contentDescription = "Hapus bookmark",
+                        contentDescription = text.s("Hapus bookmark", "Delete bookmark"),
                         tint = colors.onSurfaceVariant,
                         modifier = Modifier.size(17.dp)
                     )
@@ -297,8 +300,8 @@ private fun BookmarkRow(
 private fun EmptyBookmarks() {
     EmptyStatePanel(
         icon = R.drawable.ic_bookmark,
-        title = "Simpan ayat yang bermakna",
-        message = "Tekan ikon bookmark di samping ayat saat membaca. Semua bookmark tersimpan di perangkat ini.",
+        title = LocalAppText.current.s("Simpan ayat yang bermakna", "Save meaningful verses"),
+        message = LocalAppText.current.s("Tekan ikon bookmark di samping ayat saat membaca. Semua bookmark tersimpan di perangkat ini.", "Tap the bookmark icon beside a verse while reading. Bookmarks are saved on this device."),
         modifier = Modifier
             .padding(horizontal = 20.dp)
             .padding(top = 32.dp)

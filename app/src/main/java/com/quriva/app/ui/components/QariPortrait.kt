@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.quriva.app.data.isUsableQariPhoto
+import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.LocalReduceMotion
 import java.util.Locale
 
@@ -61,7 +62,7 @@ fun QariPortrait(
                 .data(validUrl)
                 .crossfade(!reduceMotion)
                 .build(),
-            contentDescription = contentDescription ?: "Foto " + name,
+            contentDescription = contentDescription ?: LocalAppText.current.s("Foto $name", "Photo of $name"),
             contentScale = ContentScale.Crop,
             modifier = clipped,
             loading = {
@@ -138,39 +139,39 @@ private fun monogram(name: String): String {
 }
 
 /** Human-readable country label for the qari cards. */
-fun countryLabel(code: String?): String? {
+fun countryLabel(code: String?, english: Boolean = false): String? {
     if (code.isNullOrBlank()) return null
     return when (code.uppercase(Locale.ROOT)) {
-        "SA" -> "Arab Saudi"
-        "EG" -> "Mesir"
+        "SA" -> if (english) "Saudi Arabia" else "Arab Saudi"
+        "EG" -> if (english) "Egypt" else "Mesir"
         "KW" -> "Kuwait"
-        "AE" -> "UEA"
+        "AE" -> if (english) "UAE" else "UEA"
         "QA" -> "Qatar"
         "BH" -> "Bahrain"
         "OM" -> "Oman"
-        "JO" -> "Yordania"
-        "MA" -> "Maroko"
-        "DZ" -> "Aljazair"
+        "JO" -> if (english) "Jordan" else "Yordania"
+        "MA" -> if (english) "Morocco" else "Maroko"
+        "DZ" -> if (english) "Algeria" else "Aljazair"
         "TN" -> "Tunisia"
         "LY" -> "Libya"
         "SD" -> "Sudan"
-        "YE" -> "Yaman"
-        "IQ" -> "Irak"
-        "SY" -> "Suriah"
+        "YE" -> if (english) "Yemen" else "Yaman"
+        "IQ" -> if (english) "Iraq" else "Irak"
+        "SY" -> if (english) "Syria" else "Suriah"
         "LB" -> "Lebanon"
-        "PS" -> "Palestina"
-        "TR" -> "Turki"
+        "PS" -> if (english) "Palestine" else "Palestina"
+        "TR" -> if (english) "Türkiye" else "Turki"
         "ID" -> "Indonesia"
         "MY" -> "Malaysia"
         "BN" -> "Brunei"
         "PK" -> "Pakistan"
         "IN" -> "India"
         "BD" -> "Bangladesh"
-        "US" -> "Amerika Serikat"
-        "GB" -> "Inggris"
-        "FR" -> "Prancis"
-        "DE" -> "Jerman"
-        "RU" -> "Rusia"
+        "US" -> if (english) "United States" else "Amerika Serikat"
+        "GB" -> if (english) "United Kingdom" else "Inggris"
+        "FR" -> if (english) "France" else "Prancis"
+        "DE" -> if (english) "Germany" else "Jerman"
+        "RU" -> if (english) "Russia" else "Rusia"
         "NG" -> "Nigeria"
         "SO" -> "Somalia"
         "AF" -> "Afghanistan"
@@ -181,13 +182,13 @@ fun countryLabel(code: String?): String? {
         "ML" -> "Mali"
         "NE" -> "Niger"
         "TD" -> "Chad"
-        "KM" -> "Komoro"
+        "KM" -> if (english) "Comoros" else "Komoro"
         "DJ" -> "Djibouti"
         "ER" -> "Eritrea"
-        "ET" -> "Etiopia"
+        "ET" -> if (english) "Ethiopia" else "Etiopia"
         "KE" -> "Kenya"
         "TZ" -> "Tanzania"
-        "ZA" -> "Afrika Selatan"
+        "ZA" -> if (english) "South Africa" else "Afrika Selatan"
         else -> code.uppercase(Locale.ROOT)
     }
 }

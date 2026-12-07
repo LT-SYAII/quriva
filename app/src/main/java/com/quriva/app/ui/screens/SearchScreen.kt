@@ -66,6 +66,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.quriva.app.R
 import com.quriva.app.model.SearchResult
+import com.quriva.app.ui.LocalAppText
+import com.quriva.app.ui.localizeErrorMessage
 import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.AnimatedListItem
 import com.quriva.app.ui.SearchViewModel
@@ -80,10 +82,11 @@ fun SearchScreen(
 ) {
     val application = LocalContext.current.applicationContext as Application
     val viewModel: SearchViewModel = viewModel(
-        factory = SearchViewModelFactory(application)
+        factory = SearchViewModelFactory(application, LocalAppText.current.english)
     )
     val focusManager = LocalFocusManager.current
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
@@ -96,7 +99,11 @@ fun SearchScreen(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
         ) {
-            FeatureTopBar("Cari ayat", "6.236 ayat · pencarian offline", onBack)
+            FeatureTopBar(
+                text.s("Cari ayat", "Search verses"),
+                text.s("6.236 ayat · pencarian offline", "6,236 verses · offline search"),
+                onBack
+            )
 
             OutlinedTextField(
                 value = viewModel.query,
@@ -108,7 +115,7 @@ fun SearchScreen(
                     .focusRequester(focusRequester),
                 placeholder = {
                     Text(
-                        text = "Teks Arab, terjemahan, atau 2:255",
+                        text = text.s("Teks Arab, terjemahan, atau 2:255", "Arabic text, translation, or 2:255"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant
                     )
@@ -126,7 +133,7 @@ fun SearchScreen(
                         IconButton(onClick = { viewModel.onQueryChange("") }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_close),
-                                contentDescription = "Hapus pencarian",
+                                contentDescription = text.s("Hapus pencarian", "Clear search"),
                                 tint = colors.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -155,22 +162,25 @@ fun SearchScreen(
             ) {
                 when {
                     viewModel.indexError != null -> Text(
-                        text = "Indeks gagal dimuat",
+                        text = text.s("Indeks gagal dimuat", "Failed to load index"),
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurfaceVariant
                     )
                     !viewModel.isIndexReady -> Text(
-                        text = "Menyiapkan indeks...",
+                        text = text.s("Menyiapkan indeks...", "Preparing index..."),
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurfaceVariant
                     )
                     viewModel.totalResults > 0 -> Text(
-                        text = "${viewModel.totalResults} ayat ditemukan",
+                        text = text.s(
+                            "${viewModel.totalResults} ayat ditemukan",
+                            "${viewModel.totalResults} verses found"
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurfaceVariant
                     )
                     viewModel.query.trim().length >= 2 && !viewModel.isSearching -> Text(
-                        text = "Tidak ada hasil",
+                        text = text.s("Tidak ada hasil", "No results"),
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurfaceVariant
                     )
@@ -203,13 +213,16 @@ fun SearchScreen(
                     )
 
                     viewModel.query.trim().length < 2 -> SearchMessage(
-                        title = "Ketik minimal 2 karakter",
-                        message = "Anda bisa mencari teks Arab, terjemahan Indonesia, atau referensi ayat seperti 2:255."
+                        title = text.s("Ketik minimal 2 karakter", "Type at least 2 characters"),
+                        message = text.s(
+                            "Anda bisa mencari teks Arab, terjemahan Indonesia, atau referensi ayat seperti 2:255.",
+                            "Search Arabic text, Indonesian translation, or a verse reference such as 2:255."
+                        )
                     )
 
                     viewModel.results.isEmpty() && !viewModel.isSearching -> SearchMessage(
-                        title = "Ayat tidak ditemukan",
-                        message = "Coba kata kunci lain atau periksa ejaan."
+                        title = text.s("Ayat tidak ditemukan", "Verse not found"),
+                        message = text.s("Coba kata kunci lain atau periksa ejaan.", "Try another keyword or check the spelling.")
                     )
 
                     else -> LazyColumn(
@@ -232,7 +245,10 @@ fun SearchScreen(
                         if (viewModel.totalResults > viewModel.results.size) {
                             item {
                                 Text(
-                                    text = "Menampilkan ${viewModel.results.size} dari ${viewModel.totalResults} hasil pertama.",
+                                    text = text.s(
+                                        "Menampilkan ${viewModel.results.size} dari ${viewModel.totalResults} hasil pertama.",
+                                        "Showing the first ${viewModel.results.size} of ${viewModel.totalResults} results."
+                                    ),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = 24.dp, vertical = 20.dp),
@@ -313,6 +329,7 @@ private fun SearchResultRow(
 @Composable
 private fun SearchHints(onSuggestion: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -336,14 +353,17 @@ private fun SearchHints(onSuggestion: (String) -> Unit) {
         }
         Spacer(Modifier.height(18.dp))
         Text(
-            text = "Temukan ayat dengan tenang",
+            text = text.s("Temukan ayat dengan tenang", "Find verses with calm"),
             style = MaterialTheme.typography.headlineSmall,
             color = colors.onBackground,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Cari teks Arab, terjemahan Kementerian Agama RI, atau ketik referensi seperti 2:255.",
+            text = text.s(
+                "Cari teks Arab, terjemahan Kementerian Agama RI, atau ketik referensi seperti 2:255.",
+                "Search Arabic text, the Indonesian Ministry of Religious Affairs translation, or type a reference such as 2:255."
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -372,6 +392,7 @@ private fun SearchHints(onSuggestion: (String) -> Unit) {
 @Composable
 private fun SearchLoadingState() {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -385,13 +406,13 @@ private fun SearchLoadingState() {
         )
         Spacer(Modifier.height(18.dp))
         Text(
-            text = "Menyiapkan indeks 6.236 ayat...",
+            text = text.s("Menyiapkan indeks 6.236 ayat...", "Preparing the 6,236-verse index..."),
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "Hanya sekali, lalu pencarian berjalan offline.",
+            text = text.s("Hanya sekali, lalu pencarian berjalan offline.", "Only once; searches then run offline."),
             style = MaterialTheme.typography.labelSmall,
             color = colors.onSurfaceVariant
         )
@@ -432,15 +453,16 @@ private fun SearchErrorState(message: String, onRetry: () -> Unit) {
             .padding(top = 56.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        val text = LocalAppText.current
         Text(
-            text = "Indeks pencarian gagal dimuat",
+            text = text.s("Indeks pencarian gagal dimuat", "Failed to load the search index"),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = message,
+            text = localizeErrorMessage(message, text.english) ?: message,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -454,7 +476,7 @@ private fun SearchErrorState(message: String, onRetry: () -> Unit) {
                 contentColor = MaterialTheme.colorScheme.background
             )
         ) {
-            Text("Coba lagi")
+            Text(text.s("Coba lagi", "Try again"))
         }
     }
 }

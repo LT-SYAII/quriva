@@ -1,6 +1,7 @@
 package com.quriva.app.ui.screens
 
 import com.quriva.app.ui.components.LocalDockPadding
+import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.theme.fade
 
 import androidx.compose.animation.AnimatedVisibility
@@ -119,6 +120,7 @@ fun MemorizationScreen(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
 
     val safeEnd = end.coerceIn(start, detail.meta.ayahCount)
     val range = remember(detail, start, safeEnd) {
@@ -156,8 +158,8 @@ fun MemorizationScreen(
             snackbarHost = { SnackbarHost(snackbar, modifier = Modifier.padding(bottom = LocalDockPadding.current)) },
             topBar = {
                 FeatureTopBar(
-                    title = "Hafalan & Murajaah",
-                    subtitle = "Sesi terarah · progres tersimpan",
+                    title = text.s("Hafalan & Murajaah", "Memorization & review"),
+                    subtitle = text.s("Sesi terarah · progres tersimpan", "Guided sessions · saved progress"),
                     onBack = onBack
                 )
             }
@@ -174,7 +176,7 @@ fun MemorizationScreen(
                 }
 
                 item(key = "session") {
-                    SectionEyebrow("SUSUN SESI", "Pilih surah dan rentang ayat")
+                    SectionEyebrow(text.s("SUSUN SESI", "BUILD A SESSION"), text.s("Pilih surah dan rentang ayat", "Choose a surah and verse range"))
                     Spacer(Modifier.height(10.dp))
                     EditorialCard(
                         radius = 24.dp,
@@ -190,8 +192,8 @@ fun MemorizationScreen(
                                     value = "${detail.meta.number}. ${detail.meta.latinName}",
                                     onValueChange = {},
                                     readOnly = true,
-                                    label = { Text("Surah") },
-                                    supportingText = { Text("${detail.meta.ayahCount} ayat · ${detail.meta.place}") },
+                                    label = { Text(text.s("Surah", "Surah")) },
+                                    supportingText = { Text("${detail.meta.ayahCount} " + text.s("ayat", "verses") + " · ${detail.meta.place}") },
                                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(surahMenuOpen) },
                                     shape = RoundedCornerShape(18.dp),
                                     modifier = Modifier.menuAnchor().fillMaxWidth()
@@ -206,7 +208,7 @@ fun MemorizationScreen(
                                                 Column {
                                                     Text("${surah.number}. ${surah.latinName}")
                                                     Text(
-                                                        "${surah.ayahCount} ayat · ${surah.translation}",
+                                                        "${surah.ayahCount} " + text.s("ayat", "verses") + " · ${surah.translation}",
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = colors.onSurfaceVariant
                                                     )
@@ -224,7 +226,7 @@ fun MemorizationScreen(
                             }
 
                             Spacer(Modifier.height(18.dp))
-                            RangeLabel("Ayat mulai", start, detail.meta.ayahCount)
+                            RangeLabel(text.s("Ayat mulai", "Start verse"), start, detail.meta.ayahCount)
                             androidx.compose.material3.Slider(
                                 value = start.toFloat(),
                                 onValueChange = {
@@ -232,7 +234,7 @@ fun MemorizationScreen(
                                 },
                                 valueRange = 1f..detail.meta.ayahCount.toFloat()
                             )
-                            RangeLabel("Ayat akhir", safeEnd, detail.meta.ayahCount)
+                            RangeLabel(text.s("Ayat akhir", "End verse"), safeEnd, detail.meta.ayahCount)
                             androidx.compose.material3.Slider(
                                 value = safeEnd.toFloat(),
                                 onValueChange = {
@@ -247,7 +249,10 @@ fun MemorizationScreen(
                                 modifier = Modifier.align(Alignment.CenterHorizontally)
                             ) {
                                 Text(
-                                    "${range.size} ayat dipilih · $start–$safeEnd",
+                                    text.s(
+                                        "${range.size} ayat dipilih · $start–$safeEnd",
+                                        "${range.size} verses selected · $start–$safeEnd"
+                                    ),
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                                     style = MaterialTheme.typography.labelMedium
                                 )
@@ -256,7 +261,7 @@ fun MemorizationScreen(
                     }
 
                     Spacer(Modifier.height(20.dp))
-                    Text("Status hafalan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+                    Text(text.s("Status hafalan", "Memorization status"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
                     Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -264,7 +269,7 @@ fun MemorizationScreen(
                     ) {
                         MemorizationStatus.entries.forEach { item ->
                             EditorialPill(
-                                text = item.label,
+                                text = item.displayLabel(text.english),
                                 selected = status == item,
                                 onClick = { status = item }
                             )
@@ -274,20 +279,20 @@ fun MemorizationScreen(
                 }
 
                 item(key = "practice-heading") {
-                    SectionEyebrow("MODE LATIHAN", "Atur bantuan yang ingin disembunyikan")
+                    SectionEyebrow(text.s("MODE LATIHAN", "PRACTICE MODE"), text.s("Atur bantuan yang ingin disembunyikan", "Choose which aids to hide"))
                     Spacer(Modifier.height(10.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         PracticeToggle(
-                            label = "Teks Arab",
+                            label = text.s("Teks Arab", "Arabic text"),
                             hidden = hideArabic,
                             onClick = { hideArabic = !hideArabic; revealed = false },
                             modifier = Modifier.weight(1f)
                         )
                         PracticeToggle(
-                            label = "Terjemahan",
+                            label = text.s("Terjemahan", "Translation"),
                             hidden = hideTranslation,
                             onClick = { hideTranslation = !hideTranslation; revealed = false },
                             modifier = Modifier.weight(1f)
@@ -321,7 +326,7 @@ fun MemorizationScreen(
                                 modifier = Modifier.size(17.dp)
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text(if (revealed) "Sembunyikan jawaban" else "Ungkap jawaban")
+                            Text(if (revealed) text.s("Sembunyikan jawaban", "Hide answer") else text.s("Ungkap jawaban", "Reveal answer"))
                         }
                         Spacer(Modifier.height(18.dp))
                     }
@@ -349,7 +354,7 @@ fun MemorizationScreen(
                 }
 
                 item(key = "repeat") {
-                    SectionEyebrow("PENGULANGAN", "Dengarkan, tirukan, lalu tandai progres")
+                    SectionEyebrow(text.s("PENGULANGAN", "REPETITION"), text.s("Dengarkan, tirukan, lalu tandai progres", "Listen, repeat, then mark progress"))
                     Spacer(Modifier.height(10.dp))
                     EditorialCard(
                         radius = 24.dp,
@@ -359,8 +364,8 @@ fun MemorizationScreen(
                         Column(Modifier.padding(18.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("Target sesi", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                                    Text("$completed dari $repetitions pengulangan", style = MaterialTheme.typography.titleLarge)
+                                    Text(text.s("Target sesi", "Session target"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                                    Text(text.s("$completed dari $repetitions pengulangan", "$completed of $repetitions repetitions"), style = MaterialTheme.typography.titleLarge)
                                 }
                                 Text(
                                     "${if (repetitions > 0) completed * 100 / repetitions else 0}%",
@@ -376,7 +381,7 @@ fun MemorizationScreen(
                                 trackColor = colors.onBackground.fade(.16f)
                             )
                             Spacer(Modifier.height(13.dp))
-                            Text("Ubah target · $repetitions×", style = MaterialTheme.typography.labelSmall, color = colors.onBackground.fade(.7f))
+                            Text(text.s("Ubah target · $repetitions×", "Change target · $repetitions×"), style = MaterialTheme.typography.labelSmall, color = colors.onBackground.fade(.7f))
                             androidx.compose.material3.Slider(
                                 value = repetitions.toFloat(),
                                 onValueChange = {
@@ -419,7 +424,12 @@ fun MemorizationScreen(
                                                 )
                                                 player.setRepeat(RepeatMode.SURAH)
                                             }.onFailure {
-                                                snackbar.showSnackbar("Audio belum dapat diputar. Periksa koneksi atau unduh audio terlebih dahulu.")
+                                                snackbar.showSnackbar(
+                                                    text.s(
+                                                        "Audio belum dapat diputar. Periksa koneksi atau unduh audio terlebih dahulu.",
+                                                        "Audio cannot be played. Check your connection or download the audio first."
+                                                    )
+                                                )
                                             }
                                         }
                                     }
@@ -437,7 +447,7 @@ fun MemorizationScreen(
                                     modifier = Modifier.size(19.dp)
                                 )
                                 Spacer(Modifier.width(9.dp))
-                                Text(if (playingThisRange && player.isPlaying) "Jeda latihan" else "Putar rentang berulang")
+                                Text(if (playingThisRange && player.isPlaying) text.s("Jeda latihan", "Pause practice") else text.s("Putar rentang berulang", "Play range on repeat"))
                             }
                             Spacer(Modifier.height(8.dp))
                             OutlinedButton(
@@ -453,7 +463,7 @@ fun MemorizationScreen(
                             ) {
                                 Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text(if (completed >= repetitions) "Target sesi tercapai" else "Selesai satu pengulangan")
+                                Text(if (completed >= repetitions) text.s("Target sesi tercapai", "Session target reached") else text.s("Selesai satu pengulangan", "Finish one repetition"))
                             }
                         }
                     }
@@ -472,22 +482,22 @@ fun MemorizationScreen(
                                     updatedAt = now
                                 )
                             )
-                            scope.launch { snackbar.showSnackbar("Jadwal murajaah tersimpan") }
+                            scope.launch { snackbar.showSnackbar(text.s("Jadwal murajaah tersimpan", "Review schedule saved")) }
                         },
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = CircleShape
                     ) {
                         Icon(painterResource(R.drawable.ic_bookmark), null, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Simpan sesi murajaah")
+                        Text(text.s("Simpan sesi murajaah", "Save review session"))
                     }
                     Spacer(Modifier.height(28.dp))
                 }
 
                 item(key = "saved-heading") {
                     EditorialHeading(
-                        title = "Daftar Hafalan",
-                        subtitle = "Ketuk untuk membuka kembali sesi",
+                        title = text.s("Daftar Hafalan", "Memorization list"),
+                        subtitle = text.s("Ketuk untuk membuka kembali sesi", "Tap to reopen a session"),
                         trailing = { EditorialPill(text = prefs.memorizationEntries.size.toString()) }
                     )
                     Spacer(Modifier.height(12.dp))
@@ -504,7 +514,7 @@ fun MemorizationScreen(
                             onOpen = { loadEntry(entry) },
                             onDelete = {
                                 prefs.removeMemorization(entry.key)
-                                scope.launch { snackbar.showSnackbar("Hafalan dihapus") }
+                                scope.launch { snackbar.showSnackbar(text.s("Hafalan dihapus", "Memorization deleted")) }
                             }
                         )
                         Spacer(Modifier.height(9.dp))
@@ -532,6 +542,7 @@ private fun SectionEyebrow(label: String, subtitle: String) {
 @Composable
 private fun DueReviewCard(entries: List<MemorizationEntry>, onSelect: (MemorizationEntry) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     EditorialCard(
         radius = 26.dp,
         tint = 0.18f,
@@ -547,8 +558,8 @@ private fun DueReviewCard(entries: List<MemorizationEntry>, onSelect: (Memorizat
                 }
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Murajaah hari ini", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("${entries.size} sesi siap diulang", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                    Text(text.s("Murajaah hari ini", "Review today"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(text.s("${entries.size} sesi siap diulang", "${entries.size} sessions ready to review"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -558,9 +569,9 @@ private fun DueReviewCard(entries: List<MemorizationEntry>, onSelect: (Memorizat
                     Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("${entry.surahName} ${entry.startAyah}–${entry.endAyah}", fontWeight = FontWeight.Medium)
-                            Text(entry.status.label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                            Text(entry.status.displayLabel(text.english), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                         }
-                        Text("Mulai", style = MaterialTheme.typography.labelLarge)
+                        Text(text.s("Mulai", "Start"), style = MaterialTheme.typography.labelLarge)
                         Spacer(Modifier.width(5.dp))
                         Icon(painterResource(R.drawable.ic_arrow_forward), null, Modifier.size(14.dp))
                     }
@@ -582,6 +593,7 @@ private fun RangeLabel(label: String, value: Int, total: Int) {
 @Composable
 private fun PracticeToggle(label: String, hidden: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     EditorialCard(
         onClick = onClick,
         modifier = modifier,
@@ -598,7 +610,7 @@ private fun PracticeToggle(label: String, hidden: Boolean, onClick: () -> Unit, 
             Spacer(Modifier.width(8.dp))
             Column {
                 Text(label, style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
-                Text(if (hidden) "Disembunyikan" else "Ditampilkan", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                Text(if (hidden) text.s("Disembunyikan", "Hidden") else text.s("Ditampilkan", "Shown"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             }
         }
     }
@@ -612,6 +624,7 @@ private fun PracticeAyahCard(
     onReveal: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     EditorialCard(
         onClick = onReveal,
         radius = 22.dp,
@@ -625,7 +638,7 @@ private fun PracticeAyahCard(
                 border = BorderStroke(1.dp, colors.outlineVariant)
             ) {
                 Text(
-                    "AYAT ${ayah.numberInSurah}",
+                    text.s("AYAT ${ayah.numberInSurah}", "VERSE ${ayah.numberInSurah}"),
                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
@@ -644,14 +657,14 @@ private fun PracticeAyahCard(
                     modifier = Modifier.fillMaxWidth()
                 )
             } else {
-                HiddenAnswer("Teks Arab disembunyikan")
+                HiddenAnswer(text.s("Teks Arab disembunyikan", "Arabic text hidden"))
             }
             if (showTranslation) {
                 Spacer(Modifier.height(9.dp))
                 Text(ayah.translation, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             } else {
                 Spacer(Modifier.height(9.dp))
-                HiddenAnswer("Terjemahan disembunyikan")
+                HiddenAnswer(text.s("Terjemahan disembunyikan", "Translation hidden"))
             }
         }
     }
@@ -685,6 +698,7 @@ private fun QuizCard(
     onNext: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     EditorialCard(
         radius = 24.dp,
         tint = 0.08f,
@@ -692,12 +706,12 @@ private fun QuizCard(
     ) {
         Column(Modifier.padding(17.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("KUIS LANJUTKAN AYAT", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text(text.s("KUIS LANJUTKAN AYAT", "COMPLETE THE VERSE"), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 Spacer(Modifier.weight(1f))
                 Text("$question/$total", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             }
             Spacer(Modifier.height(10.dp))
-            Text("Apa lanjutan setelah ayat $currentAyah?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(text.s("Apa lanjutan setelah ayat $currentAyah?", "What comes after verse $currentAyah?"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             AnimatedVisibility(answerVisible, enter = fadeIn(tween(180)), exit = fadeOut(tween(120))) {
                 Text(
                     answer,
@@ -710,15 +724,15 @@ private fun QuizCard(
             }
             if (!answerVisible) {
                 Spacer(Modifier.height(13.dp))
-                HiddenAnswer("Ingat sebelum membuka jawaban")
+                HiddenAnswer(text.s("Ingat sebelum membuka jawaban", "Recall before revealing the answer"))
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = onToggleAnswer, modifier = Modifier.weight(1f), shape = CircleShape) {
-                    Text(if (answerVisible) "Tutup jawaban" else "Lihat jawaban")
+                    Text(if (answerVisible) text.s("Tutup jawaban", "Hide answer") else text.s("Lihat jawaban", "Show answer"))
                 }
                 Button(onClick = onNext, modifier = Modifier.weight(1f), shape = CircleShape) {
-                    Text("Berikutnya")
+                    Text(text.s("Berikutnya", "Next"))
                 }
             }
         }
@@ -728,6 +742,7 @@ private fun QuizCard(
 @Composable
 private fun SavedMemorizationCard(entry: MemorizationEntry, onOpen: () -> Unit, onDelete: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val days = TimeUnit.MILLISECONDS.toDays((entry.reviewAt - System.currentTimeMillis()).coerceAtLeast(0))
     EditorialCard(
         onClick = onOpen,
@@ -746,13 +761,16 @@ private fun SavedMemorizationCard(entry: MemorizationEntry, onOpen: () -> Unit, 
             Column(Modifier.weight(1f)) {
                 Text("${entry.surahName} ${entry.startAyah}–${entry.endAyah}", fontWeight = FontWeight.SemiBold, color = colors.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    "${entry.status.label} · ${if (entry.reviewAt <= System.currentTimeMillis()) "Murajaah hari ini" else "$days hari lagi"}",
+                    text.s(
+                        "${entry.status.displayLabel(false)} · ${if (entry.reviewAt <= System.currentTimeMillis()) "Murajaah hari ini" else "$days hari lagi"}",
+                        "${entry.status.displayLabel(true)} · ${if (entry.reviewAt <= System.currentTimeMillis()) "Review today" else "in $days days"}"
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant
                 )
             }
             IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
-                Icon(painterResource(R.drawable.ic_delete), "Hapus hafalan", tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                Icon(painterResource(R.drawable.ic_delete), text.s("Hapus hafalan", "Delete memorization"), tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -760,9 +778,10 @@ private fun SavedMemorizationCard(entry: MemorizationEntry, onOpen: () -> Unit, 
 
 @Composable
 private fun EmptyMemorizationCard() {
+    val text = LocalAppText.current
     EmptyStatePanel(
         icon = R.drawable.ic_book_open,
-        title = "Belum ada hafalan tersimpan",
-        message = "Susun sesi di atas lalu simpan jadwalnya."
+        title = text.s("Belum ada hafalan tersimpan", "No saved memorization yet"),
+        message = text.s("Susun sesi di atas lalu simpan jadwalnya.", "Build a session above and save its schedule.")
     )
 }

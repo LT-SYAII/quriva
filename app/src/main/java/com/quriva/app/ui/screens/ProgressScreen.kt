@@ -61,6 +61,7 @@ import com.quriva.app.data.AppPreferences
 import com.quriva.app.ui.components.EditorialHeading
 import com.quriva.app.ui.components.EditorialPill
 import com.quriva.app.ui.components.EditorialCard
+import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.ProgressViewModel
 import com.quriva.app.ui.StreakRange
 import com.quriva.app.ui.StreakStats
@@ -74,6 +75,7 @@ fun ProgressScreen(
     onBack: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val stats = ProgressViewModel.compute(prefs)
     var range by remember { mutableStateOf(StreakRange.DAILY) }
 
@@ -89,8 +91,8 @@ fun ProgressScreen(
                 )
         ) {
             FeatureTopBar(
-                title = "Aktivitas Tilawah",
-                subtitle = "Perjalanan baca dan dengarmu",
+                title = text.s("Aktivitas Tilawah", "Recitation activity"),
+                subtitle = text.s("Perjalanan baca dan dengarmu", "Your reading and listening journey"),
                 onBack = onBack,
                 actions = {
                     EditorialPill(text = "🔥 ${stats.streakDays}")
@@ -114,14 +116,14 @@ fun ProgressScreen(
 
                 Spacer(Modifier.height(22.dp))
                 EditorialHeading(
-                    title = "Aktivitas",
-                    subtitle = "Lihat ritme baca & dengar dari waktu ke waktu"
+                    title = text.s("Aktivitas", "Activity"),
+                    subtitle = text.s("Lihat ritme baca & dengar dari waktu ke waktu", "See your reading and listening rhythm over time")
                 )
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     StreakRange.entries.forEach { r ->
                         EditorialPill(
-                            text = r.label,
+                            text = r.label(text.english),
                             selected = range == r,
                             onClick = { range = r }
                         )
@@ -143,7 +145,10 @@ fun ProgressScreen(
 
                 Spacer(Modifier.height(18.dp))
                 Text(
-                    "Diperbarui langsung dari ayat yang terlihat saat dibaca dan ayat yang diputar.",
+                    text.s(
+                        "Diperbarui langsung dari ayat yang terlihat saat dibaca dan ayat yang diputar.",
+                        "Updated directly from verses seen while reading and verses played."
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -157,6 +162,7 @@ fun ProgressScreen(
 @Composable
 private fun HeroStreakCard(stats: StreakStats) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val target = 30f
     val targetProgress = (stats.streakDays / target).coerceIn(0f, 1f)
     val progress by animateFloatAsState(targetProgress, tween(900), label = "heroRing")
@@ -197,23 +203,26 @@ private fun HeroStreakCard(stats: StreakStats) {
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("${stats.streakDays}", style = com.quriva.app.ui.theme.DisplaySerifStyle.copy(fontSize = 36.sp, lineHeight = 40.sp), color = colors.onBackground)
-                        Text("hari", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                        Text(text.s("hari", "days"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                     }
                 }
                 Spacer(Modifier.width(18.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("STREAK SAAT INI", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, letterSpacing = 1.2.sp)
+                    Text(text.s("STREAK SAAT INI", "CURRENT STREAK"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, letterSpacing = 1.2.sp)
                     Spacer(Modifier.height(4.dp))
                     val status = when {
-                        stats.streakDays >= 30 -> "Luar biasa, istiqamah!"
-                        stats.streakDays >= 7 -> "Konsisten, teruskan!"
-                        stats.streakDays >= 1 -> "Bagus, jaga ritmenya"
-                        else -> "Mulai hari ini"
+                        stats.streakDays >= 30 -> text.s("Luar biasa, istiqamah!", "Excellent, stay consistent!")
+                        stats.streakDays >= 7 -> text.s("Konsisten, teruskan!", "Consistent, keep it up!")
+                        stats.streakDays >= 1 -> text.s("Bagus, jaga ritmenya", "Good, keep the rhythm")
+                        else -> text.s("Mulai hari ini", "Start today")
                     }
                     Text(status, style = MaterialTheme.typography.titleLarge, color = colors.onBackground)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Target 30 hari · ${stats.activeDays30} hari aktif (30 hari)",
+                        text.s(
+                            "Target 30 hari · ${stats.activeDays30} hari aktif (30 hari)",
+                            "30-day goal · ${stats.activeDays30} active days (30 days)"
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant
                     )
@@ -226,6 +235,7 @@ private fun HeroStreakCard(stats: StreakStats) {
 @Composable
 private fun TodayDashboard(stats: StreakStats) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val todayTotal = stats.todayRead + stats.todayPlay
     val goal = 20
     val targetP = (todayTotal / goal.toFloat()).coerceIn(0f, 1f)
@@ -237,15 +247,15 @@ private fun TodayDashboard(stats: StreakStats) {
     ) {
         Column(modifier = Modifier.padding(18.dp).animateContentSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Hari Ini", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onBackground)
+                Text(text.s("Hari Ini", "Today"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onBackground)
                 Spacer(Modifier.weight(1f))
-                Text("$todayTotal aktivitas", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                Text(text.s("$todayTotal aktivitas", "$todayTotal activities"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             }
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MiniMetric("Dibaca", "${stats.todayRead}", "ayat", Modifier.weight(1f))
-                MiniMetric("Diputar", "${stats.todayPlay}", "ayat", Modifier.weight(1f))
-                MiniMetric("Rata-rata", "${stats.avgDaily7}", "/hari", Modifier.weight(1f))
+                MiniMetric(text.s("Dibaca", "Read"), "${stats.todayRead}", text.s("ayat", "verses"), Modifier.weight(1f))
+                MiniMetric(text.s("Diputar", "Played"), "${stats.todayPlay}", text.s("ayat", "verses"), Modifier.weight(1f))
+                MiniMetric(text.s("Rata-rata", "Average"), "${stats.avgDaily7}", text.s("/hari", "/day"), Modifier.weight(1f))
             }
             Spacer(Modifier.height(12.dp))
             LinearProgressIndicator(
@@ -255,7 +265,7 @@ private fun TodayDashboard(stats: StreakStats) {
                 trackColor = colors.outlineVariant
             )
             Spacer(Modifier.height(6.dp))
-            Text("Target harian ringan: $goal aktivitas", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+            Text(text.s("Target harian ringan: $goal aktivitas", "Light daily goal: $goal activities"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         }
     }
 }
@@ -275,10 +285,16 @@ private fun MiniMetric(title: String, value: String, unit: String, modifier: Mod
 
 @Composable
 private fun InsightRow(stats: StreakStats) {
+    val text = LocalAppText.current
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-        InsightCard("7 Hari", "${stats.weekRead + stats.weekPlay}", "total aktivitas", Modifier.weight(1f))
-        InsightCard("30 Hari", "${stats.monthRead + stats.monthPlay}", "total aktivitas", Modifier.weight(1f))
-        InsightCard("Terbaik", if (stats.bestDayCount > 0) "${stats.bestDayCount}" else "-", stats.bestDayLabel.ifBlank { "belum ada" }, Modifier.weight(1f))
+        InsightCard(text.s("7 Hari", "7 Days"), "${stats.weekRead + stats.weekPlay}", text.s("total aktivitas", "total activities"), Modifier.weight(1f))
+        InsightCard(text.s("30 Hari", "30 Days"), "${stats.monthRead + stats.monthPlay}", text.s("total aktivitas", "total activities"), Modifier.weight(1f))
+        InsightCard(
+            text.s("Terbaik", "Best"),
+            if (stats.bestDayCount > 0) "${stats.bestDayCount}" else "-",
+            stats.bestDayLabel.ifBlank { text.s("belum ada", "none yet") },
+            Modifier.weight(1f)
+        )
     }
 }
 
@@ -298,29 +314,30 @@ private fun InsightCard(title: String, value: String, sub: String, modifier: Mod
 @Composable
 private fun DailyView(stats: StreakStats) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     EditorialCard(radius = 24.dp, tint = 0.08f, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp).animateContentSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Kalender Aktivitas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+                Text(text.s("Kalender Aktivitas", "Activity calendar"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
                 Spacer(Modifier.weight(1f))
-                Text("35 hari", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                Text(text.s("35 hari", "35 days"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             }
             Spacer(Modifier.height(12.dp))
             Heatmap(stats)
             Spacer(Modifier.height(10.dp))
             Legend()
             Spacer(Modifier.height(14.dp))
-            Text("Rincian terbaru", style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
+            Text(text.s("Rincian terbaru", "Recent details"), style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
             Spacer(Modifier.height(8.dp))
             val recent = stats.days.takeLast(7).reversed()
             recent.forEach { d ->
                 val total = d.readCount + d.playCount
-                val label = dayLabel(d.date)
+                val label = dayLabel(d.date, text.english)
                 val targetW = (total / 40f).coerceIn(0f, 1f)
                 val w by animateFloatAsState(targetW, tween(500), label = "daybar")
                 Row(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onBackground, modifier = Modifier.weight(1f))
-                    Text("${d.readCount} baca · ${d.playCount} putar", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                    Text(text.s("${d.readCount} baca · ${d.playCount} putar", "${d.readCount} read · ${d.playCount} played"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                     Spacer(Modifier.width(8.dp))
                     Box(modifier = Modifier.width(46.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(colors.outlineVariant)) {
                         Box(modifier = Modifier.fillMaxHeight().fillMaxWidth(w).background(colors.onBackground, RoundedCornerShape(3.dp)))
@@ -334,6 +351,7 @@ private fun DailyView(stats: StreakStats) {
 @Composable
 private fun Heatmap(stats: StreakStats) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     Column {
         stats.days.chunked(7).forEach { week ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
@@ -346,7 +364,7 @@ private fun Heatmap(stats: StreakStats) {
                         total > 0 -> colors.onBackground.fade(0.18f) to colors.onBackground
                         else -> colors.background to colors.onSurfaceVariant
                     }
-                    val dayNum = try { SimpleDateFormat("d", Locale.forLanguageTag("id-ID")).format(SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(d.date)!!) } catch (_: Throwable) { "" }
+                    val dayNum = try { SimpleDateFormat("d", Locale.forLanguageTag(if (text.english) "en" else "id-ID")).format(SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(d.date)!!) } catch (_: Throwable) { "" }
                     Surface(color = bg, shape = RoundedCornerShape(8.dp), border = if (total == 0) BorderStroke(1.dp, colors.outlineVariant) else null, modifier = Modifier.weight(1f).height(32.dp)) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text(dayNum, style = MaterialTheme.typography.labelSmall, color = fg)
@@ -362,22 +380,24 @@ private fun Heatmap(stats: StreakStats) {
 @Composable
 private fun Legend() {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Sedikit", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+        Text(text.s("Sedikit", "Less"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         listOf(0.18f, 0.4f, 0.7f, 1f).forEach { a ->
             Box(modifier = Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(colors.onBackground.fade(a)))
         }
-        Text("Banyak", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+        Text(text.s("Banyak", "More"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
     }
 }
 
 @Composable
 private fun WeeklyView(stats: StreakStats) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val maxVal = max(1, stats.weeks.maxOfOrNull { it.readCount + it.playCount } ?: 1)
     EditorialCard(radius = 24.dp, tint = 0.08f, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp).animateContentSize()) {
-            Text("Tren 8 Minggu", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+            Text(text.s("Tren 8 Minggu", "8-week trend"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
             Spacer(Modifier.height(14.dp))
             Row(modifier = Modifier.fillMaxWidth().height(140.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
                 stats.weeks.forEach { w ->
@@ -401,8 +421,15 @@ private fun WeeklyView(stats: StreakStats) {
             stats.weeks.takeLast(4).reversed().forEach { w ->
                 Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Minggu ${w.label}", style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
-                        Text("${w.activeDays} hari aktif · ${w.readCount} baca · ${w.playCount} putar", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                        Text(text.s("Minggu ${w.label}", "Week of ${w.label}"), style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
+                        Text(
+                            text.s(
+                                "${w.activeDays} hari aktif · ${w.readCount} baca · ${w.playCount} putar",
+                                "${w.activeDays} active days · ${w.readCount} read · ${w.playCount} played"
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -413,10 +440,11 @@ private fun WeeklyView(stats: StreakStats) {
 @Composable
 private fun MonthlyView(stats: StreakStats) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val maxVal = max(1, stats.months.maxOfOrNull { it.readCount + it.playCount } ?: 1)
     EditorialCard(radius = 24.dp, tint = 0.08f, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp).animateContentSize()) {
-            Text("Ringkasan 6 Bulan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+            Text(text.s("Ringkasan 6 Bulan", "6-month summary"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
             Spacer(Modifier.height(14.dp))
             stats.months.forEach { m ->
                 val total = m.readCount + m.playCount
@@ -431,14 +459,22 @@ private fun MonthlyView(stats: StreakStats) {
                         Spacer(Modifier.width(10.dp))
                         Text("$total", style = MaterialTheme.typography.labelMedium, color = colors.onBackground)
                     }
-                    Text("${m.activeDays} hari aktif · ${m.readCount} baca · ${m.playCount} putar", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(start = 72.dp, top = 2.dp))
+                    Text(
+                        text.s(
+                            "${m.activeDays} hari aktif · ${m.readCount} baca · ${m.playCount} putar",
+                            "${m.activeDays} active days · ${m.readCount} read · ${m.playCount} played"
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 72.dp, top = 2.dp)
+                    )
                 }
             }
         }
     }
 }
 
-private fun dayLabel(date: String): String = try {
+private fun dayLabel(date: String, english: Boolean): String = try {
     val d = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(date)!!
-    SimpleDateFormat("EEE, d MMM", Locale.forLanguageTag("id-ID")).format(d)
+    SimpleDateFormat("EEE, d MMM", Locale.forLanguageTag(if (english) "en" else "id-ID")).format(d)
 } catch (_: Throwable) { date }

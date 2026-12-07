@@ -30,7 +30,7 @@ data class QariUiState(
  * opening Home does not parse 114 chapter files, and opening Baca does not
  * trigger a qari refresh.
  */
-class HomeViewModel(application: Application) : AndroidViewModel(application) {
+class HomeViewModel(application: Application, private val english: Boolean = false) : AndroidViewModel(application) {
 
     private val repository = QariCatalogRepository.get(application)
     private val seed = repository.bundled()
@@ -56,7 +56,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _qariState.value = _qariState.value.copy(loading = true, errorMessage = null)
             try {
-                val result = repository.load(forceRefresh = force)
+                val result = repository.load(forceRefresh = force, english = english)
                 _qariState.value = QariUiState(
                     featured = result.featured,
                     all = result.all,
@@ -72,18 +72,18 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 _qariState.value = _qariState.value.copy(
                     loading = false,
                     stale = true,
-                    errorMessage = t.message ?: "Katalog qari belum dapat dimuat."
+                    errorMessage = t.message ?: if (english) "The reciter catalog could not be loaded." else "Katalog qari belum dapat dimuat."
                 )
             }
         }
     }
 }
 
-class HomeViewModelFactory(private val application: Application) : ViewModelProvider.Factory {
+class HomeViewModelFactory(private val application: Application, private val english: Boolean = false) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(HomeViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
-            return HomeViewModel(application) as T
+            return HomeViewModel(application, english) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class: " + modelClass.name)
     }

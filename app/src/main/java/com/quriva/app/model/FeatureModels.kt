@@ -47,11 +47,13 @@ data class HadithItem(
     val source: String
 )
 
-enum class MemorizationStatus(val label: String, val intervalDays: Int) {
-    NEW("Baru", 1),
-    LEARNING("Sedang dihafal", 1),
-    REVIEW("Perlu murajaah", 3),
-    FLUENT("Lancar", 14)
+enum class MemorizationStatus(val label: String, val labelEn: String, val intervalDays: Int) {
+    NEW("Baru", "New", 1),
+    LEARNING("Sedang dihafal", "Learning", 1),
+    REVIEW("Perlu murajaah", "Needs review", 3),
+    FLUENT("Lancar", "Fluent", 14);
+
+    fun displayLabel(english: Boolean): String = if (english) labelEn else label
 }
 
 @Immutable

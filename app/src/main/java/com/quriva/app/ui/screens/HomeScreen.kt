@@ -55,6 +55,8 @@ import com.quriva.app.data.SurahAudioPlayer
 import com.quriva.app.data.isUsableQariPhoto
 import com.quriva.app.ui.HomeViewModel
 import com.quriva.app.ui.HomeViewModelFactory
+import com.quriva.app.ui.LocalAppText
+import com.quriva.app.ui.localizeErrorMessage
 import com.quriva.app.ui.ProgressViewModel
 import com.quriva.app.ui.StreakStats
 import com.quriva.app.ui.components.LocalDockPadding
@@ -89,12 +91,13 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as Application
-    val viewModel: HomeViewModel = viewModel(factory = HomeViewModelFactory(application))
+    val viewModel: HomeViewModel = viewModel(factory = HomeViewModelFactory(application, LocalAppText.current.english))
     val qariState by viewModel.qariState.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val uriHandler = LocalUriHandler.current
 
-    val stats = remember(prefs.readingProgress) { ProgressViewModel.compute(prefs) }
+    val stats = remember(prefs.readingProgress, prefs.uiLanguage) { ProgressViewModel.compute(prefs, prefs.uiLanguage) }
     val qaris = remember(qariState.featured, qariState.all) {
         qariState.featured.ifEmpty { qariState.all }
             .filter { isUsableQariPhoto(it.qari.portraitUrl) }
@@ -102,21 +105,21 @@ fun HomeScreen(
     val hijriLabel = remember(prefs.hijriAdjustment) {
         IslamicCalendar.hijriLabel(IslamicCalendar.today(prefs.hijriAdjustment))
     }
-    val greeting = remember {
+    val greeting = remember(text) {
         when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
-            in 4..10 -> "Selamat pagi"
-            in 11..14 -> "Selamat siang"
-            in 15..17 -> "Selamat sore"
-            else -> "Selamat malam"
+            in 4..10 -> text.s("Selamat pagi", "Good morning")
+            in 11..14 -> text.s("Selamat siang", "Good afternoon")
+            in 15..17 -> text.s("Selamat sore", "Good evening")
+            else -> text.s("Selamat malam", "Good evening")
         }
     }
     val shortcuts = listOf(
-        HomeShortcut(R.drawable.ic_schedule, "Salat", onOpenPrayer),
-        HomeShortcut(R.drawable.ic_book_open, "Baca", onOpenBaca),
-        HomeShortcut(R.drawable.ic_check, "Khatam", onOpenKhatam),
-        HomeShortcut(R.drawable.ic_bookmark, "Simpan", onOpenBookmarks),
-        HomeShortcut(R.drawable.ic_chart, "Progress", onOpenProgress),
-        HomeShortcut(R.drawable.ic_headphones, "Audio", onOpenAudioDownloads)
+        HomeShortcut(R.drawable.ic_schedule, text.s("Salat", "Prayer"), onOpenPrayer),
+        HomeShortcut(R.drawable.ic_book_open, text.s("Baca", "Read"), onOpenBaca),
+        HomeShortcut(R.drawable.ic_check, text.s("Khatam", "Khatam"), onOpenKhatam),
+        HomeShortcut(R.drawable.ic_bookmark, text.s("Simpan", "Saved"), onOpenBookmarks),
+        HomeShortcut(R.drawable.ic_chart, text.s("Progress", "Progress"), onOpenProgress),
+        HomeShortcut(R.drawable.ic_headphones, text.s("Audio", "Audio"), onOpenAudioDownloads)
     )
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -179,7 +182,8 @@ fun HomeScreen(
             } else if (qaris.isEmpty()) {
                 item(key = "qari_empty") {
                     QariEmptyCard(
-                        message = qariState.errorMessage ?: "Katalog qari belum tersedia.",
+                        message = localizeErrorMessage(qariState.errorMessage, text.english)
+                            ?: text.s("Katalog qari belum tersedia.", "Reciter catalog is not available yet."),
                         onRetry = { viewModel.refreshQariCatalog(force = true) },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -235,6 +239,7 @@ private fun HomeTopBar(
     onOpenSettings: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -268,7 +273,7 @@ private fun HomeTopBar(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         painter = painterResource(R.drawable.ic_tune),
-                        contentDescription = "Pengaturan aplikasi",
+                        contentDescription = text.s("Pengaturan aplikasi", "App settings"),
                         tint = colors.onSurface,
                         modifier = Modifier.size(19.dp)
                     )
@@ -277,7 +282,7 @@ private fun HomeTopBar(
         }
         Spacer(Modifier.height(22.dp))
         Text(
-            text = "Dengarkan dengan tenang.",
+            text = text.s("Dengarkan dengan tenang.", "Listen with calm."),
             style = DisplaySerifStyle.copy(fontSize = 32.sp, lineHeight = 40.sp),
             color = colors.onBackground,
             maxLines = 2,
@@ -286,7 +291,7 @@ private fun HomeTopBar(
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "Pilih qari, lalu buka 114 surah.",
+                text = text.s("Pilih qari, lalu buka 114 surah.", "Choose a reciter, then open 114 surahs."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
@@ -314,10 +319,11 @@ private fun StreakHomeCard(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val week = remember(stats.days) { stats.days.takeLast(7) }
-    val labels = remember(week) {
+    val labels = remember(week, text) {
         val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val formatter = SimpleDateFormat("EEEEE", Locale.forLanguageTag("id-ID"))
+        val formatter = SimpleDateFormat("EEEEE", Locale.forLanguageTag(if (text.english) "en" else "id-ID"))
         week.map { day ->
             runCatching { formatter.format(parser.parse(day.date)!!) }
                 .getOrDefault(day.date.takeLast(2))
@@ -350,7 +356,7 @@ private fun StreakHomeCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "RITME TILAWAH",
+                            text = text.s("RITME TILAWAH", "RECITATION RHYTHM"),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.4.sp,
@@ -359,9 +365,12 @@ private fun StreakHomeCard(
                         Spacer(Modifier.height(5.dp))
                         Text(
                             text = if (stats.streakDays > 0) {
-                                stats.streakDays.toString() + " hari beruntun"
+                                text.s(
+                                    "${stats.streakDays} hari beruntun",
+                                    "${stats.streakDays}-day streak"
+                                )
                             } else {
-                                "Mulai hari ini"
+                                text.s("Mulai hari ini", "Start today")
                             },
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.SemiBold,
@@ -408,9 +417,12 @@ private fun StreakHomeCard(
                 Spacer(Modifier.height(14.dp))
                 Text(
                     text = when {
-                        stats.streakDays <= 0 -> "Tandai satu ayat atau satu murottal untuk memulai streak."
-                        todayActive -> "Hari ini sudah aktif. Jaga ritmenya."
-                        else -> "Belum ada aktivitas hari ini. Satu ayat cukup."
+                        stats.streakDays <= 0 -> text.s(
+                            "Tandai satu ayat atau satu murottal untuk memulai streak.",
+                            "Mark one verse or play one recitation to start your streak."
+                        )
+                        todayActive -> text.s("Hari ini sudah aktif. Jaga ritmenya.", "You are active today. Keep the rhythm.")
+                        else -> text.s("Belum ada aktivitas hari ini. Satu ayat cukup.", "No activity yet today. One verse is enough.")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant
@@ -488,16 +500,17 @@ private fun QariSectionHeader(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     Row(modifier = modifier, verticalAlignment = Alignment.Bottom) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Qari",
+                text = text.s("Qari", "Reciters"),
                 style = MaterialTheme.typography.headlineSmall,
                 color = colors.onBackground
             )
             Spacer(Modifier.height(3.dp))
             Text(
-                text = "Foto asli dari Way2Quran",
+                text = text.s("Foto asli dari Way2Quran", "Real photos from Way2Quran"),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant
             )
@@ -510,7 +523,7 @@ private fun QariSectionHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Lihat semua",
+                text = text.s("Lihat semua", "See all"),
                 style = MaterialTheme.typography.labelLarge,
                 color = colors.onBackground
             )
@@ -561,7 +574,7 @@ private fun QariGridCard(
     val colors = MaterialTheme.colorScheme
     val recitation = collection.preferredRecitation
     val coverage = recitation?.surahCount ?: 0
-    val country = countryLabel(collection.qari.countryCode)
+    val country = countryLabel(collection.qari.countryCode, LocalAppText.current.english)
     val flag = countryFlag(collection.qari.countryCode)
     val meta = buildList {
         if (flag != null) add(flag)
@@ -677,6 +690,7 @@ private fun QariEmptyCard(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(24.dp),
@@ -685,7 +699,7 @@ private fun QariEmptyCard(
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
-                text = "Katalog qari belum termuat",
+                text = text.s("Katalog qari belum termuat", "Reciter catalog is not loaded"),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.onBackground
@@ -703,7 +717,7 @@ private fun QariEmptyCard(
                 color = colors.onBackground
             ) {
                 Text(
-                    text = "Coba lagi",
+                    text = text.s("Coba lagi", "Try again"),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
@@ -721,6 +735,7 @@ private fun HomeCredit(
     onOpenProvider: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -729,14 +744,17 @@ private fun HomeCredit(
     ) {
         if (stale && errorMessage != null) {
             Text(
-                text = "Katalog memakai data tersimpan. " + errorMessage,
+                text = text.s(
+                    "Katalog memakai data tersimpan. ",
+                    "The catalog is using saved data. "
+                ) + (localizeErrorMessage(errorMessage, text.english) ?: ""),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant
             )
             Spacer(Modifier.height(8.dp))
         }
         Text(
-            text = "Data & foto qari: Way2Quran",
+            text = text.s("Data & foto qari: Way2Quran", "Reciter data & photos: Way2Quran"),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
             color = colors.onSurfaceVariant,
@@ -746,7 +764,10 @@ private fun HomeCredit(
                 .padding(vertical = 3.dp)
         )
         Text(
-            text = "Audio dialirkan dari Way2Quran dan MP3Quran. Ketuk untuk membuka sumber.",
+            text = text.s(
+                "Audio dialirkan dari Way2Quran dan MP3Quran. Ketuk untuk membuka sumber.",
+                "Audio streams from Way2Quran and MP3Quran. Tap to open the source."
+            ),
             style = MaterialTheme.typography.labelSmall,
             color = colors.onSurfaceVariant
         )

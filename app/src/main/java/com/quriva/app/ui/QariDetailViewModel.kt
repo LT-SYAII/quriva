@@ -27,7 +27,8 @@ data class QariDetailUiState(
 
 class QariDetailViewModel(
     application: Application,
-    private val qariId: String
+    private val qariId: String,
+    private val english: Boolean = false
 ) : AndroidViewModel(application) {
 
     private val repository = QariCatalogRepository.get(application)
@@ -63,7 +64,7 @@ class QariDetailViewModel(
                 } else {
                     _state.value = _state.value.copy(
                         loading = false,
-                        error = "Detail qari belum dapat dimuat."
+                        error = if (english) "The reciter details could not be loaded." else "Detail qari belum dapat dimuat."
                     )
                 }
             } catch (e: CancellationException) {
@@ -71,7 +72,7 @@ class QariDetailViewModel(
             } catch (t: Throwable) {
                 _state.value = _state.value.copy(
                     loading = false,
-                    error = t.message ?: "Detail qari belum dapat dimuat."
+                    error = t.message ?: if (english) "The reciter details could not be loaded." else "Detail qari belum dapat dimuat."
                 )
             }
         }
@@ -95,12 +96,13 @@ class QariDetailViewModel(
 
 class QariDetailViewModelFactory(
     private val application: Application,
-    private val qariId: String
+    private val qariId: String,
+    private val english: Boolean = false
 ) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(QariDetailViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
-            return QariDetailViewModel(application, qariId) as T
+            return QariDetailViewModel(application, qariId, english) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class: " + modelClass.name)
     }

@@ -37,35 +37,60 @@ object NotificationCenter {
 
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val english = AppPreferences(context.applicationContext).uiLanguage == "en"
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannels(
             listOf(
                 NotificationChannel(
                     REMINDER_CHANNEL_ID,
-                    "Pengingat Baca Al-Qur'an",
+                    if (english) "Qur'an Reading Reminder" else "Pengingat Baca Al-Qur'an",
                     NotificationManager.IMPORTANCE_DEFAULT
-                ).apply { description = "Pengingat harian untuk membaca Al-Qur'an" },
+                ).apply {
+                    description = if (english) "Daily reminder to read the Qur'an" else "Pengingat harian untuk membaca Al-Qur'an"
+                },
                 NotificationChannel(
                     UPDATE_CHANNEL_ID,
-                    "Pembaruan Quriva",
+                    if (english) "Quriva Updates" else "Pembaruan Quriva",
                     NotificationManager.IMPORTANCE_DEFAULT
-                ).apply { description = "Pemberitahuan saat versi Quriva terbaru tersedia" },
-                NotificationChannel(FRIDAY_CHANNEL_ID, "Hari Jumat", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = "Pengingat khusus amalan hari Jumat" },
-                NotificationChannel(EVENT_CHANNEL_ID, "Peristiwa Islam", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = "Countdown dan pengingat peristiwa Islam" },
-                NotificationChannel(DOWNLOAD_CHANNEL_ID, "Unduhan Audio", NotificationManager.IMPORTANCE_LOW)
-                    .apply { description = "Progres unduhan audio offline" },
-                NotificationChannel(PRAYER_CHANNEL_ID, "Adzan Salat", NotificationManager.IMPORTANCE_HIGH)
-                    .apply {
-                        description = "Suara adzan saat waktu salat masuk"
-                        setSound(adhanSound(context), adhanAudioAttributes())
-                    },
+                ).apply {
+                    description = if (english) "Notifies when a new Quriva version is available" else "Pemberitahuan saat versi Quriva terbaru tersedia"
+                },
+                NotificationChannel(
+                    FRIDAY_CHANNEL_ID,
+                    if (english) "Friday" else "Hari Jumat",
+                    NotificationManager.IMPORTANCE_DEFAULT
+                ).apply {
+                    description = if (english) "Reminders for Friday practices" else "Pengingat khusus amalan hari Jumat"
+                },
+                NotificationChannel(
+                    EVENT_CHANNEL_ID,
+                    if (english) "Islamic Events" else "Peristiwa Islam",
+                    NotificationManager.IMPORTANCE_DEFAULT
+                ).apply {
+                    description = if (english) "Countdowns and reminders for Islamic events" else "Countdown dan pengingat peristiwa Islam"
+                },
+                NotificationChannel(
+                    DOWNLOAD_CHANNEL_ID,
+                    if (english) "Audio Downloads" else "Unduhan Audio",
+                    NotificationManager.IMPORTANCE_LOW
+                ).apply {
+                    description = if (english) "Offline audio download progress" else "Progres unduhan audio offline"
+                },
+                NotificationChannel(
+                    PRAYER_CHANNEL_ID,
+                    if (english) "Prayer Adhan" else "Adzan Salat",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = if (english) "Adhan sound when prayer time begins" else "Suara adzan saat waktu salat masuk"
+                    setSound(adhanSound(context), adhanAudioAttributes())
+                },
                 NotificationChannel(
                     PRAYER_REMINDER_CHANNEL_ID,
-                    "Pengingat Salat",
+                    if (english) "Prayer Reminders" else "Pengingat Salat",
                     NotificationManager.IMPORTANCE_HIGH
-                ).apply { description = "Pengingat sebelum waktu salat masuk" }
+                ).apply {
+                    description = if (english) "Reminders before prayer time begins" else "Pengingat sebelum waktu salat masuk"
+                }
             )
         )
     }
@@ -118,6 +143,7 @@ object NotificationCenter {
     fun notifyDaily(context: Context, test: Boolean = false): Boolean {
         createChannels(context)
         if (access(context, REMINDER_CHANNEL_ID) != NotificationAccess.GRANTED) return false
+        val english = AppPreferences(context.applicationContext).uiLanguage == "en"
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val openApp = PendingIntent.getActivity(
             context,
@@ -128,13 +154,21 @@ object NotificationCenter {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val body = if (test) {
-            "Notifikasi Quriva berfungsi. Pengingat harian siap digunakan."
+            if (english) "Quriva notifications work. Daily reminders are ready to use."
+            else "Notifikasi Quriva berfungsi. Pengingat harian siap digunakan."
         } else {
-            "Luangkan waktu sejenak untuk tilawah hari ini. Sedikit demi sedikit, istiqamah lebih baik."
+            if (english) "Take a moment for recitation today. Little by little, consistency is best."
+            else "Luangkan waktu sejenak untuk tilawah hari ini. Sedikit demi sedikit, istiqamah lebih baik."
         }
         val notification = NotificationCompat.Builder(context, REMINDER_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_quriva)
-            .setContentTitle(if (test) "Uji notifikasi Quriva" else "Waktunya membaca Al-Qur'an")
+            .setContentTitle(
+                if (test) {
+                    if (english) "Test Quriva notification" else "Uji notifikasi Quriva"
+                } else {
+                    if (english) "Time to read the Qur'an" else "Waktunya membaca Al-Qur'an"
+                }
+            )
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(openApp)
@@ -151,6 +185,7 @@ object NotificationCenter {
     fun notifyUpdate(context: Context, tag: String, title: String): Boolean {
         createChannels(context)
         if (access(context, UPDATE_CHANNEL_ID) != NotificationAccess.GRANTED) return false
+        val english = AppPreferences(context.applicationContext).uiLanguage == "en"
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val openApp = PendingIntent.getActivity(
             context,
@@ -163,7 +198,7 @@ object NotificationCenter {
         )
         val notification = NotificationCompat.Builder(context, UPDATE_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_quriva)
-            .setContentTitle("Pembaruan $tag tersedia")
+            .setContentTitle(if (english) "Update $tag available" else "Pembaruan $tag tersedia")
             .setContentText(title)
             .setStyle(NotificationCompat.BigTextStyle().bigText(title))
             .setContentIntent(openApp)
@@ -176,10 +211,15 @@ object NotificationCenter {
         }.getOrDefault(false)
     }
 
-    fun notifyFriday(context: Context): Boolean = notifySimple(
-        context, FRIDAY_CHANNEL_ID, 41_010, "Hari Jumat",
-        "Jangan lupa membaca Surah Al-Kahf, memperbanyak selawat, doa, dan istigfar."
-    )
+    fun notifyFriday(context: Context): Boolean {
+        val english = AppPreferences(context.applicationContext).uiLanguage == "en"
+        return notifySimple(
+            context, FRIDAY_CHANNEL_ID, 41_010,
+            if (english) "Friday" else "Hari Jumat",
+            if (english) "Remember to read Surah Al-Kahf and increase salawat, du'a, and istighfar."
+            else "Jangan lupa membaca Surah Al-Kahf, memperbanyak selawat, doa, dan istigfar."
+        )
+    }
 
     fun notifyIslamicEvent(context: Context, title: String, text: String, id: Int): Boolean =
         notifySimple(context, EVENT_CHANNEL_ID, 42_000 + (id and 0x7ff), title, text)
@@ -193,6 +233,7 @@ object NotificationCenter {
     ): Boolean {
         createChannels(context)
         val prefs = AppPreferences(context.applicationContext)
+        val english = prefs.uiLanguage == "en"
         if (minutesBefore == 0 && (!prefs.adhanEnabled ||
             (prayer == Prayer.FAJR && !prefs.fajrAdhanEnabled))) return false
         val channelId = if (minutesBefore > 0) PRAYER_REMINDER_CHANNEL_ID else PRAYER_CHANNEL_ID
@@ -200,15 +241,18 @@ object NotificationCenter {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return false
+        val prayerLabel = prayer.displayLabel(english)
         val title = if (minutesBefore > 0) {
-            "${prayer.label} ${minutesBefore} menit lagi"
+            if (english) "$prayerLabel in $minutesBefore minutes" else "$prayerLabel $minutesBefore menit lagi"
         } else {
-            "Waktu ${prayer.label} telah masuk"
+            if (english) "$prayerLabel time has begun" else "Waktu $prayerLabel telah masuk"
         }
         val text = if (minutesBefore > 0) {
-            "$cityName · ${prayer.label} pukul $timeLabel. Siapkan waktu untuk salat."
+            if (english) "$cityName · $prayerLabel at $timeLabel. Get ready for prayer."
+            else "$cityName · $prayerLabel pukul $timeLabel. Siapkan waktu untuk salat."
         } else {
-            "$cityName · ${prayer.label} pukul $timeLabel. Semoga salat kita diterima."
+            if (english) "$cityName · $prayerLabel at $timeLabel. May our prayer be accepted."
+            else "$cityName · $prayerLabel pukul $timeLabel. Semoga salat kita diterima."
         }
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -255,9 +299,16 @@ object NotificationCenter {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return false
+        val english = AppPreferences(context.applicationContext).uiLanguage == "en"
         val notification = NotificationCompat.Builder(context, DOWNLOAD_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_quriva).setContentTitle(title)
-            .setContentText(if (done) "Tersedia untuk didengar offline" else "Mengunduh… $progress%")
+            .setContentText(
+                if (done) {
+                    if (english) "Available to listen offline" else "Tersedia untuk didengar offline"
+                } else {
+                    if (english) "Downloading… $progress%" else "Mengunduh… $progress%"
+                }
+            )
             .setOnlyAlertOnce(true).setOngoing(!done).setAutoCancel(done)
             .setProgress(100, progress.coerceIn(0, 100), false).build()
         return runCatching { NotificationManagerCompat.from(context).notify(43_001, notification); true }.getOrDefault(false)

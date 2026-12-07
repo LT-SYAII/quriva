@@ -77,7 +77,8 @@ class QurivaWidgetProvider : AppWidgetProvider() {
             val prefs = AppPreferences(context)
             val views = RemoteViews(context.packageName, R.layout.quriva_widget)
             val now = System.currentTimeMillis()
-            val locale = Locale.forLanguageTag("id-ID")
+            val english = prefs.uiLanguage == "en"
+            val locale = Locale.forLanguageTag(if (english) "en" else "id-ID")
 
             val hijri = IslamicCalendar.hijriLabel(
                 IslamicCalendar.today(prefs.hijriAdjustment)
@@ -105,13 +106,13 @@ class QurivaWidgetProvider : AppWidgetProvider() {
                     R.id.widget_next_time,
                     PrayerTimes.formatClock(next.millis, city.timeZoneId)
                 )
-                views.setTextViewText(R.id.widget_next_name, next.prayer.label)
+                views.setTextViewText(R.id.widget_next_name, next.prayer.displayLabel(english))
                 if (remaining > 0L) {
                     views.setViewVisibility(R.id.widget_countdown_row, View.VISIBLE)
                     views.setViewVisibility(R.id.widget_countdown_done, View.GONE)
                     views.setTextViewText(
                         R.id.widget_countdown_prefix,
-                        context.getString(R.string.widget_menuju, next.prayer.label)
+                        widgetString(context, english, R.string.widget_menuju, next.prayer.displayLabel(english))
                     )
                     views.setChronometer(
                         R.id.widget_countdown,
@@ -125,20 +126,20 @@ class QurivaWidgetProvider : AppWidgetProvider() {
                     views.setViewVisibility(R.id.widget_countdown_done, View.VISIBLE)
                     views.setTextViewText(
                         R.id.widget_countdown_done,
-                        context.getString(R.string.widget_arrived)
+                        widgetString(context, english, R.string.widget_arrived)
                     )
                 }
             } else {
                 views.setTextViewText(R.id.widget_next_time, "--:--")
                 views.setTextViewText(
                     R.id.widget_next_name,
-                    context.getString(R.string.widget_unavailable)
+                    widgetString(context, english, R.string.widget_unavailable)
                 )
                 views.setViewVisibility(R.id.widget_countdown_row, View.GONE)
                 views.setViewVisibility(R.id.widget_countdown_done, View.VISIBLE)
                 views.setTextViewText(
                     R.id.widget_countdown_done,
-                    context.getString(R.string.widget_unavailable)
+                    widgetString(context, english, R.string.widget_unavailable)
                 )
             }
 
@@ -150,28 +151,28 @@ class QurivaWidgetProvider : AppWidgetProvider() {
                 )
                 views.setTextViewText(
                     R.id.widget_continue_sub,
-                    context.getString(R.string.widget_continue_hint)
+                    widgetString(context, english, R.string.widget_continue_hint)
                 )
             } else {
                 views.setTextViewText(
                     R.id.widget_continue_title,
-                    context.getString(R.string.widget_start_reading)
+                    widgetString(context, english, R.string.widget_start_reading)
                 )
                 views.setTextViewText(
                     R.id.widget_continue_sub,
-                    context.getString(R.string.widget_start_reading_sub)
+                    widgetString(context, english, R.string.widget_start_reading_sub)
                 )
             }
 
             val worship = prefs.worshipCount().coerceIn(0, 9)
             views.setTextViewText(
                 R.id.widget_footer,
-                context.getString(R.string.widget_worship, worship, 9)
+                widgetString(context, english, R.string.widget_worship, worship, 9)
             )
             views.setProgressBar(R.id.widget_worship_progress, 9, worship, false)
             views.setContentDescription(
                 R.id.widget_worship_progress,
-                context.getString(R.string.widget_worship_description, worship, 9)
+                widgetString(context, english, R.string.widget_worship_description, worship, 9)
             )
 
             val openApp = openAppPendingIntent(context)
@@ -179,6 +180,22 @@ class QurivaWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_next_group, openApp)
             views.setOnClickPendingIntent(R.id.widget_continue_group, openApp)
             return views
+        }
+
+        /** Widget copy follows the in-app interface language, not the system locale. */
+        private fun widgetString(context: Context, english: Boolean, id: Int, vararg args: Any): String {
+            if (!english) return context.getString(id, *args)
+            return when (id) {
+                R.string.widget_menuju -> "To %1\$s ·".format(*args)
+                R.string.widget_arrived -> "Prayer time has begun"
+                R.string.widget_unavailable -> "Schedule unavailable"
+                R.string.widget_continue_hint -> "Continue recitation"
+                R.string.widget_start_reading -> "Start reading the Qur'an"
+                R.string.widget_start_reading_sub -> "Al-Fatihah awaits"
+                R.string.widget_worship -> "WORSHIP %1\$d/%2\$d".format(*args)
+                R.string.widget_worship_description -> "Today's worship %1\$d of %2\$d".format(*args)
+                else -> context.getString(id, *args)
+            }
         }
 
         /**

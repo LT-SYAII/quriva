@@ -76,6 +76,7 @@ fun TafsirSheet(
     onDismiss: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     var tafsirId by rememberSaveable { mutableIntStateOf(prefs.tafsirId) }
     var state by remember { mutableStateOf<TafsirUiState>(TafsirUiState.Loading) }
     var retryKey by remember { mutableIntStateOf(0) }
@@ -89,7 +90,7 @@ fun TafsirSheet(
             scrollState.scrollTo(0)
             TafsirUiState.Success(content)
         } catch (t: Throwable) {
-            TafsirUiState.Error(QuranApi.friendlyNetworkError(t))
+            TafsirUiState.Error(QuranApi.friendlyNetworkError(t, text.english))
         }
     }
 
@@ -112,12 +113,12 @@ fun TafsirSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Tafsir",
+                        text = text.s("Tafsir", "Tafsir"),
                         style = MaterialTheme.typography.headlineSmall,
                         color = colors.onBackground
                     )
                     Text(
-                        text = "$surahName · ayat $ayahNumber",
+                        text = text.s("$surahName · ayat $ayahNumber", "$surahName · verse $ayahNumber"),
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurfaceVariant
                     )
@@ -125,7 +126,7 @@ fun TafsirSheet(
                 IconButton(onClick = onDismiss) {
                     Icon(
                         painter = painterResource(R.drawable.ic_close),
-                        contentDescription = "Tutup",
+                        contentDescription = text.s("Tutup", "Close"),
                         tint = colors.onBackground
                     )
                 }
@@ -169,7 +170,7 @@ fun TafsirSheet(
                         )
                         Spacer(Modifier.height(14.dp))
                         Text(
-                            text = "Memuat tafsir...",
+                            text = text.s("Memuat tafsir...", "Loading tafsir..."),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant
                         )
@@ -182,14 +183,14 @@ fun TafsirSheet(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Tafsir gagal dimuat",
+                            text = text.s("Tafsir gagal dimuat", "Failed to load tafsir"),
                             style = MaterialTheme.typography.titleLarge,
                             color = colors.onBackground,
                             textAlign = TextAlign.Center
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = current.message,
+                            text = localizeErrorMessage(current.message, text.english) ?: current.message,
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -203,7 +204,7 @@ fun TafsirSheet(
                                 contentColor = colors.background
                             )
                         ) {
-                            Text("Coba lagi")
+                            Text(text.s("Coba lagi", "Try again"))
                         }
                     }
 
@@ -266,7 +267,10 @@ fun TafsirSheet(
 
             Spacer(Modifier.height(14.dp))
             Text(
-                text = "Tafsir berbahasa Indonesia belum tersedia untuk saat ini. Pilih tafsir Inggris atau Arab di atas.",
+                text = text.s(
+                    "Tafsir berbahasa Indonesia belum tersedia untuk saat ini. Pilih tafsir Inggris atau Arab di atas.",
+                    "Indonesian tafsir is not available yet. Choose an English or Arabic tafsir above."
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant
             )

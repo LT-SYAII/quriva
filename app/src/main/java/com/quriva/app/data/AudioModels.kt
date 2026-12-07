@@ -24,10 +24,12 @@ data class ChapterAudio(
     val timings: List<AyahTiming> = emptyList()
 )
 
-enum class RepeatMode(val label: String) {
-    OFF("Mati"),
-    SURAH("Surah"),
-    AYAH("Ayat")
+enum class RepeatMode(val label: String, val labelEn: String) {
+    OFF("Mati", "Off"),
+    SURAH("Surah", "Surah"),
+    AYAH("Ayat", "Verse");
+
+    fun displayLabel(english: Boolean): String = if (english) labelEn else label
 }
 
 @Immutable

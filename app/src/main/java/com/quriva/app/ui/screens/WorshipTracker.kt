@@ -1,5 +1,6 @@
 package com.quriva.app.ui.screens
 
+import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.theme.fade
 
 import androidx.compose.animation.animateContentSize
@@ -41,21 +42,23 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private data class WorshipItem(val id: String, val label: String)
+private data class WorshipItem(val id: String, val label: String, val labelEn: String) {
+    fun displayLabel(english: Boolean): String = if (english) labelEn else label
+}
 
 private val prayerItems = listOf(
-    WorshipItem("subuh", "Subuh"),
-    WorshipItem("dzuhur", "Dzuhur"),
-    WorshipItem("ashar", "Ashar"),
-    WorshipItem("maghrib", "Maghrib"),
-    WorshipItem("isya", "Isya")
+    WorshipItem("subuh", "Subuh", "Fajr"),
+    WorshipItem("dzuhur", "Dzuhur", "Dhuhr"),
+    WorshipItem("ashar", "Ashar", "Asr"),
+    WorshipItem("maghrib", "Maghrib", "Maghrib"),
+    WorshipItem("isya", "Isya", "Isha")
 )
 
 private val practiceItems = listOf(
-    WorshipItem("dzikir_pagi", "Dzikir pagi"),
-    WorshipItem("dzikir_petang", "Dzikir petang"),
-    WorshipItem("tilawah", "Tilawah"),
-    WorshipItem("hafalan", "Hafalan")
+    WorshipItem("dzikir_pagi", "Dzikir pagi", "Morning dhikr"),
+    WorshipItem("dzikir_petang", "Dzikir petang", "Evening dhikr"),
+    WorshipItem("tilawah", "Tilawah", "Recitation"),
+    WorshipItem("hafalan", "Hafalan", "Memorization")
 )
 
 @Composable
@@ -64,10 +67,14 @@ fun WorshipTrackerCard(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val allItems = remember { prayerItems + practiceItems }
     val done = allItems.count { prefs.isWorshipDone(it.id) }
-    val dateLabel = remember {
-        SimpleDateFormat("EEEE, d MMMM", Locale.forLanguageTag("id-ID")).format(Date())
+    val dateLabel = remember(text.english) {
+        SimpleDateFormat(
+            "EEEE, d MMMM",
+            Locale.forLanguageTag(if (text.english) "en" else "id-ID")
+        ).format(Date())
     }
 
     EditorialCard(
@@ -78,7 +85,7 @@ fun WorshipTrackerCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "Ibadah hari ini",
+                        text.s("Ibadah hari ini", "Worship today"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -106,12 +113,12 @@ fun WorshipTrackerCard(
                 trackColor = colors.outlineVariant.copy(alpha = 0.55f)
             )
             Spacer(Modifier.height(13.dp))
-            WorshipRow(label = "SALAT", items = prayerItems, prefs = prefs)
+            WorshipRow(label = text.s("SALAT", "PRAYER"), items = prayerItems, prefs = prefs)
             Spacer(Modifier.height(8.dp))
-            WorshipRow(label = "AMALAN", items = practiceItems, prefs = prefs)
+            WorshipRow(label = text.s("AMALAN", "PRACTICES"), items = practiceItems, prefs = prefs)
             Spacer(Modifier.height(7.dp))
             Text(
-                "Ketuk untuk menandai yang sudah dilakukan hari ini.",
+                text.s("Ketuk untuk menandai yang sudah dilakukan hari ini.", "Tap to mark what you have done today."),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant
             )
@@ -126,6 +133,7 @@ private fun WorshipRow(
     prefs: AppPreferences
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     Column {
         Text(
             label,
@@ -179,7 +187,7 @@ private fun WorshipRow(
                         }
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            item.label,
+                            item.displayLabel(text.english),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (done) FontWeight.SemiBold else FontWeight.Medium
                         )

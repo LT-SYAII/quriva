@@ -82,15 +82,19 @@ import com.quriva.app.ui.BacaViewModel
 import com.quriva.app.ui.BacaViewModelFactory
 import com.quriva.app.ui.SurahIndexUiState
 import com.quriva.app.ui.components.LocalDockPadding
+import com.quriva.app.ui.LocalAppText
+import com.quriva.app.ui.localizeErrorMessage
 import com.quriva.app.ui.theme.ArabicFontFamily
 import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.theme.fade
 import kotlin.math.roundToInt
 
-private enum class SurahFilter(val label: String) {
-    ALL("Semua"),
-    MAKKIYAH("Makkiyah"),
-    MADANIYAH("Madaniyah")
+private enum class SurahFilter(val label: String, val labelEn: String) {
+    ALL("Semua", "All"),
+    MAKKIYAH("Makkiyah", "Meccan"),
+    MADANIYAH("Madaniyah", "Medinan");
+
+    fun displayLabel(english: Boolean): String = if (english) labelEn else label
 }
 
 @Composable
@@ -101,9 +105,10 @@ fun BacaScreen(
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as Application
-    val viewModel: BacaViewModel = viewModel(factory = BacaViewModelFactory(application))
+    val viewModel: BacaViewModel = viewModel(factory = BacaViewModelFactory(application, LocalAppText.current.english))
     val state by viewModel.state.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val reduceMotion = com.quriva.app.ui.LocalReduceMotion.current
 
     var query by rememberSaveable { mutableStateOf("") }
@@ -152,8 +157,8 @@ fun BacaScreen(
                 )
         ) {
             FeatureTopBar(
-                title = "Baca Al-Qur'an",
-                subtitle = "114 surah · lanjutkan tilawah",
+                title = text.s("Baca Al-Qur'an", "Read the Qur'an"),
+                subtitle = text.s("114 surah · lanjutkan tilawah", "114 surahs · continue reciting"),
                 onBack = onBack
             )
 
@@ -250,6 +255,7 @@ private fun ContinueReadingCard(
     onOpen: (Int, Int) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val surahNumber = lastRead?.surahNumber ?: 1
     val ayah = lastRead?.ayah ?: 1
     val name = lastRead?.surahName ?: "Al-Fatihah"
@@ -295,7 +301,7 @@ private fun ContinueReadingCard(
             Column(modifier = Modifier.padding(22.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = if (lastRead == null) "MULAI MEMBACA" else "TERAKHIR DIBACA",
+                        text = if (lastRead == null) text.s("MULAI MEMBACA", "START READING") else text.s("TERAKHIR DIBACA", "LAST READ"),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.4.sp,
@@ -322,9 +328,9 @@ private fun ContinueReadingCard(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = if (lastRead == null) {
-                        total.toString() + " ayat · mulai dari awal"
+                        text.s("$total ayat · mulai dari awal", "$total verses · start from the beginning")
                     } else {
-                        "Ayat " + ayah + " dari " + total
+                        text.s("Ayat $ayah dari $total", "Verse $ayah of $total")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant
@@ -347,7 +353,7 @@ private fun ContinueReadingCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (lastRead == null) "Bismillah, mulai" else "Lanjutkan tilawah",
+                                text = if (lastRead == null) text.s("Bismillah, mulai", "Bismillah, start") else text.s("Lanjutkan tilawah", "Continue reciting"),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.background
@@ -376,6 +382,7 @@ private fun ContinueReadingCard(
 @Composable
 private fun SkipMessageCard(message: String, onDismiss: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     Surface(
         onClick = onDismiss,
         modifier = Modifier
@@ -402,7 +409,7 @@ private fun SkipMessageCard(message: String, onDismiss: () -> Unit) {
             )
             Icon(
                 painter = painterResource(R.drawable.ic_close),
-                contentDescription = "Tutup",
+                contentDescription = text.s("Tutup", "Close"),
                 tint = colors.onSurfaceVariant,
                 modifier = Modifier.size(16.dp)
             )
@@ -413,6 +420,7 @@ private fun SkipMessageCard(message: String, onDismiss: () -> Unit) {
 @Composable
 private fun AyatOfDayCard(item: SearchResult, onOpen: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     Surface(
         onClick = onOpen,
         modifier = Modifier
@@ -432,7 +440,7 @@ private fun AyatOfDayCard(item: SearchResult, onOpen: () -> Unit) {
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "AYAT HARI INI",
+                    text = text.s("AYAT HARI INI", "VERSE OF THE DAY"),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.3.sp,
@@ -469,7 +477,7 @@ private fun AyatOfDayCard(item: SearchResult, onOpen: () -> Unit) {
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Buka ayat",
+                    text = text.s("Buka ayat", "Open verse"),
                     style = MaterialTheme.typography.labelLarge,
                     color = colors.onBackground
                 )
@@ -493,6 +501,7 @@ private fun SearchAndFilters(
     onFilterChange: (SurahFilter) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val focusManager = LocalFocusManager.current
     val reduceMotion = com.quriva.app.ui.LocalReduceMotion.current
 
@@ -515,7 +524,7 @@ private fun SearchAndFilters(
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = {
                     Text(
-                        text = "Cari surah, arti, atau nomor",
+                        text = text.s("Cari surah, arti, atau nomor", "Search surah, meaning, or number"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant
                     )
@@ -533,7 +542,7 @@ private fun SearchAndFilters(
                         IconButton(onClick = { onQueryChange("") }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_close),
-                                contentDescription = "Hapus pencarian",
+                                contentDescription = text.s("Hapus pencarian", "Clear search"),
                                 tint = colors.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -561,7 +570,7 @@ private fun SearchAndFilters(
         ) {
             SurahFilter.entries.forEach { item ->
                 FilterPill(
-                    label = item.label,
+                    label = item.displayLabel(text.english),
                     selected = filter == item,
                     onClick = { onFilterChange(item) }
                 )
@@ -591,6 +600,7 @@ private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun SectionHeader(count: Int) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -598,7 +608,7 @@ private fun SectionHeader(count: Int) {
             .padding(top = 26.dp, bottom = 8.dp),
         verticalAlignment = Alignment.Bottom
     ) {
-        Text("Surah", style = MaterialTheme.typography.headlineSmall, color = colors.onBackground)
+        Text(text.s("Surah", "Surah"), style = MaterialTheme.typography.headlineSmall, color = colors.onBackground)
         Spacer(Modifier.weight(1f))
         Surface(
             shape = CircleShape,
@@ -618,6 +628,7 @@ private fun SectionHeader(count: Int) {
 @Composable
 private fun SurahRow(surah: SurahMeta, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     Surface(
         onClick = onClick,
         modifier = Modifier
@@ -657,7 +668,7 @@ private fun SurahRow(surah: SurahMeta, onClick: () -> Unit) {
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    text = surah.translation + " · " + surah.ayahCount + " ayat",
+                    text = surah.translation + " · " + text.s("${surah.ayahCount} ayat", "${surah.ayahCount} verses"),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
@@ -741,6 +752,7 @@ private fun SkeletonSurahRow() {
 @Composable
 private fun ErrorState(message: String, onRetry: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -749,14 +761,14 @@ private fun ErrorState(message: String, onRetry: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Konten gagal dimuat",
+            text = text.s("Konten gagal dimuat", "Failed to load content"),
             style = MaterialTheme.typography.titleLarge,
             color = colors.onBackground,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = message,
+            text = localizeErrorMessage(message, text.english) ?: message,
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -770,13 +782,14 @@ private fun ErrorState(message: String, onRetry: () -> Unit) {
                 contentColor = colors.background
             )
         ) {
-            Text("Coba lagi", modifier = Modifier.padding(horizontal = 10.dp))
+            Text(text.s("Coba lagi", "Try again"), modifier = Modifier.padding(horizontal = 10.dp))
         }
     }
 }
 
 @Composable
 private fun EmptyState(query: String) {
+    val text = LocalAppText.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -785,13 +798,14 @@ private fun EmptyState(query: String) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Surah tidak ditemukan",
+            text = text.s("Surah tidak ditemukan", "Surah not found"),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onBackground
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = if (query.isBlank()) "Coba ubah filter." else "Tidak ada hasil untuk \"" + query + "\".",
+            text = if (query.isBlank()) text.s("Coba ubah filter.", "Try changing the filter.")
+            else text.s("Tidak ada hasil untuk \"$query\".", "No results for \"$query\"."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center

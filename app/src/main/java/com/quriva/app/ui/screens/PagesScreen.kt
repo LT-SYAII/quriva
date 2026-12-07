@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quriva.app.R
 import com.quriva.app.ui.components.EditorialCard
+import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.AnimatedListItem
 
@@ -46,6 +47,7 @@ fun PagesScreen(
     onOpenPage: (Int) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val pages = (1..604).toList()
     Surface(modifier = Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
         Column(
@@ -58,7 +60,11 @@ fun PagesScreen(
                     )
                 )
         ) {
-            FeatureTopBar("Halaman Mushaf", "604 halaman · Madinah", onBack)
+            FeatureTopBar(
+                text.s("Halaman Mushaf", "Mushaf pages"),
+                text.s("604 halaman · Madinah", "604 pages · Madinah"),
+                onBack
+            )
             EditorialCard(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -80,8 +86,8 @@ fun PagesScreen(
                             color = colors.onSurfaceVariant
                         )
                         Spacer(Modifier.height(4.dp))
-                        Text("604 halaman", style = DisplaySerifStyle.copy(fontSize = 28.sp, lineHeight = 34.sp), color = colors.onBackground)
-                        Text("Ketuk nomor untuk membuka halaman", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        Text(text.s("604 halaman", "604 pages"), style = DisplaySerifStyle.copy(fontSize = 28.sp, lineHeight = 34.sp), color = colors.onBackground)
+                        Text(text.s("Ketuk nomor untuk membuka halaman", "Tap a number to open a page"), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
                     Text("604", style = DisplaySerifStyle.copy(fontSize = 48.sp, lineHeight = 52.sp), color = colors.onBackground)
                 }
@@ -109,7 +115,7 @@ fun PagesScreen(
                                     color = colors.onSurface,
                                     textAlign = TextAlign.Center
                                 )
-                                Text("Hal.", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                                Text(text.s("Hal.", "Page"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                             }
                         }
                     }

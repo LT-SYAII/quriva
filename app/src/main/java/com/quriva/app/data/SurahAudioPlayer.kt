@@ -121,14 +121,16 @@ class SurahAudioPlayer(context: Context) {
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            val english = AppPreferences(appContext).uiLanguage == "en"
             errorMessage = when (error.errorCode) {
                 PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
                 PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ->
-                    "Tidak dapat terhubung ke server audio. Periksa koneksi internet."
+                    if (english) "Cannot reach the audio server. Check your internet connection."
+                    else "Tidak dapat terhubung ke server audio. Periksa koneksi internet."
                 PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
                 PlaybackException.ERROR_CODE_IO_NO_PERMISSION ->
-                    "File audio tidak ditemukan."
-                else -> "Audio gagal diputar. Coba lagi."
+                    if (english) "Audio file not found." else "File audio tidak ditemukan."
+                else -> if (english) "Audio playback failed. Try again." else "Audio gagal diputar. Coba lagi."
             }
             isBuffering = false
         }
@@ -145,7 +147,11 @@ class SurahAudioPlayer(context: Context) {
                     pendingAction?.invoke(connected)
                     pendingAction = null
                 } catch (_: Throwable) {
-                    errorMessage = "Pemutar audio tidak dapat disiapkan."
+                    errorMessage = if (AppPreferences(appContext).uiLanguage == "en") {
+                        "The audio player could not be prepared."
+                    } else {
+                        "Pemutar audio tidak dapat disiapkan."
+                    }
                 }
             },
             ContextCompat.getMainExecutor(appContext)

@@ -73,6 +73,7 @@ fun UpdateAvailableDialog(
     onOpenRelease: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var downloading by remember { mutableStateOf(false) }
@@ -99,19 +100,19 @@ fun UpdateAvailableDialog(
                 when (UpdateDownloader.install(context, file, info.versionName)) {
                     UpdateDownloader.InstallResult.STARTED -> onDismiss()
                     UpdateDownloader.InstallResult.PERMISSION_REQUIRED -> {
-                        downloadError = "Izin pemasangan belum diberikan. Coba lagi."
+                        downloadError = text.s("Izin pemasangan belum diberikan. Coba lagi.", "Install permission not granted. Try again.")
                     }
                     UpdateDownloader.InstallResult.INVALID_APK -> {
-                        downloadError = "Berkas pembaruan tidak valid. Coba unduh lagi."
+                        downloadError = text.s("Berkas pembaruan tidak valid. Coba unduh lagi.", "The update file is invalid. Download it again.")
                     }
                     UpdateDownloader.InstallResult.FAILED -> {
-                        downloadError = "Pemasang Android tidak dapat dimulai. Coba lagi."
+                        downloadError = text.s("Pemasang Android tidak dapat dimulai. Coba lagi.", "The Android installer could not start. Try again.")
                     }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
-                downloadError = UpdateRepository.friendlyError(t)
+                downloadError = UpdateRepository.friendlyError(t, text.english)
             } finally {
                 downloading = false
             }
@@ -123,7 +124,7 @@ fun UpdateAvailableDialog(
         if (UpdateDownloader.canInstall(context)) {
             startInstall()
         } else {
-            downloadError = "Aktifkan izin ‘Instal aplikasi tidak dikenal’ untuk Quriva."
+            downloadError = text.s("Aktifkan izin ‘Instal aplikasi tidak dikenal’ untuk Quriva.", "Enable ‘Install unknown apps’ for Quriva.")
         }
     }
     val visibleState = remember {
@@ -174,7 +175,7 @@ fun UpdateAvailableDialog(
                             Spacer(Modifier.width(14.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    "Pembaruan tersedia",
+                                    text.s("Pembaruan tersedia", "Update available"),
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colors.onBackground
@@ -206,7 +207,7 @@ fun UpdateAvailableDialog(
                             .replace(Regex("\\*\\*(.+?)\\*\\*"), "$1")
                             .replace(Regex("`(.+?)`"), "$1")
                             .trim()
-                            .ifBlank { "Versi terbaru Quriva sudah tersedia. Perbarui untuk mendapatkan fitur dan perbaikan terbaru." }
+                            .ifBlank { text.s("Versi terbaru Quriva sudah tersedia. Perbarui untuk mendapatkan fitur dan perbaikan terbaru.", "A newer Quriva version is available. Update to get the latest features and fixes.") }
                         val preview = if (notes.length > 700) notes.take(700).trimEnd() + "…" else notes
                         Box(
                             modifier = Modifier
@@ -240,7 +241,7 @@ fun UpdateAvailableDialog(
                                             UpdateDownloader.installPermissionIntent(context)
                                         )
                                     }.onFailure {
-                                        downloadError = "Pengaturan izin pemasangan tidak dapat dibuka."
+                                        downloadError = text.s("Pengaturan izin pemasangan tidak dapat dibuka.", "The install permission settings could not be opened.")
                                     }
                                 }
                             },
@@ -265,9 +266,9 @@ fun UpdateAvailableDialog(
                             val sizeLabel = if (info.apkSize > 0) " · ${formatBytes(info.apkSize)}" else ""
                             Text(
                                 when {
-                                    downloading -> "Mengunduh… ${(downloadProgress * 100).roundToInt()}%"
-                                    info.apkDownloadUrl != null -> "Unduh pembaruan$sizeLabel"
-                                    else -> "Buka halaman unduh"
+                                    downloading -> text.s("Mengunduh… ${(downloadProgress * 100).roundToInt()}%", "Downloading… ${(downloadProgress * 100).roundToInt()}%")
+                                    info.apkDownloadUrl != null -> text.s("Unduh pembaruan$sizeLabel", "Download update$sizeLabel")
+                                    else -> text.s("Buka halaman unduh", "Open download page")
                                 },
                                 modifier = Modifier.padding(vertical = 3.dp)
                             )
@@ -282,7 +283,7 @@ fun UpdateAvailableDialog(
                         }
                         AnimatedVisibility(visible = !downloadError.isNullOrBlank()) {
                             Text(
-                                text = downloadError.orEmpty(),
+                                text = localizeErrorMessage(downloadError, text.english).orEmpty(),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.onBackground,
                                 modifier = Modifier.padding(top = 8.dp)
@@ -296,7 +297,7 @@ fun UpdateAvailableDialog(
                                 shape = CircleShape,
                                 border = BorderStroke(1.dp, colors.outline)
                             ) {
-                                Text("Rincian", color = colors.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(text.s("Rincian", "Details"), color = colors.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             OutlinedButton(
                                 onClick = onDismiss,
@@ -304,14 +305,14 @@ fun UpdateAvailableDialog(
                                 shape = CircleShape,
                                 border = BorderStroke(1.dp, colors.outline)
                             ) {
-                                Text("Nanti", color = colors.onBackground)
+                                Text(text.s("Nanti", "Later"), color = colors.onBackground)
                             }
                         }
                         TextButton(
                             onClick = onSkipVersion,
                             modifier = Modifier.align(Alignment.CenterHorizontally)
                         ) {
-                            Text("Lewati versi ini", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                            Text(text.s("Lewati versi ini", "Skip this version"), color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                         }
                         Spacer(Modifier.height(4.dp))
                     }

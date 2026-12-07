@@ -63,6 +63,8 @@ import com.quriva.app.data.quranComReciterId
 import com.quriva.app.model.SurahMeta
 import com.quriva.app.ui.QariDetailViewModel
 import com.quriva.app.ui.QariDetailViewModelFactory
+import com.quriva.app.ui.LocalAppText
+import com.quriva.app.ui.localizeErrorMessage
 import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.components.QariPortrait
 import com.quriva.app.ui.components.countryFlag
@@ -90,10 +92,11 @@ fun QariDetailScreen(
     val application = context.applicationContext as Application
     val viewModel: QariDetailViewModel = viewModel(
         key = "qari-detail-" + qariId,
-        factory = QariDetailViewModelFactory(application, qariId)
+        factory = QariDetailViewModelFactory(application, qariId, LocalAppText.current.english)
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val uriHandler = LocalUriHandler.current
     val collection = state.qari
 
@@ -156,11 +159,11 @@ fun QariDetailScreen(
                 )
         ) {
             FeatureTopBar(
-                title = collection?.qari?.name ?: "Qari",
+                title = collection?.qari?.name ?: text.s("Qari", "Reciter"),
                 subtitle = if (isUsableQariPhoto(collection?.qari?.portraitUrl)) {
-                    "Foto asli dari Way2Quran"
+                    text.s("Foto asli dari Way2Quran", "Original photo from Way2Quran")
                 } else {
-                    "Profil qari dari Way2Quran"
+                    text.s("Profil qari dari Way2Quran", "Reciter profile from Way2Quran")
                 },
                 onBack = onBack
             )
@@ -206,7 +209,7 @@ fun QariDetailScreen(
                         ) {
                             Column(modifier = Modifier.padding(18.dp)) {
                                 Text(
-                                    text = error,
+                                    text = localizeErrorMessage(error, text.english) ?: error,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.onSurfaceVariant
                                 )
@@ -217,7 +220,7 @@ fun QariDetailScreen(
                                     color = colors.onBackground
                                 ) {
                                     Text(
-                                        text = "Coba lagi",
+                                        text = text.s("Coba lagi", "Try again"),
                                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.SemiBold,
@@ -249,7 +252,7 @@ fun QariDetailScreen(
                 if (state.surahs.isEmpty()) {
                     item(key = "surah-empty") {
                         Text(
-                            text = if (state.loading) "Memuat indeks surah…" else "Indeks surah belum termuat.",
+                            text = if (state.loading) text.s("Memuat indeks surah…", "Loading surah index…") else text.s("Indeks surah belum termuat.", "The surah index is not loaded."),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant,
                             modifier = Modifier.padding(vertical = 20.dp)
@@ -262,7 +265,7 @@ fun QariDetailScreen(
                                 border = BorderStroke(1.dp, colors.outlineVariant)
                             ) {
                                 Text(
-                                    text = "Muat ulang surah",
+                                    text = text.s("Muat ulang surah", "Reload surahs"),
                                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = colors.onBackground
@@ -300,18 +303,18 @@ fun QariDetailScreen(
                 item(key = "credit") {
                     val providerName = recitation?.provenance?.providerName ?: "Way2Quran"
                     val photoCredit = if (isUsableQariPhoto(collection?.qari?.portraitUrl)) {
-                        "Foto & metadata qari: Way2Quran."
+                        text.s("Foto & metadata qari: Way2Quran.", "Reciter photo & metadata: Way2Quran.")
                     } else {
-                        "Metadata qari: Way2Quran."
+                        text.s("Metadata qari: Way2Quran.", "Reciter metadata: Way2Quran.")
                     }
                     Text(
-                        text = photoCredit + " Audio: " + providerName + ".",
+                        text = photoCredit + text.s(" Audio: ", " Audio: ") + providerName + ".",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant,
                         modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)
                     )
                     Text(
-                        text = "Ketuk untuk membuka Way2Quran",
+                        text = text.s("Ketuk untuk membuka Way2Quran", "Tap to open Way2Quran"),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.onBackground,
@@ -339,8 +342,9 @@ private fun QariHero(
     playEnabled: Boolean
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val flag = countryFlag(collection.qari.countryCode)
-    val country = countryLabel(collection.qari.countryCode)
+    val country = countryLabel(collection.qari.countryCode, text.english)
     val coverage = recitation?.surahCount ?: 0
     val hasPhoto = isUsableQariPhoto(collection.qari.portraitUrl)
 
@@ -377,7 +381,12 @@ private fun QariHero(
                 val meta = buildList {
                     if (flag != null) add(flag)
                     if (country != null) add(country)
-                    add(collection.recitations.size.toString() + " edisi")
+                    add(
+                        text.s(
+                            "${collection.recitations.size} edisi",
+                            "${collection.recitations.size} editions"
+                        )
+                    )
                 }.joinToString(" · ")
                 Text(
                     text = meta,
@@ -387,7 +396,7 @@ private fun QariHero(
                 if (!hasPhoto) {
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Belum ada foto asli di Way2Quran.",
+                        text = text.s("Belum ada foto asli di Way2Quran.", "No original photo on Way2Quran yet."),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant
                     )
@@ -409,16 +418,16 @@ private fun QariHero(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Profil di Way2Quran",
+                        text = text.s("Profil di Way2Quran", "Profile on Way2Quran"),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.onBackground
                     )
                     Text(
                         text = if (hasPhoto) {
-                            "Sumber foto dan data qari ini"
+                            text.s("Sumber foto dan data qari ini", "Source of this reciter's photo and data")
                         } else {
-                            "Sumber data qari ini"
+                            text.s("Sumber data qari ini", "Source of this reciter's data")
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant
@@ -455,7 +464,7 @@ private fun QariHero(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "Putar tilawah",
+                    text = text.s("Putar tilawah", "Play recitation"),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = if (playEnabled) colors.background else colors.onSurfaceVariant
@@ -466,9 +475,12 @@ private fun QariHero(
         Spacer(Modifier.height(12.dp))
         Text(
             text = if (coverage > 0) {
-                "Edisi terpilih menyediakan " + coverage + " dari 114 surah."
+                text.s(
+                    "Edisi terpilih menyediakan $coverage dari 114 surah.",
+                    "The selected edition covers $coverage of 114 surahs."
+                )
             } else {
-                "Belum ada edisi audio yang dapat diputar."
+                text.s("Belum ada edisi audio yang dapat diputar.", "No playable audio edition yet.")
             },
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant
@@ -479,6 +491,7 @@ private fun QariHero(
 @Composable
 private fun QariHeroSkeleton(loading: Boolean) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
         Box(
             modifier = Modifier
@@ -489,7 +502,7 @@ private fun QariHeroSkeleton(loading: Boolean) {
         Spacer(Modifier.width(18.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = if (loading) "Memuat profil qari…" else "Profil qari tidak ditemukan.",
+                text = if (loading) text.s("Memuat profil qari…", "Loading reciter profile…") else text.s("Profil qari tidak ditemukan.", "Reciter profile not found."),
                 style = MaterialTheme.typography.titleMedium,
                 color = colors.onSurfaceVariant
             )
@@ -504,9 +517,10 @@ private fun EditionSection(
     onSelect: (Recitation) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     Column(modifier = Modifier.fillMaxWidth().padding(top = 22.dp)) {
         Text(
-            text = "EDISI TILAWAH",
+            text = text.s("EDISI TILAWAH", "RECITATION EDITIONS"),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.3.sp,
@@ -534,7 +548,7 @@ private fun EditionSection(
                             maxLines = 1
                         )
                         Text(
-                            text = recitation.style.label + " · " + recitation.surahCount + "/114",
+                            text = recitation.style.displayLabel(text.english) + " · " + recitation.surahCount + "/114",
                             style = MaterialTheme.typography.labelSmall,
                             color = if (isSelected) colors.background.copy(alpha = 0.72f) else colors.onSurfaceVariant
                         )
@@ -548,16 +562,17 @@ private fun EditionSection(
 @Composable
 private fun SurahHeader(recitation: Recitation?, loading: Boolean) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     Column(modifier = Modifier.fillMaxWidth().padding(top = 26.dp, bottom = 6.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "114 Surah",
+                    text = text.s("114 Surah", "114 Surahs"),
                     style = MaterialTheme.typography.headlineSmall,
                     color = colors.onBackground
                 )
                 Text(
-                    text = if (loading) "Memuat edisi audio…" else "Ketuk surah untuk membuka pemutar.",
+                    text = if (loading) text.s("Memuat edisi audio…", "Loading audio editions…") else text.s("Ketuk surah untuk membuka pemutar.", "Tap a surah to open the player."),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant
                 )
@@ -602,6 +617,7 @@ private fun SurahPlayRow(
     onOpenText: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     Surface(
         onClick = { if (available) onPlay() },
         modifier = Modifier
@@ -648,10 +664,10 @@ private fun SurahPlayRow(
                 )
                 Text(
                     text = if (isCurrent) {
-                        if (isPlaying) "Sedang diputar" else "Dijeda"
+                        if (isPlaying) text.s("Sedang diputar", "Now playing") else text.s("Dijeda", "Paused")
                     } else {
-                        surah.translation + " · " + surah.ayahCount + " ayat" +
-                            if (available) "" else " · belum tersedia"
+                        surah.translation + " · " + text.s("${surah.ayahCount} ayat", "${surah.ayahCount} verses") +
+                            if (available) "" else text.s(" · belum tersedia", " · unavailable")
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = if (isCurrent) colors.onBackground else colors.onSurfaceVariant,
@@ -672,9 +688,9 @@ private fun SurahPlayRow(
                                 if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play
                             ),
                             contentDescription = if (isPlaying) {
-                                "Jeda " + surah.latinName
+                                text.s("Jeda ${surah.latinName}", "Pause ${surah.latinName}")
                             } else {
-                                "Putar " + surah.latinName
+                                text.s("Putar ${surah.latinName}", "Play ${surah.latinName}")
                             },
                             tint = colors.background,
                             modifier = Modifier.size(16.dp)
@@ -691,7 +707,7 @@ private fun SurahPlayRow(
                 Box(modifier = Modifier.size(36.dp), contentAlignment = Alignment.Center) {
                     Icon(
                         painter = painterResource(R.drawable.ic_book_open),
-                        contentDescription = "Buka bacaan " + surah.latinName,
+                        contentDescription = text.s("Buka bacaan ${surah.latinName}", "Open reading for ${surah.latinName}"),
                         tint = colors.onSurfaceVariant,
                         modifier = Modifier.size(16.dp)
                     )

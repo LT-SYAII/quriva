@@ -8,7 +8,13 @@ import java.util.Calendar
 import java.util.Locale
 import kotlin.math.roundToInt
 
-enum class StreakRange(val label: String) { DAILY("Harian"), WEEKLY("Mingguan"), MONTHLY("Bulanan") }
+enum class StreakRange(val label: String, val labelEn: String) {
+    DAILY("Harian", "Daily"),
+    WEEKLY("Mingguan", "Weekly"),
+    MONTHLY("Bulanan", "Monthly");
+
+    fun label(english: Boolean): String = if (english) labelEn else label
+}
 
 data class DayStat(val date: String, val readCount: Int, val playCount: Int)
 data class WeekStat(val label: String, val readCount: Int, val playCount: Int, val activeDays: Int)
@@ -35,7 +41,8 @@ data class StreakStats(
 
 class ProgressViewModel(application: Application) : AndroidViewModel(application) {
     companion object {
-        fun compute(prefs: AppPreferences): StreakStats {
+        fun compute(prefs: AppPreferences, uiLanguage: String = prefs.uiLanguage): StreakStats {
+            val localeTag = if (uiLanguage == "en") "en" else "id-ID"
             val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
             val cal = Calendar.getInstance()
             val today = fmt.format(cal.time)
@@ -88,7 +95,7 @@ class ProgressViewModel(application: Application) : AndroidViewModel(application
             val delta = if (dow == Calendar.SUNDAY) -6 else Calendar.MONDAY - dow
             wcal.add(Calendar.DAY_OF_YEAR, delta)
             wcal.add(Calendar.WEEK_OF_YEAR, -7)
-            val weekLabelFmt = SimpleDateFormat("d MMM", Locale.forLanguageTag("id-ID"))
+            val weekLabelFmt = SimpleDateFormat("d MMM", Locale.forLanguageTag(localeTag))
             repeat(8) {
                 var r = 0; var p = 0; var a = 0
                 val start = wcal.time
@@ -107,7 +114,7 @@ class ProgressViewModel(application: Application) : AndroidViewModel(application
             val mcal = Calendar.getInstance()
             mcal.set(Calendar.DAY_OF_MONTH, 1)
             mcal.add(Calendar.MONTH, -5)
-            val monthLabelFmt = SimpleDateFormat("MMM yy", Locale.forLanguageTag("id-ID"))
+            val monthLabelFmt = SimpleDateFormat("MMM yy", Locale.forLanguageTag(localeTag))
             repeat(6) {
                 val label = monthLabelFmt.format(mcal.time)
                 val maxDay = mcal.getActualMaximum(Calendar.DAY_OF_MONTH)
@@ -144,7 +151,7 @@ class ProgressViewModel(application: Application) : AndroidViewModel(application
             val best = days.maxByOrNull { it.readCount + it.playCount }
             val bestCount = (best?.readCount ?: 0) + (best?.playCount ?: 0)
             val bestLabel = if (best != null && bestCount > 0) {
-                try { SimpleDateFormat("d MMM", Locale.forLanguageTag("id-ID")).format(fmt.parse(best.date)!!) } catch (_: Throwable) { "" }
+                try { SimpleDateFormat("d MMM", Locale.forLanguageTag(localeTag)).format(fmt.parse(best.date)!!) } catch (_: Throwable) { "" }
             } else ""
             val avg7 = ((weekRead + weekPlay) / 7f).roundToInt()
 

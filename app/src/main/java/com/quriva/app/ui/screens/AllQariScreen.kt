@@ -61,6 +61,8 @@ import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.components.QariPortrait
 import com.quriva.app.ui.components.countryFlag
 import com.quriva.app.ui.components.countryLabel
+import com.quriva.app.ui.LocalAppText
+import com.quriva.app.ui.localizeErrorMessage
 import com.quriva.app.ui.theme.fade
 import java.text.NumberFormat
 import java.util.Locale
@@ -77,9 +79,10 @@ fun AllQariScreen(
 ) {
     val context = LocalContext.current
     val application = context.applicationContext as Application
-    val viewModel: AllQariViewModel = viewModel(factory = AllQariViewModelFactory(application))
+    val viewModel: AllQariViewModel = viewModel(factory = AllQariViewModelFactory(application, LocalAppText.current.english))
     val state by viewModel.state.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val focusManager = LocalFocusManager.current
 
     Surface(modifier = Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
@@ -91,11 +94,11 @@ fun AllQariScreen(
                 )
         ) {
             FeatureTopBar(
-                title = "Semua qari",
+                title = text.s("Semua qari", "All reciters"),
                 subtitle = if (state.totalItems > 0) {
-                    formatDirectoryCount(state.totalItems) + " qari berfoto · Way2Quran"
+                    formatDirectoryCount(state.totalItems, text.english) + text.s(" qari berfoto · Way2Quran", " reciters with photos · Way2Quran")
                 } else {
-                    "Direktori foto Way2Quran"
+                    text.s("Direktori foto Way2Quran", "Way2Quran photo directory")
                 },
                 onBack = onBack
             )
@@ -112,8 +115,8 @@ fun AllQariScreen(
                 item(key = "heading") {
                     EditorialHeading(
                         eyebrow = "Way2Quran",
-                        title = "Direktori Qari",
-                        subtitle = "Pilih qari untuk membuka profil dan surahnya",
+                        title = text.s("Direktori Qari", "Reciter directory"),
+                        subtitle = text.s("Pilih qari untuk membuka profil dan surahnya", "Choose a reciter to view their profile and surahs"),
                         modifier = Modifier.padding(top = 8.dp)
                     )
                     Spacer(Modifier.height(14.dp))
@@ -123,13 +126,12 @@ fun AllQariScreen(
                     EditorialSearchField(
                         value = state.query,
                         onValueChange = viewModel::setQuery,
-                        placeholder = "Cari nama qari",
+                        placeholder = text.s("Cari nama qari", "Search reciter names"),
                         onSearch = { focusManager.clearFocus() }
                     )
                     if (state.fromFallback) {
                         Text(
-                            text = "Menampilkan 12 qari pilihan dari data tersimpan. " +
-                                "Direktori lengkap memerlukan koneksi.",
+                            text = text.s("Menampilkan 12 qari pilihan dari data tersimpan. Direktori lengkap memerlukan koneksi.", "Showing 12 featured reciters from saved data. The full directory requires an internet connection."),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceVariant,
                             modifier = Modifier.padding(top = 10.dp)
@@ -159,16 +161,16 @@ fun AllQariScreen(
                         EmptyStatePanel(
                             icon = R.drawable.ic_search,
                             title = when {
-                                state.error != null -> "Direktori gagal dimuat"
-                                state.query.isNotBlank() -> "Qari berfoto tidak ditemukan"
-                                else -> "Belum ada qari berfoto"
+                                state.error != null -> text.s("Direktori gagal dimuat", "Failed to load directory")
+                                state.query.isNotBlank() -> text.s("Qari berfoto tidak ditemukan", "No reciter with a photo found")
+                                else -> text.s("Belum ada qari berfoto", "No reciters with photos yet")
                             },
-                            message = state.error ?: if (state.query.isNotBlank()) {
-                                "Qari tanpa foto asli tidak ditampilkan. Coba nama lain."
+                            message = localizeErrorMessage(state.error, text.english) ?: if (state.query.isNotBlank()) {
+                                text.s("Qari tanpa foto asli tidak ditampilkan. Coba nama lain.", "Reciters without an original photo are hidden. Try another name.")
                             } else {
-                                "Coba muat ulang direktori."
+                                text.s("Coba muat ulang direktori.", "Try reloading the directory.")
                             },
-                            actionLabel = "Coba lagi",
+                            actionLabel = text.s("Coba lagi", "Try again"),
                             onAction = { viewModel.loadFirst() },
                             modifier = Modifier.padding(top = 28.dp)
                         )
@@ -200,14 +202,14 @@ fun AllQariScreen(
                                     tint = 0.08f
                                 ) {
                                     Text(
-                                        text = "Muat lebih banyak",
+                                        text = text.s("Muat lebih banyak", "Load more"),
                                         modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp),
                                         style = MaterialTheme.typography.labelLarge,
                                         color = colors.onBackground
                                     )
                                 }
                                 else -> Text(
-                                    text = "Semua hasil sudah ditampilkan.",
+                                    text = text.s("Semua hasil sudah ditampilkan.", "All results are shown."),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.onSurfaceVariant
                                 )
@@ -215,20 +217,20 @@ fun AllQariScreen(
                         }
                         state.error?.let { message ->
                             Text(
-                                text = message,
+                                text = localizeErrorMessage(message, text.english) ?: message,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.onSurfaceVariant,
                                 modifier = Modifier.padding(top = 10.dp)
                             )
                         }
                         Text(
-                            text = "Hanya qari dengan foto asli yang ditampilkan.",
+                            text = text.s("Hanya qari dengan foto asli yang ditampilkan.", "Only reciters with an original photo are shown."),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceVariant,
                             modifier = Modifier.padding(top = 22.dp)
                         )
                         Text(
-                            text = "Data & foto: Way2Quran",
+                            text = text.s("Data & foto: Way2Quran", "Data & photos: Way2Quran"),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceVariant,
                             modifier = Modifier.padding(top = 3.dp, bottom = 6.dp)
@@ -240,14 +242,14 @@ fun AllQariScreen(
     }
 }
 
-private fun formatDirectoryCount(value: Int): String =
-    NumberFormat.getIntegerInstance(Locale.forLanguageTag("id-ID")).format(value)
+private fun formatDirectoryCount(value: Int, english: Boolean): String =
+    NumberFormat.getIntegerInstance(Locale.forLanguageTag(if (english) "en" else "id-ID")).format(value)
 
 @Composable
 private fun DirectoryRow(qari: QariSummary, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val flag = countryFlag(qari.countryCode)
-    val country = countryLabel(qari.countryCode)
+    val country = countryLabel(qari.countryCode, LocalAppText.current.english)
     val meta = buildList {
         if (flag != null) add(flag)
         if (country != null) add(country)

@@ -317,12 +317,14 @@ object QuranApi {
             all
         }
 
-    fun friendlyNetworkError(error: Throwable): String = when (error) {
+    fun friendlyNetworkError(error: Throwable, english: Boolean = false): String = when (error) {
         is UnknownHostException ->
-            "Tidak ada koneksi internet. Sambungkan perangkat lalu coba lagi."
+            if (english) "No internet connection. Connect your device and try again."
+            else "Tidak ada koneksi internet. Sambungkan perangkat lalu coba lagi."
         is SocketTimeoutException ->
-            "Koneksi terlalu lama. Coba lagi."
-        else -> error.message ?: "Koneksi gagal. Coba lagi."
+            if (english) "The connection timed out. Try again."
+            else "Koneksi terlalu lama. Coba lagi."
+        else -> error.message ?: if (english) "Connection failed. Try again." else "Koneksi gagal. Coba lagi."
     }
 
     private fun normalizeAudioUrl(raw: String): String {

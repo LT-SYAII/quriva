@@ -1,6 +1,7 @@
 package com.quriva.app.ui.screens
 
 import com.quriva.app.ui.components.LocalDockPadding
+import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.theme.fade
 
 import androidx.compose.foundation.BorderStroke
@@ -82,9 +83,10 @@ fun KhatamScreen(
         KhatamPlanner.compute(context, prefs)
     }
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     var confirmReset by remember { mutableStateOf(false) }
     val lastRead = prefs.lastRead
-    val currentLabel = lastRead?.let { "${it.surahName} ${it.ayah}" } ?: "Awal Al-Qur'an"
+    val currentLabel = lastRead?.let { "${it.surahName} ${it.ayah}" } ?: text.s("Awal Al-Qur'an", "Start of the Qur'an")
     val currentVerse = remember(lastRead, stats.startVerse) {
         KhatamPlanner.currentVerse(context, lastRead)
     }
@@ -92,11 +94,13 @@ fun KhatamScreen(
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            title = { Text("Mulai ulang rencana?") },
+            title = { Text(text.s("Mulai ulang rencana?", "Restart the plan?")) },
             text = {
                 Text(
-                    "Progres akan dihitung lagi dari posisi baca saat ini ($currentLabel). " +
-                        "Riwayat bacaan tetap tersimpan."
+                    text.s(
+                        "Progres akan dihitung lagi dari posisi baca saat ini ($currentLabel). Riwayat bacaan tetap tersimpan.",
+                        "Progress will be recalculated from the current reading position ($currentLabel). Reading history is kept."
+                    )
                 )
             },
             confirmButton = {
@@ -105,10 +109,10 @@ fun KhatamScreen(
                         prefs.startKhatamPlan(prefs.khatamTargetDays, currentVerse)
                         confirmReset = false
                     }
-                ) { Text("Mulai ulang") }
+                ) { Text(text.s("Mulai ulang", "Restart")) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmReset = false }) { Text("Batal") }
+                TextButton(onClick = { confirmReset = false }) { Text(text.s("Batal", "Cancel")) }
             }
         )
     }
@@ -126,11 +130,14 @@ fun KhatamScreen(
             containerColor = colors.surface.fade(0f),
             topBar = {
                 FeatureTopBar(
-                    title = "Rencana Khatam",
+                    title = text.s("Rencana Khatam", "Khatam plan"),
                     subtitle = if (stats.started) {
-                        "Target ${stats.targetDays} hari · ${stats.elapsedDays} hari berjalan"
+                        text.s(
+                            "Target ${stats.targetDays} hari · ${stats.elapsedDays} hari berjalan",
+                            "${stats.targetDays}-day target · ${stats.elapsedDays} days in"
+                        )
                     } else {
-                        "Susun target tilawah yang realistis"
+                        text.s("Susun target tilawah yang realistis", "Set a realistic recitation target")
                     },
                     onBack = onBack
                 )
@@ -173,7 +180,7 @@ fun KhatamScreen(
                             ) {
                                 Column(Modifier.weight(1f)) {
                                     Text(
-                                        "Posisi sekarang",
+                                        text.s("Posisi sekarang", "Current position"),
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold,
                                         color = colors.onBackground
@@ -185,7 +192,7 @@ fun KhatamScreen(
                                     )
                                 }
                                 TextButton(onClick = { confirmReset = true }) {
-                                    Text("Mulai ulang", color = colors.onBackground)
+                                    Text(text.s("Mulai ulang", "Restart"), color = colors.onBackground)
                                 }
                             }
                         }
@@ -200,7 +207,7 @@ fun KhatamScreen(
                         ) {
                             Column(Modifier.padding(16.dp)) {
                                 Text(
-                                    "Mulai dari posisi sekarang",
+                                    text.s("Mulai dari posisi sekarang", "Start from the current position"),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colors.onSurface
@@ -208,9 +215,12 @@ fun KhatamScreen(
                                 Spacer(Modifier.height(3.dp))
                                 Text(
                                     if (lastRead == null) {
-                                        "Belum ada riwayat bacaan. Rencana dimulai dari Al-Fatihah."
+                                        text.s("Belum ada riwayat bacaan. Rencana dimulai dari Al-Fatihah.", "No reading history yet. The plan starts from Al-Fatihah.")
                                     } else {
-                                        "Rencana dimulai dari $currentLabel, bukan dari Al-Fatihah."
+                                        text.s(
+                                            "Rencana dimulai dari $currentLabel, bukan dari Al-Fatihah.",
+                                            "The plan starts from $currentLabel, not from Al-Fatihah."
+                                        )
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.onSurfaceVariant
@@ -240,7 +250,7 @@ fun KhatamScreen(
                         modifier = Modifier.fillMaxWidth().height(52.dp)
                     ) {
                         Text(
-                            if (stats.started) "Lanjutkan tilawah" else "Mulai membaca",
+                            if (stats.started) text.s("Lanjutkan tilawah", "Continue reciting") else text.s("Mulai membaca", "Start reading"),
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -253,6 +263,7 @@ fun KhatamScreen(
 @Composable
 private fun KhatamHero(stats: KhatamStats) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val percent = (stats.percent * 100).roundToInt()
     EditorialCard(
         modifier = Modifier.fillMaxWidth(),
@@ -286,7 +297,7 @@ private fun KhatamHero(stats: KhatamStats) {
                     Spacer(Modifier.width(11.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "PROGRES KHATAM",
+                            text.s("PROGRES KHATAM", "KHATAM PROGRESS"),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.3.sp,
@@ -294,9 +305,12 @@ private fun KhatamHero(stats: KhatamStats) {
                         )
                         Text(
                             if (stats.started) {
-                                "${stats.readVerses} ayat dibaca · mulai ayat ${stats.startVerse + 1}"
+                                text.s(
+                                    "${stats.readVerses} ayat dibaca · mulai ayat ${stats.startVerse + 1}",
+                                    "${stats.readVerses} verses read · starting at verse ${stats.startVerse + 1}"
+                                )
                             } else {
-                                "Belum dimulai"
+                                text.s("Belum dimulai", "Not started")
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant
@@ -327,12 +341,12 @@ private fun KhatamHero(stats: KhatamStats) {
                     Spacer(Modifier.weight(1f))
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            "${stats.remainingVerses} ayat tersisa",
+                            text.s("${stats.remainingVerses} ayat tersisa", "${stats.remainingVerses} verses left"),
                             style = MaterialTheme.typography.titleSmall
                         )
                         Text(
-                            if (stats.started) "Halaman ${stats.currentPage} dari 604"
-                            else "${stats.totalVerses} ayat total",
+                            if (stats.started) text.s("Halaman ${stats.currentPage} dari 604", "Page ${stats.currentPage} of 604")
+                            else text.s("${stats.totalVerses} ayat total", "${stats.totalVerses} verses total"),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceVariant
                         )
@@ -349,12 +363,15 @@ private fun KhatamHero(stats: KhatamStats) {
                 Text(
                     if (stats.started) {
                         if (stats.remainingVerses == 0) {
-                            "Selamat, target khatam tercapai. Semoga menjadi amal jariyah."
+                            text.s("Selamat, target khatam tercapai. Semoga menjadi amal jariyah.", "Congratulations, the khatam target is complete. May it be an ongoing reward.")
                         } else {
-                            "Sisa ${stats.remainingDays} hari · target ${KhatamPlanner.todayDailyTarget(stats)} per hari"
+                            text.s(
+                                "Sisa ${stats.remainingDays} hari · target ${KhatamPlanner.todayDailyTarget(stats)} per hari",
+                                "${stats.remainingDays} days left · ${KhatamPlanner.todayDailyTarget(stats)} per day"
+                            )
                         }
                     } else {
-                        "Pilih target hari di bawah untuk memulai rencana khatam."
+                        text.s("Pilih target hari di bawah untuk memulai rencana khatam.", "Choose a day target below to start the khatam plan.")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant
@@ -367,6 +384,7 @@ private fun KhatamHero(stats: KhatamStats) {
 @Composable
 private fun KhatamTargetCard(stats: KhatamStats, onTargetSelected: (Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     EditorialCard(
         radius = 24.dp,
         tint = 0.08f,
@@ -374,16 +392,16 @@ private fun KhatamTargetCard(stats: KhatamStats, onTargetSelected: (Int) -> Unit
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(
-                "Target khatam",
+                text.s("Target khatam", "Khatam target"),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.onSurface
             )
             Text(
                 if (stats.started) {
-                    "Ubah target kapan saja. Target harian menyesuaikan sisa ayat."
+                    text.s("Ubah target kapan saja. Target harian menyesuaikan sisa ayat.", "Change the target anytime. The daily target adapts to the remaining verses.")
                 } else {
-                    "Ketuk salah satu target untuk memulai rencana."
+                    text.s("Ketuk salah satu target untuk memulai rencana.", "Tap a target to start the plan.")
                 },
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant
@@ -395,7 +413,7 @@ private fun KhatamTargetCard(stats: KhatamStats, onTargetSelected: (Int) -> Unit
             ) {
                 khatamTargets.forEach { days ->
                     EditorialPill(
-                        text = "$days hari",
+                        text = text.s("$days hari", "$days days"),
                         selected = stats.targetDays == days,
                         onClick = { onTargetSelected(days) }
                     )
@@ -408,6 +426,7 @@ private fun KhatamTargetCard(stats: KhatamStats, onTargetSelected: (Int) -> Unit
 @Composable
 private fun KhatamProjectionCard(stats: KhatamStats) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     EditorialCard(
         radius = 24.dp,
         tint = 0.08f,
@@ -417,41 +436,41 @@ private fun KhatamProjectionCard(stats: KhatamStats) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "Proyeksi harian",
+                        text.s("Proyeksi harian", "Daily projection"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.onSurface
                     )
                     Text(
-                        "Berdasarkan target ${stats.targetDays} hari",
+                        text.s("Berdasarkan target ${stats.targetDays} hari", "Based on a ${stats.targetDays}-day target"),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant
                     )
                 }
                 EditorialPill(
-                    text = if (stats.onTrack) "Sesuai jalur" else "Perlu dikejar",
+                    text = if (stats.onTrack) text.s("Sesuai jalur", "On track") else text.s("Perlu dikejar", "Catch up"),
                     selected = stats.onTrack
                 )
             }
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                KhatamStat("Harian", KhatamPlanner.todayDailyTarget(stats), Modifier.weight(1f))
+                KhatamStat(text.s("Harian", "Daily"), KhatamPlanner.todayDailyTarget(stats), Modifier.weight(1f))
                 KhatamStat(
-                    "Sisa hari",
-                    "${stats.remainingDays} hari",
+                    text.s("Sisa hari", "Days left"),
+                    text.s("${stats.remainingDays} hari", "${stats.remainingDays} days"),
                     Modifier.weight(1f)
                 )
             }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 KhatamStat(
-                    "Halaman",
-                    "${stats.remainingPages} lagi",
+                    text.s("Halaman", "Pages"),
+                    text.s("${stats.remainingPages} lagi", "${stats.remainingPages} left"),
                     Modifier.weight(1f)
                 )
                 KhatamStat(
-                    "Perkiraan",
-                    stats.estimatedFinishDays?.let { "±$it hari" } ?: "—",
+                    text.s("Perkiraan", "Estimate"),
+                    stats.estimatedFinishDays?.let { text.s("±$it hari", "±$it days") } ?: "—",
                     Modifier.weight(1f)
                 )
             }
@@ -462,6 +481,7 @@ private fun KhatamProjectionCard(stats: KhatamStats) {
 @Composable
 private fun KhatamStat(label: String, value: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     Column(
         modifier
             .clip(RoundedCornerShape(16.dp))
@@ -469,7 +489,7 @@ private fun KhatamStat(label: String, value: String, modifier: Modifier = Modifi
             .padding(horizontal = 13.dp, vertical = 11.dp)
     ) {
         Text(
-            label.uppercase(Locale.forLanguageTag("id-ID")),
+            label.uppercase(Locale.forLanguageTag(if (text.english) "en" else "id-ID")),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             letterSpacing = .8.sp,
@@ -489,6 +509,7 @@ private fun KhatamStat(label: String, value: String, modifier: Modifier = Modifi
 @Composable
 private fun KhatamGuideCard(stats: KhatamStats) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     EditorialCard(
         radius = 24.dp,
         tint = 0.06f,
@@ -496,17 +517,26 @@ private fun KhatamGuideCard(stats: KhatamStats) {
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(
-                "Cara kerja",
+                text.s("Cara kerja", "How it works"),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.onSurface
             )
             Spacer(Modifier.height(9.dp))
             listOf(
-                "Progres dihitung otomatis dari posisi ayat terakhir yang dibaca.",
-                "Target harian dibagi rata dari sisa ayat dan sisa hari.",
-                "Tandai tilawah di pelacak ibadah agar ritme harian tetap terjaga."
-            ).forEachIndexed { index, text ->
+                text.s(
+                    "Progres dihitung otomatis dari posisi ayat terakhir yang dibaca.",
+                    "Progress is calculated automatically from the last verse read."
+                ),
+                text.s(
+                    "Target harian dibagi rata dari sisa ayat dan sisa hari.",
+                    "The daily target is spread evenly across the remaining verses and days."
+                ),
+                text.s(
+                    "Tandai tilawah di pelacak ibadah agar ritme harian tetap terjaga.",
+                    "Mark recitation in the worship tracker to keep a steady daily rhythm."
+                )
+            ).forEachIndexed { index, line ->
                 Row(Modifier.padding(vertical = 4.dp)) {
                     Box(
                         Modifier.size(22.dp).background(colors.onBackground.fade(.10f), CircleShape),
@@ -521,7 +551,7 @@ private fun KhatamGuideCard(stats: KhatamStats) {
                     }
                     Spacer(Modifier.width(9.dp))
                     Text(
-                        text,
+                        line,
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
@@ -531,7 +561,7 @@ private fun KhatamGuideCard(stats: KhatamStats) {
             if (!stats.started) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Rencana belum aktif. Pilih target hari di atas untuk memulai.",
+                    text.s("Rencana belum aktif. Pilih target hari di atas untuk memulai.", "The plan is not active yet. Choose a day target above to start."),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant,
                     textAlign = TextAlign.Center,

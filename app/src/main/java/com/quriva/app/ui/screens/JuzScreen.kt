@@ -54,6 +54,8 @@ import com.quriva.app.ui.JuzUiState
 import com.quriva.app.ui.JuzViewModel
 import com.quriva.app.ui.JuzViewModelFactory
 import com.quriva.app.ui.AnimatedListItem
+import com.quriva.app.ui.LocalAppText
+import com.quriva.app.ui.localizeErrorMessage
 import com.quriva.app.ui.interactiveClickable
 
 @Composable
@@ -62,9 +64,10 @@ fun JuzScreen(
     onOpenAyah: (surah: Int, ayah: Int) -> Unit
 ) {
     val application = LocalContext.current.applicationContext as Application
-    val viewModel: JuzViewModel = viewModel(factory = JuzViewModelFactory(application))
+    val viewModel: JuzViewModel = viewModel(factory = JuzViewModelFactory(application, LocalAppText.current.english))
     val state by viewModel.state.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -80,7 +83,7 @@ fun JuzScreen(
                     )
                 )
         ) {
-            FeatureTopBar("Juz", "30 bagian Al-Qur'an", onBack)
+            FeatureTopBar(text.s("Juz", "Juz"), text.s("30 bagian Al-Qur'an", "30 parts of the Quran"), onBack)
 
             when (val current = state) {
                 is JuzUiState.Loading -> {
@@ -105,14 +108,14 @@ fun JuzScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Daftar juz gagal dimuat",
+                            text = text.s("Daftar juz gagal dimuat", "Failed to load the juz list"),
                             style = MaterialTheme.typography.titleLarge,
                             color = colors.onBackground,
                             textAlign = TextAlign.Center
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = current.message,
+                            text = localizeErrorMessage(current.message, text.english) ?: current.message,
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -126,7 +129,7 @@ fun JuzScreen(
                                 contentColor = colors.background
                             )
                         ) {
-                            Text("Coba lagi")
+                            Text(text.s("Coba lagi", "Try again"))
                         }
                     }
                 }
@@ -162,6 +165,7 @@ fun JuzScreen(
 @Composable
 private fun JuzIntro() {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     EditorialCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -184,13 +188,13 @@ private fun JuzIntro() {
                 )
                 Spacer(Modifier.height(7.dp))
                 Text(
-                    text = "30 juz, satu perjalanan.",
+                    text = text.s("30 juz, satu perjalanan.", "30 juz, one journey."),
                     style = DisplaySerifStyle.copy(fontSize = 27.sp, lineHeight = 33.sp),
                     color = colors.onBackground
                 )
                 Spacer(Modifier.height(5.dp))
                 Text(
-                    text = "6.236 ayat · 114 surah",
+                    text = text.s("6.236 ayat · 114 surah", "6,236 verses · 114 surahs"),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant
                 )
@@ -212,6 +216,7 @@ private fun JuzRow(
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     EditorialCard(
         onClick = onClick,
         modifier = Modifier
@@ -256,7 +261,7 @@ private fun JuzRow(
                 )
                 Spacer(Modifier.height(5.dp))
                 Text(
-                    text = "${juz.ayahCount} ayat",
+                    text = text.s("${juz.ayahCount} ayat", "${juz.ayahCount} verses"),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant
                 )
@@ -268,7 +273,7 @@ private fun JuzRow(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_forward),
-                    contentDescription = "Buka juz",
+                    contentDescription = text.s("Buka juz", "Open juz"),
                     tint = colors.onBackground,
                     modifier = Modifier
                         .padding(8.dp)

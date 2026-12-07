@@ -25,7 +25,7 @@ sealed interface JuzUiState {
     data class Error(val message: String) : JuzUiState
 }
 
-class JuzViewModel(application: Application) : AndroidViewModel(application) {
+class JuzViewModel(application: Application, private val english: Boolean = false) : AndroidViewModel(application) {
 
     private val _state = MutableStateFlow<JuzUiState>(JuzUiState.Loading)
     val state: StateFlow<JuzUiState> = _state.asStateFlow()
@@ -46,17 +46,17 @@ class JuzViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
-                JuzUiState.Error(t.message ?: "Daftar juz gagal dimuat.")
+                JuzUiState.Error(t.message ?: if (english) "Failed to load the juz list." else "Daftar juz gagal dimuat.")
             }
         }
     }
 }
 
-class JuzViewModelFactory(private val application: Application) : ViewModelProvider.Factory {
+class JuzViewModelFactory(private val application: Application, private val english: Boolean = false) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(JuzViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
-            return JuzViewModel(application) as T
+            return JuzViewModel(application, english) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
     }

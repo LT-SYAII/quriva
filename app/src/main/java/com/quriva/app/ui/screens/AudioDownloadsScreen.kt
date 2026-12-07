@@ -81,16 +81,19 @@ import com.quriva.app.ui.components.EmptyStatePanel
 import com.quriva.app.ui.components.EditorialPill
 import com.quriva.app.ui.components.EditorialSearchField
 import com.quriva.app.ui.components.EditorialCard
+import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.theme.DisplaySerifStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
-private enum class AudioFilter(val label: String) {
-    ALL("Semua"),
-    OFFLINE("Tersimpan"),
-    QUEUE("Antrean")
+private enum class AudioFilter(val label: String, val labelEn: String) {
+    ALL("Semua", "All"),
+    OFFLINE("Tersimpan", "Saved"),
+    QUEUE("Antrean", "Queue");
+
+    fun label(english: Boolean): String = if (english) labelEn else label
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -118,6 +121,7 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
     var selected by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var confirmDelete by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
 
     val activeInfos = remember(workInfos) {
         workInfos.filter { info ->
@@ -172,7 +176,7 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
             reciter = prefs.reciterId,
             wifiOnly = prefs.audioWifiOnly
         )
-        scope.launch { snackbar.showSnackbar("${surah.latinName} ditambahkan ke antrean") }
+        scope.launch { snackbar.showSnackbar(text.s("${surah.latinName} ditambahkan ke antrean", "${surah.latinName} added to the queue")) }
     }
 
     Surface(Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
@@ -189,8 +193,8 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
             snackbarHost = { SnackbarHost(snackbar, modifier = Modifier.padding(bottom = LocalDockPadding.current)) },
             topBar = {
                 FeatureTopBar(
-                    title = "Audio Offline",
-                    subtitle = "Kelola unduhan murottal",
+                    title = text.s("Audio Offline", "Offline audio"),
+                    subtitle = text.s("Kelola unduhan murottal", "Manage recitation downloads"),
                     onBack = onBack
                 )
             }
@@ -226,8 +230,8 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                                 }
                                 Spacer(Modifier.width(11.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text("Unduh satu juz", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
-                                    Text("Surah terkait ditambahkan berurutan", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                                    Text(text.s("Unduh satu juz", "Download one juz"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+                                    Text(text.s("Surah terkait ditambahkan berurutan", "Included surahs are queued in order"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                                 }
                             }
                             Spacer(Modifier.height(14.dp))
@@ -267,7 +271,7 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                                         .filterNot { it.number in activeBySurah || it.number in downloaded }
                                     targets.forEach(::enqueue)
                                     if (targets.isEmpty()) {
-                                        scope.launch { snackbar.showSnackbar("Semua surah Juz $selectedJuz sudah tersimpan atau sedang diantrekan") }
+                                        scope.launch { snackbar.showSnackbar(text.s("Semua surah Juz $selectedJuz sudah tersimpan atau sedang diantrekan", "All surahs in Juz $selectedJuz are already saved or queued")) }
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth().height(50.dp),
@@ -275,14 +279,14 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                             ) {
                                 Icon(painterResource(R.drawable.ic_headphones), null, Modifier.size(17.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("Tambahkan Juz $selectedJuz")
+                                Text(text.s("Tambahkan Juz $selectedJuz", "Add Juz $selectedJuz"))
                             }
                             Spacer(Modifier.height(10.dp))
                             HorizontalDivider(color = colors.outlineVariant)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("Hanya melalui Wi-Fi", style = MaterialTheme.typography.labelLarge)
-                                    Text("Menghemat kuota seluler", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                                    Text(text.s("Hanya melalui Wi-Fi", "Wi-Fi only"), style = MaterialTheme.typography.labelLarge)
+                                    Text(text.s("Menghemat kuota seluler", "Save mobile data"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                                 }
                                 Switch(prefs.audioWifiOnly, prefs::updateAudioWifiOnly)
                             }
@@ -290,11 +294,11 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                                 TextButton(
                                     onClick = {
                                         AudioDownloadWorker.cancelAll(context)
-                                        scope.launch { snackbar.showSnackbar("Antrean unduhan dibatalkan") }
+                                        scope.launch { snackbar.showSnackbar(text.s("Antrean unduhan dibatalkan", "Download queue cancelled")) }
                                     },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("Batalkan ${activeInfos.size} antrean")
+                                    Text(text.s("Batalkan ${activeInfos.size} antrean", "Cancel ${activeInfos.size} queued items"))
                                 }
                             }
                         }
@@ -304,15 +308,15 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
 
                 item(key = "library-heading") {
                     EditorialHeading(
-                        title = "Pustaka Audio",
-                        subtitle = "Unduh per surah untuk didengar tanpa internet",
+                        title = text.s("Pustaka Audio", "Audio library"),
+                        subtitle = text.s("Unduh per surah untuk didengar tanpa internet", "Download per surah to listen without internet"),
                         trailing = if (downloaded.isNotEmpty()) {
                             {
                                 TextButton(onClick = {
                                     selectionMode = !selectionMode
                                     if (!selectionMode) selected = emptySet()
                                 }) {
-                                    Text(if (selectionMode) "Selesai" else "Pilih")
+                                    Text(if (selectionMode) text.s("Selesai", "Done") else text.s("Pilih", "Select"))
                                 }
                             }
                         } else null
@@ -321,7 +325,7 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                     EditorialSearchField(
                         value = query,
                         onValueChange = { query = it },
-                        placeholder = "Cari nama atau nomor surah"
+                        placeholder = text.s("Cari nama atau nomor surah", "Search surah name or number")
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -329,7 +333,7 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                     ) {
                         AudioFilter.entries.forEach { item ->
                             EditorialPill(
-                                text = item.label,
+                                text = item.label(text.english),
                                 selected = filter == item,
                                 onClick = { filter = item }
                             )
@@ -342,12 +346,12 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                             modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
                         ) {
                             Row(Modifier.padding(start = 15.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("${selected.size} dipilih", style = MaterialTheme.typography.labelLarge, color = colors.onBackground, modifier = Modifier.weight(1f))
+                                Text(text.s("${selected.size} dipilih", "${selected.size} selected"), style = MaterialTheme.typography.labelLarge, color = colors.onBackground, modifier = Modifier.weight(1f))
                                 TextButton(onClick = {
                                     selected = if (selected.size == downloaded.size) emptySet() else downloaded
-                                }) { Text(if (selected.size == downloaded.size) "Batal pilih" else "Pilih semua", color = colors.onBackground) }
+                                }) { Text(if (selected.size == downloaded.size) text.s("Batal pilih", "Deselect all") else text.s("Pilih semua", "Select all"), color = colors.onBackground) }
                                 TextButton(onClick = { if (selected.isNotEmpty()) confirmDelete = true }) {
-                                    Text("Hapus", color = colors.onBackground)
+                                    Text(text.s("Hapus", "Delete"), color = colors.onBackground)
                                 }
                             }
                         }
@@ -377,7 +381,7 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                             onDelete = {
                                 SurahAudioPlayer.deleteSurahDownload(context, surah.number, prefs.reciterId)
                                 refreshKey++
-                                scope.launch { snackbar.showSnackbar("Audio ${surah.latinName} dihapus") }
+                                scope.launch { snackbar.showSnackbar(text.s("Audio ${surah.latinName} dihapus", "Audio ${surah.latinName} deleted")) }
                             }
                         )
                         Spacer(Modifier.height(9.dp))
@@ -390,8 +394,8 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Hapus audio terpilih?") },
-            text = { Text("${selected.size} surah akan dihapus dari penyimpanan perangkat.") },
+            title = { Text(text.s("Hapus audio terpilih?", "Delete selected audio?")) },
+            text = { Text(text.s("${selected.size} surah akan dihapus dari penyimpanan perangkat.", "${selected.size} surahs will be removed from device storage.")) },
             confirmButton = {
                 Button(onClick = {
                     selected.forEach { SurahAudioPlayer.deleteSurahDownload(context, it, prefs.reciterId) }
@@ -400,10 +404,10 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                     selectionMode = false
                     confirmDelete = false
                     refreshKey++
-                    scope.launch { snackbar.showSnackbar("$count audio surah dihapus") }
-                }) { Text("Hapus") }
+                    scope.launch { snackbar.showSnackbar(text.s("$count audio surah dihapus", "$count surah audio deleted")) }
+                }) { Text(text.s("Hapus", "Delete")) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Batal") } }
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(text.s("Batal", "Cancel")) } }
         )
     }
 }
@@ -417,6 +421,7 @@ private fun AudioStorageHero(
     reciter: String
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     EditorialCard(
         modifier = Modifier.fillMaxWidth(),
         radius = 28.dp,
@@ -441,22 +446,22 @@ private fun AudioStorageHero(
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Audio siap offline", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                        Text("$downloadedCount surah", style = DisplaySerifStyle.copy(fontSize = 32.sp, lineHeight = 38.sp), color = colors.onBackground)
+                        Text(text.s("Audio siap offline", "Audio ready offline"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                        Text(text.s("$downloadedCount surah", "$downloadedCount surahs"), style = DisplaySerifStyle.copy(fontSize = 32.sp, lineHeight = 38.sp), color = colors.onBackground)
                     }
                     if (activeCount > 0) {
                         Surface(shape = CircleShape, color = colors.onBackground.fade(.12f)) {
-                            Text("$activeCount antre", Modifier.padding(horizontal = 10.dp, vertical = 6.dp), style = MaterialTheme.typography.labelSmall)
+                            Text(text.s("$activeCount antre", "$activeCount queued"), Modifier.padding(horizontal = 10.dp, vertical = 6.dp), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
                 Spacer(Modifier.height(18.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AudioMetric("Terpakai", formatStorage(usedBytes), Modifier.weight(1f))
-                    AudioMetric("Ruang kosong", formatStorage(freeBytes), Modifier.weight(1f))
+                    AudioMetric(text.s("Terpakai", "Used"), formatStorage(usedBytes), Modifier.weight(1f))
+                    AudioMetric(text.s("Ruang kosong", "Free space"), formatStorage(freeBytes), Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(12.dp))
-                Text("Qari · $reciter", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(text.s("Qari · $reciter", "Reciter · $reciter"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -485,6 +490,7 @@ private fun AudioSurahCard(
     onDelete: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val progress = workInfo?.progress?.getInt("progress", 0) ?: 0
     val running = workInfo?.state == WorkInfo.State.RUNNING
     val waiting = workInfo != null && !running
@@ -517,10 +523,10 @@ private fun AudioSurahCard(
                     Text(surah.latinName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onBackground)
                     Text(
                         when {
-                            downloaded -> "${surah.ayahCount} ayat · tersedia offline"
-                            running -> "Mengunduh · $progress%"
-                            waiting -> "Menunggu giliran"
-                            else -> "${surah.ayahCount} ayat · belum diunduh"
+                            downloaded -> text.s("${surah.ayahCount} ayat · tersedia offline", "${surah.ayahCount} verses · available offline")
+                            running -> text.s("Mengunduh · $progress%", "Downloading · $progress%")
+                            waiting -> text.s("Menunggu giliran", "Waiting in queue")
+                            else -> text.s("${surah.ayahCount} ayat · belum diunduh", "${surah.ayahCount} verses · not downloaded")
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant
@@ -529,17 +535,17 @@ private fun AudioSurahCard(
                 if (!selectionMode) {
                     when {
                         downloaded -> IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
-                            Icon(painterResource(R.drawable.ic_delete), "Hapus audio", tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                            Icon(painterResource(R.drawable.ic_delete), text.s("Hapus audio", "Delete audio"), tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
                         }
                         workInfo != null -> Surface(shape = CircleShape, color = colors.background) {
                             Text(
-                                if (running) "$progress%" else "Antre",
+                                if (running) "$progress%" else text.s("Antre", "Queued"),
                                 Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                                 style = MaterialTheme.typography.labelSmall
                             )
                         }
                         else -> IconButton(onClick = onDownload, modifier = Modifier.size(48.dp)) {
-                            Icon(painterResource(R.drawable.ic_headphones), "Unduh ${surah.latinName}", Modifier.size(19.dp))
+                            Icon(painterResource(R.drawable.ic_headphones), text.s("Unduh ${surah.latinName}", "Download ${surah.latinName}"), Modifier.size(19.dp))
                         }
                     }
                 }
@@ -558,18 +564,19 @@ private fun AudioSurahCard(
 
 @Composable
 private fun AudioEmptyState(filter: AudioFilter, query: String) {
+    val text = LocalAppText.current
     EmptyStatePanel(
         icon = R.drawable.ic_headphones,
         title = when {
-            query.isNotBlank() -> "Surah tidak ditemukan"
-            filter == AudioFilter.OFFLINE -> "Belum ada audio tersimpan"
-            filter == AudioFilter.QUEUE -> "Antrean masih kosong"
-            else -> "Tidak ada audio"
+            query.isNotBlank() -> text.s("Surah tidak ditemukan", "Surah not found")
+            filter == AudioFilter.OFFLINE -> text.s("Belum ada audio tersimpan", "No saved audio yet")
+            filter == AudioFilter.QUEUE -> text.s("Antrean masih kosong", "Queue is still empty")
+            else -> text.s("Tidak ada audio", "No audio")
         },
         message = if (filter == AudioFilter.QUEUE) {
-            "Pilih surah untuk mulai mengunduh."
+            text.s("Pilih surah untuk mulai mengunduh.", "Pick a surah to start downloading.")
         } else {
-            "Coba ubah pencarian atau filter."
+            text.s("Coba ubah pencarian atau filter.", "Try changing the search or filter.")
         },
         modifier = Modifier.padding(top = 8.dp)
     )

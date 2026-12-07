@@ -266,7 +266,6 @@ fun AppMenuSheet(
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
-                    "system" to text.s("Sistem", "System"),
                     "en" to "English",
                     "id" to "Indonesia"
                 ).forEach { (value, label) ->

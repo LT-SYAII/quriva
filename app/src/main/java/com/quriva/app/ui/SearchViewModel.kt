@@ -18,7 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class SearchViewModel(application: Application) : AndroidViewModel(application) {
+class SearchViewModel(application: Application, private val english: Boolean = false) : AndroidViewModel(application) {
 
     var query by mutableStateOf("")
         private set
@@ -97,17 +97,17 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
-                indexError = t.message ?: "Indeks pencarian gagal dimuat."
+                indexError = t.message ?: if (english) "Failed to load the search index." else "Indeks pencarian gagal dimuat."
             }
         }
     }
 }
 
-class SearchViewModelFactory(private val application: Application) : ViewModelProvider.Factory {
+class SearchViewModelFactory(private val application: Application, private val english: Boolean = false) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(SearchViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
-            return SearchViewModel(application) as T
+            return SearchViewModel(application, english) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
     }

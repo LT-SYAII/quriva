@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quriva.app.R
+import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.theme.fade
 
 private val HomeGold = Color(0xFFDEBE80)
@@ -209,6 +210,7 @@ fun EditorialSearchField(
     imeAction: ImeAction = ImeAction.Search
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -239,7 +241,7 @@ fun EditorialSearchField(
                     IconButton(onClick = { onValueChange("") }) {
                         Icon(
                             painter = painterResource(R.drawable.ic_close),
-                            contentDescription = "Hapus pencarian",
+                            contentDescription = text.s("Hapus pencarian", "Clear search"),
                             tint = colors.onSurfaceVariant,
                             modifier = Modifier.size(17.dp)
                         )

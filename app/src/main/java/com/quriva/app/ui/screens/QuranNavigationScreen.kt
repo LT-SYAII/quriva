@@ -1,6 +1,7 @@
 package com.quriva.app.ui.screens
 
 import com.quriva.app.ui.components.LocalDockPadding
+import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.theme.fade
 
 import androidx.compose.animation.AnimatedVisibility
@@ -60,12 +61,14 @@ import com.quriva.app.ui.components.EditorialSearchField
 import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.theme.DisplaySerifStyle
 
-private enum class NavKind(val label: String, val description: String) {
-    HIZB("Hizb", "60 bagian bacaan"),
-    RUB("Rub", "240 seperempat hizb"),
-    MANZIL("Manzil", "7 bagian pekanan"),
-    RUKU("Ruku", "Pembagian tema ayat"),
-    SAJDAH("Sajdah", "Ayat-ayat sajdah")
+private enum class NavKind(val label: String, val descriptionId: String, val descriptionEn: String) {
+    HIZB("Hizb", "60 bagian bacaan", "60 reading sections"),
+    RUB("Rub", "240 seperempat hizb", "240 quarter-hizb"),
+    MANZIL("Manzil", "7 bagian pekanan", "7 weekly sections"),
+    RUKU("Ruku", "Pembagian tema ayat", "Thematic verse sections"),
+    SAJDAH("Sajdah", "Ayat-ayat sajdah", "Prostration verses");
+
+    fun description(english: Boolean): String = if (english) descriptionEn else descriptionId
 }
 
 @Composable
@@ -97,6 +100,7 @@ fun QuranNavigationScreen(
         }
     }
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
 
     Surface(Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
         Column(
@@ -109,7 +113,11 @@ fun QuranNavigationScreen(
                     )
                 )
         ) {
-            FeatureTopBar("Navigasi Al-Qur'an", "6.236 ayat · seluruh data offline", onBack)
+            FeatureTopBar(
+                text.s("Navigasi Al-Qur'an", "Qur'an navigation"),
+                text.s("6.236 ayat · seluruh data offline", "6,236 verses · fully offline"),
+                onBack
+            )
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = LocalDockPadding.current)
@@ -131,12 +139,12 @@ fun QuranNavigationScreen(
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(
-                                        "Temukan titik bacaan",
+                                        text.s("Temukan titik bacaan", "Find a reading point"),
                                         style = DisplaySerifStyle.copy(fontSize = 25.sp, lineHeight = 30.sp),
                                         color = colors.onBackground
                                     )
                                     Text(
-                                        "Hizb, rub, manzil, ruku, dan sajdah",
+                                        text.s("Hizb, rub, manzil, ruku, dan sajdah", "Hizb, rub, manzil, ruku, and sajdah"),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colors.onSurfaceVariant
                                     )
@@ -154,7 +162,7 @@ fun QuranNavigationScreen(
                             ) {
                                 Icon(painterResource(R.drawable.ic_layers), null, Modifier.size(17.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("Buka 604 halaman mushaf")
+                                Text(text.s("Buka 604 halaman mushaf", "Open 604 mushaf pages"))
                             }
                         }
                     }
@@ -178,12 +186,12 @@ fun QuranNavigationScreen(
                     EditorialSearchField(
                         value = query,
                         onValueChange = { query = it },
-                        placeholder = "Cari nomor, surah, atau 2:255"
+                        placeholder = text.s("Cari nomor, surah, atau 2:255", "Search number, surah, or 2:255")
                     )
                     Spacer(Modifier.height(20.dp))
                     EditorialHeading(
                         title = kind.label,
-                        subtitle = kind.description,
+                        subtitle = kind.description(text.english),
                         trailing = { EditorialPill(text = visible.size.toString()) }
                     )
                     Spacer(Modifier.height(11.dp))
@@ -193,8 +201,8 @@ fun QuranNavigationScreen(
                     item(key = "navigation-empty") {
                         EmptyStatePanel(
                             icon = R.drawable.ic_search,
-                            title = "Titik bacaan tidak ditemukan",
-                            message = "Coba nomor atau nama surah lain."
+                            title = text.s("Titik bacaan tidak ditemukan", "Reading point not found"),
+                            message = text.s("Coba nomor atau nama surah lain.", "Try another number or surah name.")
                         )
                     }
                 } else {
@@ -203,7 +211,7 @@ fun QuranNavigationScreen(
                             kind = kind,
                             number = number,
                             point = point,
-                            surahName = names[point.surah] ?: "Surah ${point.surah}",
+                            surahName = names[point.surah] ?: text.s("Surah ${point.surah}", "Surah ${point.surah}"),
                             onClick = { onOpenAyah(point.surah, point.ayah) }
                         )
                         Spacer(Modifier.height(8.dp))
@@ -223,6 +231,7 @@ private fun NavCard(
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     EditorialCard(
         onClick = onClick,
         radius = 20.dp,
@@ -249,10 +258,10 @@ private fun NavCard(
             Column(Modifier.weight(1f)) {
                 Text("${kind.label} $number", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onBackground)
                 Text("$surahName · ${point.surah}:${point.ayah}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("Halaman ${point.page} · Juz ${point.juz}", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                Text(text.s("Halaman ${point.page} · Juz ${point.juz}", "Page ${point.page} · Juz ${point.juz}"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             }
             Spacer(Modifier.width(7.dp))
-            Icon(painterResource(R.drawable.ic_arrow_forward), "Buka ayat", tint = colors.onSurfaceVariant, modifier = Modifier.size(16.dp))
+            Icon(painterResource(R.drawable.ic_arrow_forward), text.s("Buka ayat", "Open verse"), tint = colors.onSurfaceVariant, modifier = Modifier.size(16.dp))
         }
     }
 }

@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quriva.app.R
 import com.quriva.app.data.QariCatalogStore
 import com.quriva.app.data.SurahAudioPlayer
+import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.theme.fade
 import com.kyant.backdrop.backdrops.LayerBackdrop
 
@@ -48,10 +49,11 @@ fun MiniAudioPlayer(
     onStop: () -> Unit = { audioPlayer.stop() }
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val catalog by QariCatalogStore.state.collectAsStateWithLifecycle()
     val collection = catalog?.findByPlaybackId(audioPlayer.activeReciterId)
         ?: catalog?.findByLegacyReciterId(audioPlayer.activeReciterId)
-    val title = audioPlayer.activeSurahName ?: "Tilawah"
+    val title = audioPlayer.activeSurahName ?: text.s("Tilawah", "Recitation")
     val subtitle = audioPlayer.activeReciterName
         ?: collection?.qari?.name
         ?: "Quriva"
@@ -100,7 +102,7 @@ fun MiniAudioPlayer(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = subtitle + if (audioPlayer.isBuffering) " · memuat…" else "",
+                        text = subtitle + if (audioPlayer.isBuffering) text.s(" · memuat…", " · loading…") else "",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant,
                         maxLines = 1,
@@ -117,7 +119,7 @@ fun MiniAudioPlayer(
                             painter = painterResource(
                                 if (audioPlayer.isPlaying) R.drawable.ic_pause else R.drawable.ic_play
                             ),
-                            contentDescription = if (audioPlayer.isPlaying) "Jeda" else "Putar",
+                            contentDescription = if (audioPlayer.isPlaying) text.s("Jeda", "Pause") else text.s("Putar", "Play"),
                             tint = colors.background,
                             modifier = Modifier.size(15.dp)
                         )
@@ -132,7 +134,7 @@ fun MiniAudioPlayer(
                     Box(modifier = Modifier.size(34.dp), contentAlignment = Alignment.Center) {
                         Icon(
                             painter = painterResource(R.drawable.ic_close),
-                            contentDescription = "Tutup pemutar",
+                            contentDescription = text.s("Tutup pemutar", "Close player"),
                             tint = colors.onSurfaceVariant,
                             modifier = Modifier.size(15.dp)
                         )

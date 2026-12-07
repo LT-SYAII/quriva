@@ -88,7 +88,7 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
     val context = LocalContext.current
     var pendingUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
     LaunchedEffect(updateRequestKey) {
-        when (val result = UpdateRepository.checkForUpdate(context)) {
+        when (val result = UpdateRepository.checkForUpdate(context, english = prefs.uiLanguage == "en")) {
             is UpdateCheckResult.Available -> {
                 prefs.markUpdateChecked()
                 if (result.info.tagName != prefs.dismissedUpdateTag) {
@@ -181,6 +181,7 @@ fun QurivaApp(prefs: AppPreferences, updateRequestKey: Int = 0) {
         val dockPadding = baseDockPadding + if (miniPlayerVisible) 76.dp else 0.dp
 
         CompositionLocalProvider(
+            LocalAppText provides appText,
             LocalReduceMotion provides prefs.reduceMotion,
             LocalReduceTransparency provides prefs.highContrast,
             LocalOpenAppMenu provides { showMenu = true },

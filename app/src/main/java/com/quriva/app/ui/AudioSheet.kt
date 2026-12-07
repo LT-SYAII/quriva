@@ -95,6 +95,7 @@ fun AudioSheet(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
 
     var selectedId by rememberSaveable(surahNumber) {
         mutableIntStateOf(
@@ -157,7 +158,7 @@ fun AudioSheet(
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
-                errorMessage = QuranApi.friendlyNetworkError(t)
+                errorMessage = QuranApi.friendlyNetworkError(t, text.english)
             } finally {
                 loading = false
             }
@@ -193,11 +194,11 @@ fun AudioSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Murottal", style = MaterialTheme.typography.headlineSmall, color = colors.onBackground)
-                        Text("Surah $surahName · $ayahCount ayat", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                        Text(text.s("Murottal", "Recitation"), style = MaterialTheme.typography.headlineSmall, color = colors.onBackground)
+                        Text(text.s("Surah $surahName · $ayahCount ayat", "Surah $surahName · $ayahCount verses"), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(painter = painterResource(R.drawable.ic_close), contentDescription = "Tutup", tint = colors.onBackground)
+                        Icon(painter = painterResource(R.drawable.ic_close), contentDescription = text.s("Tutup", "Close"), tint = colors.onBackground)
                     }
                 }
                 Spacer(Modifier.height(14.dp))
@@ -219,11 +220,14 @@ fun AudioSheet(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             when {
-                                loading -> "Menyiapkan audio per ayat..."
-                                isActive && player.isBuffering -> "Memuat..."
-                                isActive && player.isPlaying -> "Sedang diputar${if (player.activeAyahNumber > 0) " · ayat ${player.activeAyahNumber}" else ""}"
-                                isActive -> "Dijeda"
-                                else -> "${selected.style} · siap diputar"
+                                loading -> text.s("Menyiapkan audio per ayat...", "Preparing verse audio...")
+                                isActive && player.isBuffering -> text.s("Memuat...", "Loading...")
+                                isActive && player.isPlaying -> text.s(
+                                    "Sedang diputar${if (player.activeAyahNumber > 0) " · ayat ${player.activeAyahNumber}" else ""}",
+                                    "Now playing${if (player.activeAyahNumber > 0) " · verse ${player.activeAyahNumber}" else ""}"
+                                )
+                                isActive -> text.s("Dijeda", "Paused")
+                                else -> text.s("${selected.style} · siap diputar", "${selected.style} · ready to play")
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceVariant
@@ -241,7 +245,7 @@ fun AudioSheet(
                             IconButton(onClick = { if (isActive) player.previous() }, enabled = isActive && player.activeAyahNumber > 1) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_arrow_forward),
-                                    contentDescription = "Sebelumnya",
+                                    contentDescription = text.s("Sebelumnya", "Previous"),
                                     tint = colors.onBackground,
                                     modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = 180f }
                                 )
@@ -262,15 +266,18 @@ fun AudioSheet(
                                     )
                                 }
                                 Spacer(Modifier.width(8.dp))
-                                Text(if (isActive && player.isPlaying) "Jeda" else if (isActive) "Lanjutkan" else "Putar")
+                                Text(if (isActive && player.isPlaying) text.s("Jeda", "Pause") else if (isActive) text.s("Lanjutkan", "Resume") else text.s("Putar", "Play"))
                             }
                             Spacer(Modifier.width(8.dp))
                             IconButton(onClick = { if (isActive) player.next() }, enabled = isActive && player.activeAyahNumber in 1 until ayahCount) {
-                                Icon(painter = painterResource(R.drawable.ic_arrow_forward), contentDescription = "Berikutnya", tint = colors.onBackground, modifier = Modifier.size(20.dp))
+                                Icon(painter = painterResource(R.drawable.ic_arrow_forward), contentDescription = text.s("Berikutnya", "Next"), tint = colors.onBackground, modifier = Modifier.size(20.dp))
                             }
                         }
 
-                        val shownError = errorMessage ?: if (isActive) player.errorMessage else null
+                        val shownError = localizeErrorMessage(
+                            errorMessage ?: if (isActive) player.errorMessage else null,
+                            text.english
+                        )
                         AnimatedVisibility(visible = shownError != null) {
                             Column {
                                 Spacer(Modifier.height(8.dp))
@@ -281,7 +288,7 @@ fun AudioSheet(
                 }
 
                 Spacer(Modifier.height(14.dp))
-                Text("Mode & kontrol", style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
+                Text(text.s("Mode & kontrol", "Mode & controls"), style = MaterialTheme.typography.labelLarge, color = colors.onBackground)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                     RepeatMode.entries.forEach { mode ->
@@ -292,12 +299,12 @@ fun AudioSheet(
                                 prefs.updateRepeatMode(mode.name)
                                 if (isActive) player.setRepeat(mode)
                             },
-                            label = { Text("Ulang: ${mode.label}") }
+                            label = { Text(text.s("Ulang: ${mode.label}", "Repeat: ${mode.labelEn}")) }
                         )
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                Text("Kecepatan ${"%.2f".format(prefs.playbackSpeed)}x", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                Text(text.s("Kecepatan ${"%.2f".format(prefs.playbackSpeed)}x", "Speed ${"%.2f".format(prefs.playbackSpeed)}x"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 Slider(
                     value = prefs.playbackSpeed,
                     onValueChange = {
@@ -310,7 +317,7 @@ fun AudioSheet(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                     listOf(0, 10, 20, 30, 60).forEach { mins ->
-                        val label = if (mins == 0) "Timer mati" else "Tidur ${mins}m"
+                        val label = if (mins == 0) text.s("Timer mati", "Timer off") else text.s("Tidur ${mins}m", "Sleep ${mins}m")
                         val sel = prefs.sleepTimerMinutes == mins
                         FilterChip(
                             selected = sel,
@@ -325,9 +332,9 @@ fun AudioSheet(
 
                 Spacer(Modifier.height(14.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Unduh untuk offline", style = MaterialTheme.typography.labelLarge, color = colors.onBackground, modifier = Modifier.weight(1f))
+                    Text(text.s("Unduh untuk offline", "Download for offline"), style = MaterialTheme.typography.labelLarge, color = colors.onBackground, modifier = Modifier.weight(1f))
                     if (isDownloaded) {
-                        Text("Tersedia", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                        Text(text.s("Tersedia", "Available"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                     }
                 }
                 Spacer(Modifier.height(6.dp))
@@ -336,7 +343,10 @@ fun AudioSheet(
                     if (progress != null) {
                         Column {
                             Text(
-                                "Mengunduh ${progress.first}/${progress.second} ayat...",
+                                text.s(
+                                    "Mengunduh ${progress.first}/${progress.second} ayat...",
+                                    "Downloading ${progress.first}/${progress.second} verses..."
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.onSurfaceVariant
                             )
@@ -369,7 +379,7 @@ fun AudioSheet(
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (t: Throwable) {
-                                    errorMessage = QuranApi.friendlyNetworkError(t)
+                                    errorMessage = QuranApi.friendlyNetworkError(t, text.english)
                                 } finally {
                                     downloading = false
                                     downloadProgress = null
@@ -379,7 +389,7 @@ fun AudioSheet(
                         enabled = !downloading && !isDownloaded,
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(containerColor = colors.onBackground, contentColor = colors.background)
-                    ) { Text(if (isDownloaded) "Sudah diunduh" else "Unduh surah") }
+                    ) { Text(if (isDownloaded) text.s("Sudah diunduh", "Already downloaded") else text.s("Unduh surah", "Download surah")) }
                     if (isDownloaded) {
                         androidx.compose.material3.OutlinedButton(
                             onClick = {
@@ -387,14 +397,14 @@ fun AudioSheet(
                                 isDownloaded = false
                             },
                             shape = CircleShape
-                        ) { Text("Hapus") }
+                        ) { Text(text.s("Hapus", "Delete")) }
                     }
                 }
 
                 Spacer(Modifier.height(18.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Pilih qari", style = MaterialTheme.typography.labelLarge, color = colors.onBackground, modifier = Modifier.weight(1f))
-                    Text("${Reciters.all.size} pilihan", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                    Text(text.s("Pilih qari", "Choose reciter"), style = MaterialTheme.typography.labelLarge, color = colors.onBackground, modifier = Modifier.weight(1f))
+                    Text(text.s("${Reciters.all.size} pilihan", "${Reciters.all.size} options"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 }
                 Spacer(Modifier.height(6.dp))
             }
@@ -416,7 +426,10 @@ fun AudioSheet(
             item {
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "Audio per ayat mendukung sorot & lompat ayat, pemutaran latar belakang, dan unduhan offline per surah. Koneksi internet diperlukan untuk streaming.",
+                    text.s(
+                        "Audio per ayat mendukung sorot & lompat ayat, pemutaran latar belakang, dan unduhan offline per surah. Koneksi internet diperlukan untuk streaming.",
+                        "Verse audio supports highlighting & jumping between verses, background playback, and offline downloads per surah. An internet connection is required for streaming."
+                    ),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant
                 )
@@ -487,7 +500,7 @@ private fun ReciterRow(reciter: Reciter, selected: Boolean, onClick: () -> Unit)
         }
         if (selected) {
             Surface(shape = CircleShape, color = colors.onBackground) {
-                Icon(painter = painterResource(R.drawable.ic_check), contentDescription = "Dipilih", tint = colors.background, modifier = Modifier.padding(5.dp).size(12.dp))
+                Icon(painter = painterResource(R.drawable.ic_check), contentDescription = LocalAppText.current.s("Dipilih", "Selected"), tint = colors.background, modifier = Modifier.padding(5.dp).size(12.dp))
             }
         } else {
             Surface(modifier = Modifier.size(22.dp), shape = CircleShape, color = Color.Transparent, border = BorderStroke(1.dp, colors.outline)) {}

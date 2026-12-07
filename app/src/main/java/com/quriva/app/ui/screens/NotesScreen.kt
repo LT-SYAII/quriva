@@ -49,6 +49,7 @@ import com.quriva.app.ui.components.EditorialSearchField
 import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.AnimatedListItem
 import com.quriva.app.ui.interactiveClickable
+import com.quriva.app.ui.LocalAppText
 
 @Composable
 fun NotesScreen(
@@ -57,6 +58,7 @@ fun NotesScreen(
     onOpenAyah: (surah: Int, ayah: Int) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val notes = prefs.notes
     var query by remember { mutableStateOf("") }
     val visible = remember(notes, query) { notes.filter { query.isBlank() || it.surahName.contains(query, true) || it.text.contains(query, true) } }
@@ -73,8 +75,8 @@ fun NotesScreen(
                 )
         ) {
             FeatureTopBar(
-                "Catatan pribadi",
-                if (notes.isEmpty()) "Belum ada catatan" else "${notes.size} catatan",
+                text.s("Catatan pribadi", "Personal notes"),
+                if (notes.isEmpty()) text.s("Belum ada catatan", "No notes yet") else text.s(notes.size.toString() + " catatan", notes.size.toString() + " notes"),
                 onBack
             )
 
@@ -82,7 +84,7 @@ fun NotesScreen(
                 EditorialSearchField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = "Cari catatan",
+                    placeholder = text.s("Cari catatan", "Search notes"),
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
                 )
             }
@@ -90,8 +92,8 @@ fun NotesScreen(
             if (notes.isEmpty()) {
                 EmptyStatePanel(
                     icon = R.drawable.ic_book_open,
-                    title = "Tulis refleksi Anda",
-                    message = "Buka ayat di pembaca lalu gunakan fitur catatan untuk menyimpan refleksi pribadi pada ayat tertentu.",
+                    title = text.s("Tulis refleksi Anda", "Write your reflection"),
+                    message = text.s("Buka ayat di pembaca lalu gunakan fitur catatan untuk menyimpan refleksi pribadi pada ayat tertentu.", "Open a verse in the reader and use notes to save a personal reflection for it."),
                     modifier = Modifier
                         .padding(horizontal = 20.dp)
                         .padding(top = 32.dp)
@@ -119,7 +121,7 @@ fun NotesScreen(
                                         Spacer(Modifier.width(9.dp))
                                         Text(note.surahName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onBackground, modifier = Modifier.weight(1f))
                                         IconButton(onClick = { prefs.removeNote(note.surahNumber, note.ayahNumber) }, modifier = Modifier.size(48.dp)) {
-                                            Icon(painter = painterResource(R.drawable.ic_delete), contentDescription = "Hapus catatan", tint = colors.onSurfaceVariant, modifier = Modifier.size(17.dp))
+                                            Icon(painter = painterResource(R.drawable.ic_delete), contentDescription = text.s("Hapus catatan", "Delete note"), tint = colors.onSurfaceVariant, modifier = Modifier.size(17.dp))
                                         }
                                     }
                                     Spacer(Modifier.height(5.dp))

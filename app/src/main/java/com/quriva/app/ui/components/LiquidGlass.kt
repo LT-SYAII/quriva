@@ -45,6 +45,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.ceil
+import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.theme.fade
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -450,7 +451,7 @@ fun GlassTopBar(
             if (onBack != null) {
                 GlassIconButton(
                     icon = com.quriva.app.R.drawable.ic_back,
-                    contentDescription = "Kembali",
+                    contentDescription = LocalAppText.current.s("Kembali", "Back"),
                     onClick = onBack,
                     modifier = Modifier.size(42.dp),
                     iconSize = 18.dp

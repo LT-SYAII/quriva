@@ -58,12 +58,14 @@ data class Riwayah(
     val arabicName: String? = null
 )
 
-enum class RecitationStyle(val label: String) {
-    MURATTAL("Murattal"),
-    MUJAWWAD("Mujawwad"),
-    MUALLIM("Muallim"),
-    FEATURED("Pilihan"),
-    OTHER("Tilawah")
+enum class RecitationStyle(val label: String, val labelEn: String) {
+    MURATTAL("Murattal", "Murattal"),
+    MUJAWWAD("Mujawwad", "Mujawwad"),
+    MUALLIM("Muallim", "Muallim"),
+    FEATURED("Pilihan", "Featured"),
+    OTHER("Tilawah", "Recitation");
+
+    fun displayLabel(english: Boolean): String = if (english) labelEn else label
 }
 
 @Immutable
@@ -1047,7 +1049,7 @@ class QariCatalogRepository private constructor(context: Context) {
     private val mp3quran = Mp3QuranQariProvider()
     private val bundled = BundledQariProvider
 
-    suspend fun load(forceRefresh: Boolean = false): QariCatalogResult = withContext(Dispatchers.IO) {
+    suspend fun load(forceRefresh: Boolean = false, english: Boolean = false): QariCatalogResult = withContext(Dispatchers.IO) {
         val fallback = bundled.snapshot()
         val cacheFresh = cacheFile.exists() &&
             System.currentTimeMillis() - cacheFile.lastModified() < CACHE_MAX_AGE_MS
@@ -1082,9 +1084,9 @@ class QariCatalogRepository private constructor(context: Context) {
                 QariCatalogStore.publish(result)
                 return@withContext result
             }
-            error = "Way2Quran belum mengembalikan data qari."
+            error = if (english) "Way2Quran did not return any reciter data." else "Way2Quran belum mengembalikan data qari."
         } catch (t: Throwable) {
-            error = friendlyError(t)
+            error = friendlyError(t, english)
         }
 
         decodeCatalog(readCache())?.let { cached ->
@@ -1297,10 +1299,13 @@ class QariCatalogRepository private constructor(context: Context) {
         }
     }
 
-    private fun friendlyError(t: Throwable): String = when (t) {
-        is java.net.UnknownHostException -> "Tidak ada koneksi untuk memperbarui katalog qari."
-        is java.net.SocketTimeoutException -> "Pembaruan katalog qari melewati batas waktu."
-        else -> t.message?.takeIf { it.isNotBlank() } ?: "Katalog qari belum dapat diperbarui."
+    private fun friendlyError(t: Throwable, english: Boolean): String = when (t) {
+        is java.net.UnknownHostException ->
+            if (english) "No connection to update the reciter catalog." else "Tidak ada koneksi untuk memperbarui katalog qari."
+        is java.net.SocketTimeoutException ->
+            if (english) "Updating the reciter catalog timed out." else "Pembaruan katalog qari melewati batas waktu."
+        else -> t.message?.takeIf { it.isNotBlank() }
+            ?: if (english) "The reciter catalog could not be updated." else "Katalog qari belum dapat diperbarui."
     }
 
     companion object {

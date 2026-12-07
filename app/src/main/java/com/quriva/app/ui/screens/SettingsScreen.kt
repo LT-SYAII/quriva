@@ -80,6 +80,8 @@ import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.components.EditorialHeading
 import com.quriva.app.ui.components.EditorialPill
 import com.quriva.app.ui.components.LocalDockPadding
+import com.quriva.app.ui.LocalAppText
+import com.quriva.app.ui.localizeErrorMessage
 import com.quriva.app.ui.theme.ArabicFontFamily
 import com.quriva.app.ui.theme.fade
 import kotlinx.coroutines.Dispatchers
@@ -98,6 +100,7 @@ fun SettingsScreen(
     onBack: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -122,7 +125,7 @@ fun SettingsScreen(
                     it.write(prefs.exportUserData().toByteArray())
                 }
             }.isSuccess
-        ) "Backup JSON tersimpan." else "Backup gagal disimpan."
+        ) text.s("Backup JSON tersimpan.", "JSON backup saved.") else text.s("Backup gagal disimpan.", "Failed to save backup.")
     }
     val exportComplete = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -133,7 +136,7 @@ fun SettingsScreen(
                     it.write(prefs.exportCompleteBackup().toByteArray())
                 }
             }.isSuccess
-        ) "Backup lengkap tersimpan." else "Backup gagal disimpan."
+        ) text.s("Backup lengkap tersimpan.", "Full backup saved.") else text.s("Backup gagal disimpan.", "Failed to save backup.")
     }
     val exportPdf = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf")
@@ -144,7 +147,7 @@ fun SettingsScreen(
                     BackupRepository.writePdf(it, prefs)
                 }
             }.isSuccess
-        ) "PDF tersimpan." else "PDF gagal dibuat."
+        ) text.s("PDF tersimpan.", "PDF saved.") else text.s("PDF gagal dibuat.", "Failed to create PDF.")
     }
     val importJson = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -155,7 +158,7 @@ fun SettingsScreen(
                     prefs.importUserData(it.readText())
                 } ?: false
             }.getOrDefault(false)
-        ) "Backup berhasil dipulihkan." else "Berkas backup tidak valid."
+        ) text.s("Backup berhasil dipulihkan.", "Backup restored successfully.") else text.s("Berkas backup tidak valid.", "Invalid backup file.")
     }
     val importComplete = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -166,9 +169,9 @@ fun SettingsScreen(
             } ?: false
         }.getOrDefault(false)
         backupStatus = if (restored) {
-            "Backup lengkap dipulihkan. Aplikasi dimuat ulang."
+            text.s("Backup lengkap dipulihkan. Aplikasi dimuat ulang.", "Full backup restored. The app will reload.")
         } else {
-            "Backup lengkap tidak valid."
+            text.s("Backup lengkap tidak valid.", "Full backup is invalid.")
         }
         if (restored) context.findActivity()?.recreate()
     }
@@ -210,13 +213,13 @@ fun SettingsScreen(
                 NotificationPermissionAction.ENABLE_REMINDER -> {
                     prefs.updateReminder(true)
                     ReminderScheduler.schedule(context, prefs.reminderHour, prefs.reminderMinute)
-                    notificationStatus = "Pengingat harian berhasil diaktifkan."
+                    notificationStatus = text.s("Pengingat harian berhasil diaktifkan.", "Daily reminder enabled.")
                 }
                 NotificationPermissionAction.SEND_TEST -> {
                     notificationStatus = if (NotificationCenter.notifyDaily(context, test = true)) {
-                        "Notifikasi uji dikirim. Jika tidak terlihat, periksa mode Jangan Ganggu atau pembatasan baterai."
+                        text.s("Notifikasi uji dikirim. Jika tidak terlihat, periksa mode Jangan Ganggu atau pembatasan baterai.", "Test notification sent. If you don't see it, check Do Not Disturb or battery restrictions.")
                     } else {
-                        "Notifikasi masih diblokir oleh sistem."
+                        text.s("Notifikasi masih diblokir oleh sistem.", "Notifications are still blocked by the system.")
                     }
                 }
                 null -> Unit
@@ -226,7 +229,7 @@ fun SettingsScreen(
                 prefs.updateReminder(false)
                 ReminderScheduler.cancel(context)
             }
-            notificationStatus = "Izin notifikasi ditolak. Buka pengaturan Android untuk mengaktifkannya."
+            notificationStatus = text.s("Izin notifikasi ditolak. Buka pengaturan Android untuk mengaktifkannya.", "Notification permission denied. Open Android settings to enable it.")
         }
     }
 
@@ -234,14 +237,14 @@ fun SettingsScreen(
         if (prefs.reminderEnabled) {
             prefs.updateReminder(false)
             ReminderScheduler.cancel(context)
-            notificationStatus = "Pengingat harian dinonaktifkan."
+            notificationStatus = text.s("Pengingat harian dinonaktifkan.", "Daily reminder disabled.")
         } else {
             notificationAccess = NotificationCenter.access(context)
             when (notificationAccess) {
                 NotificationAccess.GRANTED -> {
                     prefs.updateReminder(true)
                     ReminderScheduler.schedule(context, prefs.reminderHour, prefs.reminderMinute)
-                    notificationStatus = "Pengingat harian berhasil diaktifkan."
+                    notificationStatus = text.s("Pengingat harian berhasil diaktifkan.", "Daily reminder enabled.")
                 }
                 NotificationAccess.PERMISSION_MISSING -> {
                     permissionAction = NotificationPermissionAction.ENABLE_REMINDER
@@ -252,7 +255,7 @@ fun SettingsScreen(
                 }
                 NotificationAccess.APP_BLOCKED,
                 NotificationAccess.CHANNEL_BLOCKED -> {
-                    notificationStatus = "Notifikasi diblokir. Aktifkan kembali melalui pengaturan Android."
+                    notificationStatus = text.s("Notifikasi diblokir. Aktifkan kembali melalui pengaturan Android.", "Notifications blocked. Re-enable them in Android settings.")
                     NotificationCenter.openSettings(context)
                 }
             }
@@ -264,9 +267,9 @@ fun SettingsScreen(
         when (notificationAccess) {
             NotificationAccess.GRANTED -> {
                 notificationStatus = if (NotificationCenter.notifyDaily(context, test = true)) {
-                    "Notifikasi uji dikirim. Jika tidak terlihat, periksa mode Jangan Ganggu atau pembatasan baterai."
+                    text.s("Notifikasi uji dikirim. Jika tidak terlihat, periksa mode Jangan Ganggu atau pembatasan baterai.", "Test notification sent. If you don't see it, check Do Not Disturb or battery restrictions.")
                 } else {
-                    "Notifikasi uji gagal dikirim."
+                    text.s("Notifikasi uji gagal dikirim.", "Failed to send the test notification.")
                 }
             }
             NotificationAccess.PERMISSION_MISSING -> {
@@ -278,7 +281,7 @@ fun SettingsScreen(
             }
             NotificationAccess.APP_BLOCKED,
             NotificationAccess.CHANNEL_BLOCKED -> {
-                notificationStatus = "Notifikasi diblokir. Periksa pengaturan Android."
+                notificationStatus = text.s("Notifikasi diblokir. Periksa pengaturan Android.", "Notifications blocked. Check Android settings.")
                 NotificationCenter.openSettings(context)
             }
         }
@@ -305,20 +308,20 @@ fun SettingsScreen(
         updateStatus = null
         scope.launch {
             val result = withContext(Dispatchers.IO) {
-                UpdateRepository.checkForUpdate(context, force = true)
+                UpdateRepository.checkForUpdate(context, force = true, english = text.english)
             }
             prefs.markUpdateChecked()
             checkingUpdate = false
             when (result) {
                 is UpdateCheckResult.UpToDate -> {
-                    updateStatus = "Kamu sudah menggunakan versi terbaru (v$currentVersion)."
+                    updateStatus = text.s("Kamu sudah menggunakan versi terbaru (v$currentVersion).", "You are on the latest version (v$currentVersion).")
                 }
                 is UpdateCheckResult.Available -> {
-                    updateStatus = "Pembaruan ${result.info.tagName} tersedia."
+                    updateStatus = text.s("Pembaruan ${result.info.tagName} tersedia.", "Update ${result.info.tagName} is available.")
                     onUpdateFound(result.info)
                 }
                 is UpdateCheckResult.Error -> {
-                    updateStatus = result.message
+                    updateStatus = localizeErrorMessage(result.message, text.english)
                 }
             }
         }
@@ -336,8 +339,8 @@ fun SettingsScreen(
                 )
         ) {
             FeatureTopBar(
-                title = "Pengaturan aplikasi",
-                subtitle = "Bacaan, tampilan, pengingat, dan backup",
+                title = text.s("Pengaturan aplikasi", "App settings"),
+                subtitle = text.s("Bacaan, tampilan, pengingat, dan backup", "Reading, display, reminders, and backup"),
                 onBack = onBack
             )
 
@@ -370,14 +373,17 @@ fun SettingsScreen(
                             Spacer(Modifier.width(13.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    "Sesuaikan Quriva",
+                                    text.s("Sesuaikan Quriva", "Customize Quriva"),
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colors.onSurface
                                 )
                                 Spacer(Modifier.height(3.dp))
                                 Text(
-                                    "Perubahan langsung tersimpan di perangkat ini.",
+                                    text.s(
+                                        "Perubahan langsung tersimpan di perangkat ini.",
+                                        "Changes are saved on this device immediately."
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.onSurfaceVariant
                                 )
@@ -389,14 +395,14 @@ fun SettingsScreen(
 
                 item(key = "appearance-heading") {
                     EditorialHeading(
-                        title = "Tampilan",
-                        subtitle = "Mode warna dan kenyamanan membaca"
+                        title = text.s("Tampilan", "Appearance"),
+                        subtitle = text.s("Mode warna dan kenyamanan membaca", "Color mode and reading comfort")
                     )
                     Spacer(Modifier.height(10.dp))
                 }
 
                 item(key = "theme") {
-                    SettingsCard(title = "Mode tampilan") {
+                    SettingsCard(title = text.s("Mode tampilan", "Display mode")) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -404,9 +410,9 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             listOf(
-                                "system" to "Sistem",
-                                "light" to "Terang",
-                                "dark" to "Gelap"
+                                "system" to text.s("Sistem", "System"),
+                                "light" to text.s("Terang", "Light"),
+                                "dark" to text.s("Gelap", "Dark")
                             ).forEach { (value, label) ->
                                 EditorialPill(
                                     text = label,
@@ -422,16 +428,16 @@ fun SettingsScreen(
                 item(key = "reading-heading") {
                     Spacer(Modifier.height(12.dp))
                     EditorialHeading(
-                        title = "Bacaan",
-                        subtitle = "Ukuran teks dan tampilan ayat"
+                        title = text.s("Bacaan", "Reading"),
+                        subtitle = text.s("Ukuran teks dan tampilan ayat", "Text size and verse display")
                     )
                     Spacer(Modifier.height(10.dp))
                 }
 
                 item(key = "reading-sizes") {
-                    SettingsCard(title = "Ukuran teks") {
+                    SettingsCard(title = text.s("Ukuran teks", "Text size")) {
                         SettingValueRow(
-                            title = "Teks Arab",
+                            title = text.s("Teks Arab", "Arabic text"),
                             value = "${prefs.arabicSize.roundToInt()} sp"
                         )
                         Slider(
@@ -441,7 +447,7 @@ fun SettingsScreen(
                         )
                         Spacer(Modifier.height(6.dp))
                         SettingValueRow(
-                            title = "Terjemahan",
+                            title = text.s("Terjemahan", "Translation"),
                             value = "${prefs.translationSize.roundToInt()} sp"
                         )
                         Slider(
@@ -451,7 +457,7 @@ fun SettingsScreen(
                         )
                         Spacer(Modifier.height(6.dp))
                         SettingValueRow(
-                            title = "Jarak baris Arab",
+                            title = text.s("Jarak baris Arab", "Arabic line spacing"),
                             value = "%.1f×".format(prefs.arabicLineSpacing)
                         )
                         Slider(
@@ -465,7 +471,7 @@ fun SettingsScreen(
                 }
 
                 item(key = "translation") {
-                    SettingsCard(title = "Terjemahan") {
+                    SettingsCard(title = text.s("Terjemahan", "Translation")) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -483,23 +489,26 @@ fun SettingsScreen(
                         Spacer(Modifier.height(8.dp))
                         Text(
                             if (prefs.translationId == 33) {
-                                "Terjemahan Kemenag RI tersedia offline."
+                                text.s("Terjemahan Kemenag RI tersedia offline.", "Kemenag RI translation is available offline.")
                             } else {
-                                "Terjemahan tambahan diambil online saat membaca. Kemenag RI tetap menjadi cadangan offline."
+                                text.s(
+                                    "Terjemahan tambahan diambil online saat membaca. Kemenag RI tetap menjadi cadangan offline.",
+                                    "Additional translations are fetched online while reading. Kemenag RI remains available offline."
+                                )
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceVariant
                         )
                         Spacer(Modifier.height(10.dp))
                         SettingsSwitchRow(
-                            title = "Tampilkan terjemahan",
-                            subtitle = "Sembunyikan untuk mode fokus teks Arab",
+                            title = text.s("Tampilkan terjemahan", "Show translation"),
+                            subtitle = text.s("Sembunyikan untuk mode fokus teks Arab", "Hide for Arabic-focused reading"),
                             checked = prefs.showTranslation,
                             onCheckedChange = { prefs.updateShowTranslation(it) }
                         )
                         SettingsSwitchRow(
-                            title = "Tajwid berwarna",
-                            subtitle = "Warna hukum tajwid pada teks Arab",
+                            title = text.s("Tajwid berwarna", "Color-coded tajweed"),
+                            subtitle = text.s("Warna hukum tajwid pada teks Arab", "Color tajweed rules in Arabic text"),
                             checked = prefs.showTajweed,
                             onCheckedChange = { prefs.updateShowTajweed(it) }
                         )
@@ -508,28 +517,28 @@ fun SettingsScreen(
                 }
 
                 item(key = "reading-toggles") {
-                    SettingsCard(title = "Tampilan bacaan") {
+                    SettingsCard(title = text.s("Tampilan bacaan", "Reading display")) {
                         SettingsSwitchRow(
-                            title = "Kata per kata",
-                            subtitle = "Terjemahan tiap kata di bawah ayat",
+                            title = text.s("Kata per kata", "Word by word"),
+                            subtitle = text.s("Terjemahan tiap kata di bawah ayat", "Translation for each word below the verse"),
                             checked = prefs.showWordByWord,
                             onCheckedChange = { prefs.updateShowWordByWord(it) }
                         )
                         SettingsSwitchRow(
-                            title = "Transliterasi Latin",
-                            subtitle = "Tampilkan transliterasi per kata",
+                            title = text.s("Transliterasi Latin", "Latin transliteration"),
+                            subtitle = text.s("Tampilkan transliterasi per kata", "Show transliteration for each word"),
                             checked = prefs.showTransliteration,
                             onCheckedChange = { prefs.updateShowTransliteration(it) }
                         )
                         SettingsSwitchRow(
-                            title = "Audio per ayat",
-                            subtitle = "Putar per ayat untuk sorot dan lompat ayat",
+                            title = text.s("Audio per ayat", "Audio per verse"),
+                            subtitle = text.s("Putar per ayat untuk sorot dan lompat ayat", "Play by verse to highlight and skip verses"),
                             checked = prefs.ayahAudioMode,
                             onCheckedChange = { prefs.updateAyahAudioMode(it) }
                         )
                         SettingsSwitchRow(
-                            title = "Ikuti ayat diputar",
-                            subtitle = "Gulir otomatis ke ayat yang sedang dibaca",
+                            title = text.s("Ikuti ayat diputar", "Follow played verse"),
+                            subtitle = text.s("Gulir otomatis ke ayat yang sedang dibaca", "Auto-scroll to the verse being played"),
                             checked = prefs.autoScrollAudio,
                             onCheckedChange = { prefs.updateAutoScrollAudio(it) }
                         )
@@ -545,35 +554,35 @@ fun SettingsScreen(
                 item(key = "accessibility-heading") {
                     Spacer(Modifier.height(12.dp))
                     EditorialHeading(
-                        title = "Aksesibilitas",
-                        subtitle = "Kenyamanan tampilan dan kontrol"
+                        title = text.s("Aksesibilitas", "Accessibility"),
+                        subtitle = text.s("Kenyamanan tampilan dan kontrol", "Display and control comfort")
                     )
                     Spacer(Modifier.height(10.dp))
                 }
 
                 item(key = "accessibility") {
-                    SettingsCard(title = "Preferensi aksesibilitas") {
+                    SettingsCard(title = text.s("Preferensi aksesibilitas", "Accessibility preferences")) {
                         SettingsSwitchRow(
-                            title = "Kontras tinggi",
-                            subtitle = "Garis dan permukaan lebih tegas",
+                            title = text.s("Kontras tinggi", "High contrast"),
+                            subtitle = text.s("Garis dan permukaan lebih tegas", "Stronger borders and surfaces"),
                             checked = prefs.highContrast,
                             onCheckedChange = { prefs.updateAccessibility(highContrast = it) }
                         )
                         SettingsSwitchRow(
-                            title = "Kontrol besar",
-                            subtitle = "Teks dan tombol lebih mudah dijangkau",
+                            title = text.s("Kontrol besar", "Large controls"),
+                            subtitle = text.s("Teks dan tombol lebih mudah dijangkau", "Larger text and easier-to-reach buttons"),
                             checked = prefs.largeControls,
                             onCheckedChange = { prefs.updateAccessibility(largeControls = it) }
                         )
                         SettingsSwitchRow(
-                            title = "Kurangi animasi",
-                            subtitle = "Transisi dibuat langsung tanpa gerak",
+                            title = text.s("Kurangi animasi", "Reduce motion"),
+                            subtitle = text.s("Transisi dibuat langsung tanpa gerak", "Transitions appear without motion"),
                             checked = prefs.reduceMotion,
                             onCheckedChange = { prefs.updateAccessibility(reduceMotion = it) }
                         )
                         SettingsSwitchRow(
-                            title = "Layar tetap menyala",
-                            subtitle = "Cocok untuk membaca dan dzikir",
+                            title = text.s("Layar tetap menyala", "Keep screen on"),
+                            subtitle = text.s("Cocok untuk membaca dan dzikir", "Useful for reading and dhikr"),
                             checked = prefs.keepScreenOn,
                             onCheckedChange = { prefs.updateAccessibility(keepScreenOn = it) }
                         )
@@ -584,23 +593,23 @@ fun SettingsScreen(
                 item(key = "reminder-heading") {
                     Spacer(Modifier.height(12.dp))
                     EditorialHeading(
-                        title = "Pengingat harian",
-                        subtitle = "Jadwal notifikasi membaca Al-Qur'an"
+                        title = text.s("Pengingat harian", "Daily reminder"),
+                        subtitle = text.s("Jadwal notifikasi membaca Al-Qur'an", "Quran reading notification schedule")
                     )
                     Spacer(Modifier.height(10.dp))
                 }
 
                 item(key = "reminder") {
-                    SettingsCard(title = "Notifikasi baca harian") {
+                    SettingsCard(title = text.s("Notifikasi baca harian", "Daily reading notifications")) {
                         SettingsSwitchRow(
-                            title = "Aktifkan pengingat",
+                            title = text.s("Aktifkan pengingat", "Enable reminder"),
                             subtitle = if (prefs.reminderEnabled) {
-                                "Dijadwalkan setiap hari sekitar pukul %02d:%02d".format(
+                                text.s("Dijadwalkan setiap hari sekitar pukul %02d:%02d", "Scheduled daily at %02d:%02d").format(
                                     prefs.reminderHour,
                                     prefs.reminderMinute
                                 )
                             } else {
-                                "Kirim pengingat harian untuk membaca Al-Qur'an"
+                                text.s("Kirim pengingat harian untuk membaca Al-Qur'an", "Send a daily Quran reading reminder")
                             },
                             checked = prefs.reminderEnabled,
                             onCheckedChange = { toggleReminder() }
@@ -626,12 +635,12 @@ fun SettingsScreen(
                                 Spacer(Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        "Waktu pengingat",
+                                        text.s("Waktu pengingat", "Reminder time"),
                                         style = MaterialTheme.typography.labelLarge,
                                         color = colors.onSurface
                                     )
                                     Text(
-                                        "Ketuk untuk mengubah jam",
+                                        text.s("Ketuk untuk mengubah jam", "Tap to change the time"),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colors.onSurfaceVariant
                                     )
@@ -647,7 +656,10 @@ fun SettingsScreen(
                         if (prefs.reminderEnabled) {
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                "Jadwal disimpan oleh sistem dan dipulihkan otomatis setelah perangkat dinyalakan ulang.",
+                                text.s(
+                                    "Jadwal disimpan oleh sistem dan dipulihkan otomatis setelah perangkat dinyalakan ulang.",
+                                    "The schedule is saved by the system and restored after your device restarts."
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.onSurfaceVariant
                             )
@@ -663,9 +675,9 @@ fun SettingsScreen(
                                 Column(Modifier.padding(14.dp)) {
                                     Text(
                                         when (notificationAccess) {
-                                            NotificationAccess.PERMISSION_MISSING -> "Izin notifikasi belum diberikan."
-                                            NotificationAccess.APP_BLOCKED -> "Semua notifikasi Quriva diblokir oleh Android."
-                                            NotificationAccess.CHANNEL_BLOCKED -> "Channel pengingat Quriva dinonaktifkan."
+                                            NotificationAccess.PERMISSION_MISSING -> text.s("Izin notifikasi belum diberikan.", "Notification permission has not been granted.")
+                                            NotificationAccess.APP_BLOCKED -> text.s("Semua notifikasi Quriva diblokir oleh Android.", "All Quriva notifications are blocked by Android.")
+                                            NotificationAccess.CHANNEL_BLOCKED -> text.s("Channel pengingat Quriva dinonaktifkan.", "Quriva's reminder channel is disabled.")
                                             NotificationAccess.GRANTED -> ""
                                         },
                                         style = MaterialTheme.typography.bodySmall,
@@ -675,7 +687,7 @@ fun SettingsScreen(
                                     TextButton(
                                         onClick = { NotificationCenter.openSettings(context) }
                                     ) {
-                                        Text("Buka pengaturan notifikasi")
+                                        Text(text.s("Buka pengaturan notifikasi", "Open notification settings"))
                                     }
                                 }
                             }
@@ -696,7 +708,7 @@ fun SettingsScreen(
                                 modifier = Modifier.size(17.dp)
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text("Kirim notifikasi uji")
+                            Text(text.s("Kirim notifikasi uji", "Send test notification"))
                         }
                         if (!notificationStatus.isNullOrBlank()) {
                             Spacer(Modifier.height(8.dp))
@@ -713,14 +725,14 @@ fun SettingsScreen(
                 item(key = "language-heading") {
                     Spacer(Modifier.height(12.dp))
                     EditorialHeading(
-                        title = "Bahasa",
-                        subtitle = "Bahasa antarmuka aplikasi"
+                        title = text.s("Bahasa", "Language"),
+                        subtitle = text.s("Bahasa antarmuka aplikasi", "App interface language")
                     )
                     Spacer(Modifier.height(10.dp))
                 }
 
                 item(key = "language") {
-                    SettingsCard(title = "Bahasa antarmuka") {
+                    SettingsCard(title = text.s("Bahasa antarmuka", "Interface language")) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -728,7 +740,6 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             listOf(
-                                "system" to "Sistem",
                                 "id" to "Indonesia",
                                 "en" to "English"
                             ).forEach { (value, label) ->
@@ -746,17 +757,17 @@ fun SettingsScreen(
                 item(key = "audio-heading") {
                     Spacer(Modifier.height(12.dp))
                     EditorialHeading(
-                        title = "Audio",
-                        subtitle = "Pengaturan unduhan murottal"
+                        title = text.s("Audio", "Audio"),
+                        subtitle = text.s("Pengaturan unduhan murottal", "Recitation download settings")
                     )
                     Spacer(Modifier.height(10.dp))
                 }
 
                 item(key = "audio") {
-                    SettingsCard(title = "Unduhan audio") {
+                    SettingsCard(title = text.s("Unduhan audio", "Audio downloads")) {
                         SettingsSwitchRow(
-                            title = "Hanya lewat Wi-Fi",
-                            subtitle = "Hemat kuota seluler saat mengunduh",
+                            title = text.s("Hanya lewat Wi-Fi", "Wi-Fi only"),
+                            subtitle = text.s("Hemat kuota seluler saat mengunduh", "Save mobile data when downloading"),
                             checked = prefs.audioWifiOnly,
                             onCheckedChange = { prefs.updateAudioWifiOnly(it) }
                         )
@@ -767,23 +778,23 @@ fun SettingsScreen(
                 item(key = "backup-heading") {
                     Spacer(Modifier.height(12.dp))
                     EditorialHeading(
-                        title = "Backup & ekspor",
-                        subtitle = "Simpan bookmark, catatan, dan pengaturan"
+                        title = text.s("Backup & ekspor", "Backup & export"),
+                        subtitle = text.s("Simpan bookmark, catatan, dan pengaturan", "Save bookmarks, notes, and settings")
                     )
                     Spacer(Modifier.height(10.dp))
                 }
 
                 item(key = "backup") {
-                    SettingsCard(title = "Data aplikasi") {
-                        BackupButton("Backup JSON") {
+                    SettingsCard(title = text.s("Data aplikasi", "App data")) {
+                        BackupButton(text.s("Backup JSON", "Back up JSON")) {
                             exportJson.launch("Quriva-backup.json")
                         }
                         Spacer(Modifier.height(8.dp))
-                        BackupButton("Ekspor PDF") {
+                        BackupButton(text.s("Ekspor PDF", "Export PDF")) {
                             exportPdf.launch("Quriva-catatan.pdf")
                         }
                         Spacer(Modifier.height(8.dp))
-                        BackupButton("Pulihkan backup JSON") {
+                        BackupButton(text.s("Pulihkan backup JSON", "Restore JSON backup")) {
                             importJson.launch(arrayOf("application/json", "text/plain"))
                         }
                         Spacer(Modifier.height(8.dp))
@@ -796,15 +807,18 @@ fun SettingsScreen(
                                 contentColor = colors.surface
                             )
                         ) {
-                            Text("Backup lengkap")
+                            Text(text.s("Backup lengkap", "Full backup"))
                         }
                         Spacer(Modifier.height(8.dp))
-                        BackupButton("Pulihkan backup lengkap") {
+                        BackupButton(text.s("Pulihkan backup lengkap", "Restore full backup")) {
                             importComplete.launch(arrayOf("application/json", "text/plain"))
                         }
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "Backup lengkap mencakup seluruh pengaturan dan progres. Audio/cache tidak ikut disalin.",
+                            text.s(
+                                "Backup lengkap mencakup seluruh pengaturan dan progres. Audio/cache tidak ikut disalin.",
+                                "Full backups include all settings and progress. Audio and cache are not copied."
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceVariant
                         )
@@ -823,20 +837,23 @@ fun SettingsScreen(
                 item(key = "about-heading") {
                     Spacer(Modifier.height(12.dp))
                     EditorialHeading(
-                        title = "Tentang",
-                        subtitle = "Informasi aplikasi dan pembaruan"
+                        title = text.s("Tentang", "About"),
+                        subtitle = text.s("Informasi aplikasi dan pembaruan", "App information and updates")
                     )
                     Spacer(Modifier.height(10.dp))
                 }
 
                 item(key = "about") {
                     SettingsCard(title = "Quriva") {
-                        InfoRow("Versi", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-                        InfoRow("Paket", context.packageName)
-                        InfoRow("Pembuat", "Bang syaii")
+                        InfoRow(text.s("Versi", "Version"), "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                        InfoRow(text.s("Paket", "Package"), context.packageName)
+                        InfoRow(text.s("Pembuat", "Creator"), "Bang syaii")
                         Spacer(Modifier.height(10.dp))
                         Text(
-                            "Aplikasi Al-Qur'an sederhana untuk membaca, mendengar, dan menjaga kebiasaan tilawah harian.",
+                            text.s(
+                                "Aplikasi Al-Qur'an sederhana untuk membaca, mendengar, dan menjaga kebiasaan tilawah harian.",
+                                "A simple Quran app for reading, listening, and building a daily recitation habit."
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant
                         )
@@ -858,7 +875,7 @@ fun SettingsScreen(
                                     color = colors.onSurface
                                 )
                                 Spacer(Modifier.width(8.dp))
-                                Text("Memeriksa…")
+                                Text(text.s("Memeriksa…", "Checking…"))
                             } else {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_arrow_forward),
@@ -866,7 +883,7 @@ fun SettingsScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(Modifier.width(8.dp))
-                                Text("Periksa pembaruan")
+                                Text(text.s("Periksa pembaruan", "Check for updates"))
                             }
                         }
                         if (!updateStatus.isNullOrBlank()) {
@@ -880,7 +897,7 @@ fun SettingsScreen(
                         if (updateNotificationAccess != NotificationAccess.GRANTED) {
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                "Notifikasi pembaruan sedang diblokir oleh Android.",
+                                text.s("Notifikasi pembaruan sedang diblokir oleh Android.", "Update notifications are blocked by Android."),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.onSurface
                             )
@@ -892,12 +909,15 @@ fun SettingsScreen(
                                     )
                                 }
                             ) {
-                                Text("Periksa channel pembaruan")
+                                Text(text.s("Periksa channel pembaruan", "Check update channel"))
                             }
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "Pembaruan diperiksa otomatis saat aplikasi dibuka. APK terbaru dapat diunduh dan dipasang langsung dari aplikasi.",
+                            text.s(
+                                "Pembaruan diperiksa otomatis saat aplikasi dibuka. APK terbaru dapat diunduh dan dipasang langsung dari aplikasi.",
+                                "Updates are checked automatically when the app opens. The latest APK can be downloaded and installed in the app."
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceVariant
                         )
@@ -917,7 +937,7 @@ fun SettingsScreen(
                                 contentColor = colors.onSurface
                             )
                         ) {
-                            Text("Buka pengaturan Android")
+                            Text(text.s("Buka pengaturan Android", "Open Android settings"))
                         }
                     }
                     Spacer(Modifier.height(6.dp))
@@ -1018,6 +1038,7 @@ private fun BackupButton(label: String, onClick: () -> Unit) {
 @Composable
 private fun PreviewCard(prefs: AppPreferences) {
     val colors = MaterialTheme.colorScheme
+    val text = LocalAppText.current
     EditorialCard(radius = 22.dp) {
         Column(
             modifier = Modifier
@@ -1041,7 +1062,7 @@ private fun PreviewCard(prefs: AppPreferences) {
             if (prefs.showTranslation) {
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = "Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.",
+                    text = text.s("Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.", "In the name of Allah, the Most Gracious, the Most Merciful."),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontSize = prefs.translationSize.sp,
                         lineHeight = (prefs.translationSize * 1.6f).sp

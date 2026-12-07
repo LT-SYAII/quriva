@@ -42,7 +42,8 @@ object UpdateRepository {
 
     suspend fun checkForUpdate(
         context: Context,
-        force: Boolean = false
+        force: Boolean = false,
+        english: Boolean = false
     ): UpdateCheckResult = checkMutex.withLock {
         val now = System.currentTimeMillis()
         cachedResult?.takeIf { !force && now - cachedAt < MEMORY_CACHE_MS }?.let {
@@ -86,7 +87,7 @@ object UpdateRepository {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                UpdateCheckResult.Error(friendlyError(e))
+                UpdateCheckResult.Error(friendlyError(e, english))
             }
         }
         cachedAt = now
@@ -129,10 +130,13 @@ object UpdateRepository {
         normalizeVersion(v).split('.', '-', '_')
             .mapNotNull { part -> part.takeWhile { it.isDigit() }.toIntOrNull() }
 
-    fun friendlyError(e: Throwable): String = when (e) {
-        is java.net.UnknownHostException -> "Tidak ada koneksi internet. Coba lagi saat online."
-        is java.net.SocketTimeoutException -> "Koneksi terlalu lama. Coba lagi."
-        else -> e.message?.takeIf { it.isNotBlank() } ?: "Gagal memeriksa pembaruan."
+    fun friendlyError(e: Throwable, english: Boolean = false): String = when (e) {
+        is java.net.UnknownHostException ->
+            if (english) "No internet connection. Try again when online." else "Tidak ada koneksi internet. Coba lagi saat online."
+        is java.net.SocketTimeoutException ->
+            if (english) "The connection timed out. Try again." else "Koneksi terlalu lama. Coba lagi."
+        else -> e.message?.takeIf { it.isNotBlank() }
+            ?: if (english) "Failed to check for updates." else "Gagal memeriksa pembaruan."
     }
 
     fun openUrl(context: Context, url: String) {

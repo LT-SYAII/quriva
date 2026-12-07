@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,6 +83,8 @@ import com.quriva.app.model.Ayah
 import com.quriva.app.model.SurahDetail
 import com.quriva.app.ui.AppText
 import com.quriva.app.ui.LocalAppText
+import com.quriva.app.ui.localizeErrorMessage
+import com.quriva.app.ui.parseTajweed
 import com.quriva.app.ui.resolveEnglishUi
 import com.quriva.app.ui.components.QariPortrait
 import com.quriva.app.ui.components.countryFlag
@@ -191,9 +194,22 @@ private fun SurahPlayerContent(
         } catch (e: CancellationException) {
             throw e
         } catch (t: Throwable) {
-            translationError = QuranApi.friendlyNetworkError(t)
+            translationError = QuranApi.friendlyNetworkError(t, text.english)
         } finally {
             translationLoading = false
+        }
+    }
+
+    var tajweedMap by remember(displayNumber) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(displayNumber, prefs.showTajweed) {
+        tajweedMap = emptyMap()
+        if (!prefs.showTajweed || displayNumber !in 1..114) return@LaunchedEffect
+        try {
+            tajweedMap = QuranApi.tajweedForSurah(displayNumber)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            tajweedMap = emptyMap()
         }
     }
 
@@ -455,7 +471,7 @@ private fun SurahPlayerContent(
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
-                playbackError = QuranApi.friendlyNetworkError(t)
+                playbackError = QuranApi.friendlyNetworkError(t, text.english)
             }
         }
     }
@@ -519,7 +535,7 @@ private fun SurahPlayerContent(
     val qariMeta = buildString {
         val riwayah = catalogRecitation?.riwayah?.name
         if (!riwayah.isNullOrBlank()) append(riwayah)
-        val country = countryLabel(qariCollection?.qari?.countryCode)
+        val country = countryLabel(qariCollection?.qari?.countryCode, text.english)
         if (!country.isNullOrBlank()) {
             if (isNotEmpty()) append(" · ")
             append(countryFlag(qariCollection?.qari?.countryCode) ?: "")
@@ -633,7 +649,7 @@ private fun SurahPlayerContent(
                         }
 
                         val lyricHint = when {
-                            translationError != null -> translationError
+                            translationError != null -> localizeErrorMessage(translationError, text.english)
                             isPlayingThisSurah && !hasTimings -> text.s(
                                 "Highlight belum tersedia untuk qari ini.",
                                 "Highlight is not available for this reciter yet."
@@ -726,6 +742,9 @@ private fun SurahPlayerContent(
                                                 audioPlayer.isPlaying &&
                                                 playedAyah == ayah.numberInSurah,
                                             showTranslation = prefs.showTranslation,
+                                            tajweedMarkup = if (prefs.showTajweed) {
+                                                tajweedMap["$displayNumber:${ayah.numberInSurah}"]
+                                            } else null,
                                             arabicSize = prefs.arabicSize,
                                             translationSize = prefs.translationSize,
                                             lineSpacing = prefs.arabicLineSpacing,
@@ -1325,7 +1344,7 @@ private fun PlayerBottomBar(
         playbackError?.let { error ->
             Spacer(Modifier.height(6.dp))
             Text(
-                text = error,
+                text = localizeErrorMessage(error, text.english) ?: error,
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.error,
                 maxLines = 2,
@@ -1343,6 +1362,7 @@ private fun LyricRow(
     dimmed: Boolean,
     playing: Boolean,
     showTranslation: Boolean,
+    tajweedMarkup: String?,
     arabicSize: Float,
     translationSize: Float,
     lineSpacing: Float,
@@ -1417,7 +1437,7 @@ private fun LyricRow(
             }
         }
         Text(
-            text = ayah.arabic,
+            text = tajweedMarkup?.let { parseTajweed(it, colors.onBackground) } ?: AnnotatedString(ayah.arabic),
             modifier = Modifier.fillMaxWidth(),
             fontFamily = ArabicFontFamily,
             fontSize = arabicSize.sp,
@@ -1477,11 +1497,6 @@ private fun PlayerOptionsSheet(
             )
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LanguagePill(
-                    label = text.s("Sistem", "System"),
-                    selected = prefs.uiLanguage == "system",
-                    onClick = { prefs.updateUiLanguage("system") }
-                )
                 LanguagePill(
                     label = "English",
                     selected = prefs.uiLanguage == "en",

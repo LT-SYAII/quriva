@@ -23,25 +23,29 @@ import kotlin.math.PI
  */
 enum class PrayerMethod(
     val label: String,
+    val labelEn: String,
     val fajrAngle: Double,
     val ishaAngle: Double,
     val ishaMinutesAfterMaghrib: Int? = null
 ) {
-    KEMENAG("Kemenag RI", 20.0, 18.0),
-    MWL("Muslim World League", 18.0, 17.0),
-    UMM_AL_QURA("Umm al-Qura", 18.5, 0.0, ishaMinutesAfterMaghrib = 90),
-    ISNA("ISNA (Amerika)", 15.0, 15.0)
+    KEMENAG("Kemenag RI", "Kemenag RI", 20.0, 18.0),
+    MWL("Muslim World League", "Muslim World League", 18.0, 17.0),
+    UMM_AL_QURA("Umm al-Qura", "Umm al-Qura", 18.5, 0.0, ishaMinutesAfterMaghrib = 90),
+    ISNA("ISNA (Amerika)", "ISNA (America)", 15.0, 15.0);
+
+    fun displayLabel(english: Boolean): String = if (english) labelEn else label
 }
 
-enum class Prayer(val id: String, val label: String, val arabic: String) {
-    FAJR("FAJR", "Subuh", "الفجر"),
-    SUNRISE("SUNRISE", "Terbit", "الشروق"),
-    DHUHR("DHUHR", "Dzuhur", "الظهر"),
-    ASR("ASR", "Ashar", "العصر"),
-    MAGHRIB("MAGHRIB", "Maghrib", "المغرب"),
-    ISHA("ISHA", "Isya", "العشاء");
+enum class Prayer(val id: String, val label: String, val labelEn: String, val arabic: String) {
+    FAJR("FAJR", "Subuh", "Fajr", "الفجر"),
+    SUNRISE("SUNRISE", "Terbit", "Sunrise", "الشروق"),
+    DHUHR("DHUHR", "Dzuhur", "Dhuhr", "الظهر"),
+    ASR("ASR", "Ashar", "Asr", "العصر"),
+    MAGHRIB("MAGHRIB", "Maghrib", "Maghrib", "المغرب"),
+    ISHA("ISHA", "Isya", "Isha", "العشاء");
 
     val isPrayer: Boolean get() = this != SUNRISE
+    fun displayLabel(english: Boolean): String = if (english) labelEn else label
 }
 
 @Immutable
@@ -234,15 +238,15 @@ object PrayerTimes {
         )
     }
 
-    fun countdownLabel(remainingMillis: Long): String {
+    fun countdownLabel(remainingMillis: Long, english: Boolean = false): String {
         val totalMinutes = (remainingMillis.coerceAtLeast(0) / 60_000L)
         val hours = totalMinutes / 60
         val minutes = totalMinutes % 60
         return when {
-            hours > 0 && minutes > 0 -> "$hours jam $minutes menit"
-            hours > 0 -> "$hours jam"
-            minutes > 0 -> "$minutes menit"
-            else -> "kurang dari semenit"
+            hours > 0 && minutes > 0 -> if (english) "$hours h $minutes min" else "$hours jam $minutes menit"
+            hours > 0 -> if (english) "$hours h" else "$hours jam"
+            minutes > 0 -> if (english) "$minutes min" else "$minutes menit"
+            else -> if (english) "less than a minute" else "kurang dari semenit"
         }
     }
 
