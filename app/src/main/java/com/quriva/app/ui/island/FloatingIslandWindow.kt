@@ -1,26 +1,31 @@
 package com.quriva.app.ui.island
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.text.TextUtils
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
-import android.view.ViewConfiguration
+import android.view.ViewOutlineProvider
 import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.core.animation.doOnEnd
+import coil.load
 import com.quriva.app.R
+import com.quriva.app.data.QariCatalogStore
 import com.quriva.app.data.formatDuration
-import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -46,12 +51,11 @@ internal interface FloatingIslandActions {
     fun onOpenApp()
     fun onOpenDownloads()
     fun onCancelDownload()
-    fun onPositionChanged(xDp: Float, yDp: Float)
 }
 
 /**
  * Owns the WindowManager window that renders the floating island above other
- * apps. Positions are kept in pixels while visible and persisted as dp.
+ * apps, pinned to the top center of the screen.
  *
  * The content is built from plain Android views on purpose: an overlay window
  * lives outside any Activity, so it must not depend on an Activity-managed
@@ -66,9 +70,9 @@ internal class FloatingIslandWindow(
     private val density = context.resources.displayMetrics.density
 
     private var root: FrameLayout? = null
-    private var params: WindowManager.LayoutParams? = null
     private var appearance = FloatingIslandAppearance(false, false, true, false, false)
     private var expandedRendered = false
+    private var morphAnimator: ValueAnimator? = null
 
     private var pill: LinearLayout? = null
     private var compactView: LinearLayout? = null
@@ -78,6 +82,8 @@ internal class FloatingIslandWindow(
     private var compactMeta: TextView? = null
     private var thumbProgress: ProgressBar? = null
 
+    private var portrait: ImageView? = null
+    private var loadedPortraitUrl: String? = null
     private var monogram: TextView? = null
     private var reciterName: TextView? = null
     private var expandedTitle: TextView? = null
@@ -92,26 +98,18 @@ internal class FloatingIslandWindow(
     private var openButton: ImageView? = null
     private var downloadRow: LinearLayout? = null
 
-    private var downRawX = 0f
-    private var downRawY = 0f
-    private var startX = 0
-    private var startY = 0
-    private var dragging = false
-
     val isShowing: Boolean get() = root != null
 
-    fun show(
-        appearance: FloatingIslandAppearance,
-        initialX: Float?,
-        initialY: Float?
-    ): Boolean {
+    fun show(appearance: FloatingIslandAppearance): Boolean {
         if (root != null) return true
         if (!OverlayPermission.canDraw(context)) return false
         this.appearance = appearance
         this.expandedRendered = false
+        this.loadedPortraitUrl = null
 
         val rootView = FrameLayout(context).apply {
             setPadding(dp(4), dp(4), dp(4), dp(4))
+            clipChildren = true
         }
         buildPill(rootView)
 
@@ -123,61 +121,33 @@ internal class FloatingIslandWindow(
                 WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.TOP or Gravity.START
+            // Pinned to the top center: as the pill morphs, the window stays
+            // symmetrical around the middle of the screen.
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             x = 0
-            y = 0
+            y = dp(6)
         }
 
         return try {
             windowManager.addView(rootView, layoutParams)
             root = rootView
-            params = layoutParams
-            attachTouchHandler(rootView)
-            rootView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> clampToScreen() }
-            rootView.post {
-                val x = initialX?.let { (it * density).roundToInt() }
-                val y = initialY?.let { (it * density).roundToInt() }
-                if (x != null && y != null) {
-                    layoutParams.x = x
-                    layoutParams.y = y
-                } else {
-                    layoutParams.x = ((screenWidth() - rootView.width) / 2).coerceAtLeast(0)
-                    layoutParams.y = dp(6)
-                }
-                clampToScreen()
-            }
+            rootView.setOnClickListener { actions.onEmptyTap() }
+            playAppearAnimation()
             true
         } catch (_: Throwable) {
             runCatching { windowManager.removeViewImmediate(rootView) }
             root = null
-            params = null
             false
         }
     }
 
     fun render(state: FloatingIslandState) {
         val activity = state.activity ?: return
-        val pill = pill ?: return
+        if (pill == null) return
 
         if (state.expanded != expandedRendered) {
             expandedRendered = state.expanded
-            val incoming = if (state.expanded) expandedView else compactView
-            val outgoing = if (state.expanded) compactView else expandedView
-            if (incoming != null && outgoing != null) {
-                incoming.visibility = View.VISIBLE
-                if (appearance.reduceMotion) {
-                    incoming.alpha = 1f
-                    outgoing.visibility = View.GONE
-                } else {
-                    incoming.alpha = 0f
-                    incoming.animate().alpha(1f).setDuration(180).start()
-                    outgoing.animate().alpha(0f).setDuration(90)
-                        .withEndAction { outgoing.visibility = View.GONE }
-                        .start()
-                }
-            }
-            thumbProgress?.visibility = if (state.expanded) View.GONE else View.VISIBLE
-            applyRadius(pill)
+            transitionTo(state.expanded)
         }
 
         when (activity) {
@@ -193,7 +163,7 @@ internal class FloatingIslandWindow(
         compactTitle?.text = activity.surahName
         compactMeta?.text = if (activity.buffering) "…" else formatDuration(activity.positionMs)
         statusIcon?.setImageResource(if (activity.playing) R.drawable.ic_pause else R.drawable.ic_play)
-        thumbProgress?.progress = (activity.progress * 100).roundToInt()
+        thumbProgress?.setProgress((activity.progress * 100).roundToInt(), true)
 
         monogram?.text = monogramOf(activity.reciterName)
         reciterName?.text = activity.reciterName
@@ -211,7 +181,7 @@ internal class FloatingIslandWindow(
         } else {
             if (appearance.english) "Surah recitation" else "Murottal surah"
         }
-        mainProgress?.progress = (activity.progress * 100).roundToInt()
+        mainProgress?.setProgress((activity.progress * 100).roundToInt(), true)
         positionLabel?.text = formatDuration(activity.positionMs)
         durationLabel?.text = formatDuration(activity.durationMs)
         playPauseButton?.setImageResource(if (activity.playing) R.drawable.ic_pause else R.drawable.ic_play)
@@ -230,20 +200,34 @@ internal class FloatingIslandWindow(
         positionLabel?.visibility = View.VISIBLE
         durationLabel?.visibility = View.VISIBLE
         downloadRow?.visibility = View.GONE
+
+        val portraitUrl = QariCatalogStore.findByPlaybackId(activity.reciterId)?.qari?.portraitUrl
+            ?: QariCatalogStore.current()?.findByLegacyReciterId(activity.reciterId)?.qari?.portraitUrl
+        if (portraitUrl != loadedPortraitUrl) {
+            loadedPortraitUrl = portraitUrl
+            val view = portrait
+            if (view != null) {
+                if (portraitUrl.isNullOrBlank()) view.setImageDrawable(null) else view.load(portraitUrl)
+            }
+        }
     }
 
     private fun bindDownload(activity: IslandActivity.Downloading) {
         compactTitle?.text = activity.surahName
         compactMeta?.text = "${activity.progress}%"
         statusIcon?.setImageResource(R.drawable.ic_headphones)
-        thumbProgress?.progress = activity.progress
+        thumbProgress?.setProgress(activity.progress, true)
 
+        if (loadedPortraitUrl != null) {
+            loadedPortraitUrl = null
+            portrait?.setImageDrawable(null)
+        }
         monogram?.text = monogramOf(activity.surahName)
         reciterName?.text = if (appearance.english) "Downloading audio" else "Mengunduh audio"
         expandedTitle?.text = activity.surahName
         stateLabel?.text = ""
         ayahLabel?.text = if (appearance.english) "Saving for offline" else "Menyimpan untuk offline"
-        mainProgress?.progress = activity.progress
+        mainProgress?.setProgress(activity.progress, true)
 
         previousButton?.visibility = View.GONE
         playPauseButton?.visibility = View.GONE
@@ -252,6 +236,97 @@ internal class FloatingIslandWindow(
         positionLabel?.visibility = View.GONE
         durationLabel?.visibility = View.GONE
         downloadRow?.visibility = View.VISIBLE
+    }
+
+    /**
+     * Morphs the pill between compact and expanded: the bounds and corner
+     * radius animate while the incoming content pops in with a light spring.
+     */
+    private fun transitionTo(expand: Boolean) {
+        val pill = pill ?: return
+        val incoming = (if (expand) expandedView else compactView) ?: return
+        val outgoing = (if (expand) compactView else expandedView) ?: return
+
+        morphAnimator?.cancel()
+        thumbProgress?.visibility = if (expand) View.GONE else View.VISIBLE
+
+        incoming.visibility = View.VISIBLE
+        incoming.alpha = 0f
+
+        val animate = !appearance.reduceMotion && pill.width > 0
+        if (!animate) {
+            outgoing.visibility = View.GONE
+            incoming.alpha = 1f
+            applyRadius(expand)
+            return
+        }
+
+        val startWidth = pill.width
+        val startHeight = pill.height
+        outgoing.visibility = View.GONE
+        pill.measure(
+            View.MeasureSpec.makeMeasureSpec(screenWidth() - dp(8), View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(screenHeight(), View.MeasureSpec.AT_MOST)
+        )
+        val endWidth = pill.measuredWidth
+        val endHeight = pill.measuredHeight
+        outgoing.visibility = View.VISIBLE
+
+        val layout = pill.layoutParams
+        layout.width = startWidth
+        layout.height = startHeight
+        pill.layoutParams = layout
+
+        incoming.scaleX = 0.86f
+        incoming.scaleY = 0.86f
+        incoming.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .setInterpolator(OvershootInterpolator(1.8f))
+            .setDuration(380)
+            .start()
+
+        val startRadius = if (expand) 22f else 26f
+        val endRadius = if (expand) 26f else 22f
+        morphAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 320
+            interpolator = DecelerateInterpolator(1.8f)
+            addUpdateListener { animator ->
+                val fraction = animator.animatedFraction
+                val current = pill.layoutParams
+                current.width = (startWidth + (endWidth - startWidth) * fraction).roundToInt()
+                current.height = (startHeight + (endHeight - startHeight) * fraction).roundToInt()
+                pill.layoutParams = current
+                incoming.alpha = fraction
+                outgoing.alpha = 1f - fraction
+                (pill.background as? GradientDrawable)?.cornerRadius =
+                    dp((startRadius + (endRadius - startRadius) * fraction).roundToInt()).toFloat()
+            }
+            doOnEnd {
+                outgoing.visibility = View.GONE
+                outgoing.alpha = 1f
+                incoming.alpha = 1f
+                val finalLayout = pill.layoutParams
+                finalLayout.width = LinearLayout.LayoutParams.WRAP_CONTENT
+                finalLayout.height = LinearLayout.LayoutParams.WRAP_CONTENT
+                pill.layoutParams = finalLayout
+                applyRadius(expand)
+            }
+            start()
+        }
+    }
+
+    private fun playAppearAnimation() {
+        val pill = pill ?: return
+        if (appearance.reduceMotion) return
+        pill.scaleX = 0.72f
+        pill.scaleY = 0.72f
+        pill.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .setInterpolator(OvershootInterpolator(2.2f))
+            .setDuration(340)
+            .start()
     }
 
     private fun buildPill(rootView: FrameLayout) {
@@ -265,6 +340,7 @@ internal class FloatingIslandWindow(
             orientation = LinearLayout.VERTICAL
             background = pillBackground(pillFill, content, 22f)
             elevation = dp(6).toFloat()
+            clipChildren = true
         }
 
         val compact = LinearLayout(context).apply {
@@ -293,13 +369,26 @@ internal class FloatingIslandWindow(
             alpha = 0f
         }
         val header = row()
+        val portraitBox = FrameLayout(context)
         val mono = label("", content, 15f, Typeface.create("sans-serif-medium", Typeface.BOLD)).apply {
             gravity = Gravity.CENTER
             setTextColor(pillFill)
             background = roundBackground(withAlpha(content, 0.14f), 12f)
-            layoutParams = LinearLayout.LayoutParams(dp(38), dp(38))
+            layoutParams = FrameLayout.LayoutParams(dp(38), dp(38))
         }
-        header.addView(mono)
+        portraitBox.addView(mono)
+        val photo = ImageView(context).apply {
+            layoutParams = FrameLayout.LayoutParams(dp(38), dp(38))
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            clipToOutline = true
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, dp(12).toFloat())
+                }
+            }
+        }
+        portraitBox.addView(photo)
+        header.addView(portraitBox, LinearLayout.LayoutParams(dp(38), dp(38)))
         val names = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(11), 0, 0, 0)
@@ -432,6 +521,7 @@ internal class FloatingIslandWindow(
         compactTitle = title
         compactMeta = meta
         thumbProgress = thumb
+        portrait = photo
         monogram = mono
         reciterName = reciter
         expandedTitle = surahTitle
@@ -447,109 +537,28 @@ internal class FloatingIslandWindow(
         downloadRow = downloadControls
     }
 
-    private fun applyRadius(pill: LinearLayout) {
+    private fun applyRadius(expanded: Boolean) {
         val dark = appearance.darkTheme
         val pillFill = if (dark) 0xFF17171A.toInt() else 0xFFF7F5EE.toInt()
         val content = if (dark) 0xFFF4F1EA.toInt() else 0xFF17171A.toInt()
-        pill.background = pillBackground(pillFill, content, if (expandedRendered) 26f else 22f)
-    }
-
-    private fun attachTouchHandler(view: View) {
-        val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
-        view.setOnClickListener { actions.onEmptyTap() }
-        view.setOnTouchListener { _, event ->
-            val layout = params ?: return@setOnTouchListener false
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    downRawX = event.rawX
-                    downRawY = event.rawY
-                    startX = layout.x
-                    startY = layout.y
-                    dragging = false
-                    true
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    val dx = event.rawX - downRawX
-                    val dy = event.rawY - downRawY
-                    if (!dragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) dragging = true
-                    if (dragging) {
-                        layout.x = (startX + dx).roundToInt().coerceIn(0, maxX())
-                        layout.y = (startY + dy).roundToInt().coerceIn(0, maxY())
-                        safeUpdate(layout)
-                    }
-                    true
-                }
-                MotionEvent.ACTION_UP -> {
-                    if (dragging) {
-                        snapToReasonablePosition(layout)
-                        actions.onPositionChanged(layout.x / density, layout.y / density)
-                    } else {
-                        view.performClick()
-                    }
-                    dragging = false
-                    true
-                }
-                MotionEvent.ACTION_CANCEL -> {
-                    if (dragging) actions.onPositionChanged(layout.x / density, layout.y / density)
-                    dragging = false
-                    true
-                }
-                else -> false
-            }
-        }
-    }
-
-    private fun clampToScreen() {
-        val layout = params ?: return
-        if (root == null) return
-        val x = layout.x.coerceIn(0, maxX())
-        val y = layout.y.coerceIn(0, maxY())
-        if (x != layout.x || y != layout.y) {
-            layout.x = x
-            layout.y = y
-            safeUpdate(layout)
-        }
-    }
-
-    private fun safeUpdate(layout: WindowManager.LayoutParams) {
-        val view = root ?: return
-        try {
-            windowManager.updateViewLayout(view, layout)
-        } catch (_: Throwable) {
-            // The window may already be gone (permission revoked, display removed).
-        }
-    }
-
-    /** Gently snap back to the horizontal center or the top edge when close. */
-    private fun snapToReasonablePosition(layout: WindowManager.LayoutParams) {
-        val view = root ?: return
-        val centerX = ((screenWidth() - view.width) / 2).coerceAtLeast(0)
-        if (abs(layout.x - centerX) <= (16 * density).toInt()) layout.x = centerX
-        if (layout.y <= (12 * density).toInt()) layout.y = 0
-        safeUpdate(layout)
+        pill?.background = pillBackground(pillFill, content, if (expanded) 26f else 22f)
     }
 
     fun hide() {
+        morphAnimator?.cancel()
+        morphAnimator = null
         val view = root ?: return
         root = null
-        params = null
         pill = null
         compactView = null
         expandedView = null
+        portrait = null
         try {
             windowManager.removeViewImmediate(view)
         } catch (_: Throwable) {
             // Already detached or the permission was revoked.
         }
     }
-
-    fun onConfigurationChanged() {
-        root?.post { clampToScreen() }
-    }
-
-    private fun maxX(): Int = (screenWidth() - (root?.width ?: 0)).coerceAtLeast(0)
-
-    private fun maxY(): Int = (screenHeight() - (root?.height ?: 0)).coerceAtLeast(0)
 
     private fun screenWidth(): Int = screenSize().x
 

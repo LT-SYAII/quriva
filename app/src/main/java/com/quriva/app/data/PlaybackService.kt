@@ -85,11 +85,6 @@ class PlaybackService : MediaSessionService() {
         floatingIsland = FloatingIslandController(this, serviceScope, player).also { it.start() }
     }
 
-    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
-        super.onConfigurationChanged(newConfig)
-        floatingIsland?.onConfigurationChanged()
-    }
-
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
         mediaSession
 

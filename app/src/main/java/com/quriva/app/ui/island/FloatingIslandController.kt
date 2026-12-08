@@ -120,10 +120,6 @@ internal class FloatingIslandController(
         hide()
     }
 
-    fun onConfigurationChanged() {
-        window.onConfigurationChanged()
-    }
-
     private fun evaluate() {
         if (appForeground) {
             hide()
@@ -149,13 +145,7 @@ internal class FloatingIslandController(
     private fun show() {
         if (showing) return
         if (!OverlayPermission.canDraw(context)) return
-        val x = shared.getFloat(AppPreferences.KEY_FLOATING_ISLAND_X, Float.NaN)
-        val y = shared.getFloat(AppPreferences.KEY_FLOATING_ISLAND_Y, Float.NaN)
-        showing = window.show(
-            appearance = prefs.toAppearance(context),
-            initialX = x.takeUnless { it.isNaN() },
-            initialY = y.takeUnless { it.isNaN() }
-        )
+        showing = window.show(appearance = prefs.toAppearance(context))
         if (!showing) return
         window.render(_state.value)
         renderJob = scope.launch {
@@ -260,10 +250,6 @@ internal class FloatingIslandController(
 
     override fun onCancelDownload() {
         AudioDownloadWorker.cancelAll(context)
-    }
-
-    override fun onPositionChanged(xDp: Float, yDp: Float) {
-        AppPreferences(context).updateFloatingIslandPosition(xDp, yDp)
     }
 
     private fun openApp(route: String?) {

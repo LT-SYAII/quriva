@@ -196,10 +196,6 @@ class AppPreferences(context: Context) {
         private set
     var floatingIslandShowWhenPaused by mutableStateOf(prefs.getBoolean(KEY_FLOATING_ISLAND_PAUSED, true))
         private set
-    var floatingIslandX by mutableFloatStateOf(prefs.getFloat(KEY_FLOATING_ISLAND_X, Float.NaN))
-        private set
-    var floatingIslandY by mutableFloatStateOf(prefs.getFloat(KEY_FLOATING_ISLAND_Y, Float.NaN))
-        private set
 
     fun updateThemeMode(mode: String) {
         themeMode = mode
@@ -314,25 +310,6 @@ class AppPreferences(context: Context) {
     fun updateFloatingIslandShowWhenPaused(enabled: Boolean) {
         floatingIslandShowWhenPaused = enabled
         prefs.edit().putBoolean(KEY_FLOATING_ISLAND_PAUSED, enabled).apply()
-    }
-
-    /** Position is stored in dp so it survives density and display changes. */
-    fun updateFloatingIslandPosition(xDp: Float, yDp: Float) {
-        floatingIslandX = xDp
-        floatingIslandY = yDp
-        prefs.edit()
-            .putFloat(KEY_FLOATING_ISLAND_X, xDp)
-            .putFloat(KEY_FLOATING_ISLAND_Y, yDp)
-            .apply()
-    }
-
-    fun resetFloatingIslandPosition() {
-        floatingIslandX = Float.NaN
-        floatingIslandY = Float.NaN
-        prefs.edit()
-            .remove(KEY_FLOATING_ISLAND_X)
-            .remove(KEY_FLOATING_ISLAND_Y)
-            .apply()
     }
 
     fun updateAudioWifiOnly(enabled: Boolean) {
@@ -1079,8 +1056,6 @@ class AppPreferences(context: Context) {
         const val KEY_AUTO_SCROLL_AUDIO = "auto_scroll_audio"
         const val KEY_FLOATING_ISLAND = "floating_island_enabled"
         const val KEY_FLOATING_ISLAND_PAUSED = "floating_island_show_paused"
-        const val KEY_FLOATING_ISLAND_X = "floating_island_x"
-        const val KEY_FLOATING_ISLAND_Y = "floating_island_y"
         const val KEY_AYAH_AUDIO_MODE = "ayah_audio_mode"
         const val KEY_SEARCH_HISTORY = "search_history"
         const val KEY_PROGRESS = "reading_progress"

@@ -863,9 +863,6 @@ fun SettingsScreen(
                                 checked = prefs.floatingIslandShowWhenPaused,
                                 onCheckedChange = { prefs.updateFloatingIslandShowWhenPaused(it) }
                             )
-                            TextButton(onClick = { prefs.resetFloatingIslandPosition() }) {
-                                Text(text.s("Reset posisi island", "Reset island position"))
-                            }
                         }
                     }
                     Spacer(Modifier.height(10.dp))
