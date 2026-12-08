@@ -115,11 +115,9 @@ fun MiniAudioPlayer(
                     color = colors.onBackground
                 ) {
                     Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(
-                                if (audioPlayer.isPlaying) R.drawable.ic_pause else R.drawable.ic_play
-                            ),
-                            contentDescription = if (audioPlayer.isPlaying) text.s("Jeda", "Pause") else text.s("Putar", "Play"),
+                        ActionIcon(
+                            icon = if (audioPlayer.isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
+                            description = if (audioPlayer.isPlaying) text.s("Jeda", "Pause") else text.s("Putar", "Play"),
                             tint = colors.background,
                             modifier = Modifier.size(15.dp)
                         )

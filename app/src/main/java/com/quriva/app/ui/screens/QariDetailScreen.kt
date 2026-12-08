@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,6 +65,7 @@ import com.quriva.app.model.SurahMeta
 import com.quriva.app.ui.QariDetailViewModel
 import com.quriva.app.ui.QariDetailViewModelFactory
 import com.quriva.app.ui.LocalAppText
+import com.quriva.app.ui.pressScale
 import com.quriva.app.ui.localizeErrorMessage
 import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.components.QariPortrait
@@ -354,8 +356,9 @@ private fun QariHero(
             QariPortrait(
                 name = collection.qari.name,
                 portraitUrl = collection.qari.portraitUrl,
-                size = 104.dp,
-                shape = RoundedCornerShape(32.dp)
+                modifier = Modifier.background(colors.surfaceVariant, RoundedCornerShape(32.dp)).padding(8.dp),
+                size = 88.dp,
+                shape = RoundedCornerShape(24.dp)
             )
             Spacer(Modifier.width(18.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -443,9 +446,11 @@ private fun QariHero(
         }
 
         Spacer(Modifier.height(14.dp))
+        val playPress = remember { MutableInteractionSource() }
         Surface(
             onClick = onPlay,
             enabled = playEnabled,
+            interactionSource = playPress,
             modifier = Modifier.fillMaxWidth(),
             shape = CircleShape,
             color = if (playEnabled) colors.onBackground else colors.surfaceVariant,
@@ -460,7 +465,7 @@ private fun QariHero(
                     painter = painterResource(R.drawable.ic_play),
                     contentDescription = null,
                     tint = if (playEnabled) colors.background else colors.onSurfaceVariant,
-                    modifier = Modifier.size(17.dp)
+                    modifier = Modifier.size(19.dp).pressScale(playPress, 0.84f)
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(

@@ -2,13 +2,12 @@ package com.quriva.app.ui
 
 import android.app.Activity
 import android.net.Uri
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -39,6 +38,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -203,21 +203,6 @@ fun QurivaApp(
             LocalOpenAppMenu provides { showMenu = true },
             LocalDockPadding provides dockPadding
         ) {
-            // Fade-through page transitions: the outgoing screen fades out
-            // quickly while the incoming one fades in with a subtle scale.
-            // Alpha and scale are cheap on the GPU and keep the glass backdrop
-            // from re-recording a full sliding layer every frame.
-            val enter: EnterTransition = if (prefs.reduceMotion) EnterTransition.None else
-                fadeIn(tween(210, delayMillis = 70, easing = FastOutSlowInEasing)) +
-                    scaleIn(initialScale = 0.99f, animationSpec = tween(280, easing = FastOutSlowInEasing))
-            val exit: ExitTransition = if (prefs.reduceMotion) ExitTransition.None else
-                fadeOut(tween(110, easing = FastOutSlowInEasing))
-            val popEnter: EnterTransition = if (prefs.reduceMotion) EnterTransition.None else
-                fadeIn(tween(210, delayMillis = 70, easing = FastOutSlowInEasing)) +
-                    scaleIn(initialScale = 0.99f, animationSpec = tween(280, easing = FastOutSlowInEasing))
-            val popExit: ExitTransition = if (prefs.reduceMotion) ExitTransition.None else
-                fadeOut(tween(110, easing = FastOutSlowInEasing))
-
             val selectedIndex = when (currentRoute) {
                 "home" -> 0
                 "search" -> 1
@@ -300,10 +285,10 @@ fun QurivaApp(
                     NavHost(
                         navController = navController,
                         startDestination = "home",
-                        enterTransition = { enter },
-                        exitTransition = { exit },
-                        popEnterTransition = { popEnter },
-                        popExitTransition = { popExit }
+                        enterTransition = { pageEnter(prefs.reduceMotion, back = false) },
+                        exitTransition = { pageExit(prefs.reduceMotion, back = false) },
+                        popEnterTransition = { pageEnter(prefs.reduceMotion, back = true) },
+                        popExitTransition = { pageExit(prefs.reduceMotion, back = true) }
                     ) {
                         composable("home") {
                             HomeScreen(
@@ -498,36 +483,61 @@ fun QurivaApp(
                     }
                 }
             }
-        }
 
-        if (showMenu) {
-            AppMenuSheet(
-                text = appText,
-                prefs = prefs,
-                onDismiss = { showMenu = false },
-                onNavigate = { route ->
-                    val current = navController.currentBackStackEntry?.destination?.route
-                    if (route == "home") {
-                        navController.popBackStack("home", inclusive = false)
-                    } else if (current != route) {
-                        navController.navigate(route) { launchSingleTop = true }
+            if (showMenu) {
+                AppMenuSheet(
+                    text = appText,
+                    prefs = prefs,
+                    onDismiss = { showMenu = false },
+                    onNavigate = { route ->
+                        val current = navController.currentBackStackEntry?.destination?.route
+                        if (route == "home") {
+                            navController.popBackStack("home", inclusive = false)
+                        } else if (current != route) {
+                            navController.navigate(route) { launchSingleTop = true }
+                        }
                     }
-                }
-            )
-        }
+                )
+            }
 
-        val update = pendingUpdate
-        if (update != null) {
-            UpdateAvailableDialog(
-                info = update,
-                currentVersion = UpdateRepository.currentVersionName(context),
-                onDismiss = { pendingUpdate = null },
-                onSkipVersion = {
-                    prefs.dismissUpdateTag(update.tagName)
-                    pendingUpdate = null
-                },
-                onOpenRelease = { UpdateRepository.openUrl(context, update.htmlUrl) }
-            )
+            val update = pendingUpdate
+            if (update != null) {
+                UpdateAvailableDialog(
+                    info = update,
+                    currentVersion = UpdateRepository.currentVersionName(context),
+                    onDismiss = { pendingUpdate = null },
+                    onSkipVersion = {
+                        prefs.dismissUpdateTag(update.tagName)
+                        pendingUpdate = null
+                    },
+                    onOpenRelease = { UpdateRepository.openUrl(context, update.htmlUrl) }
+                )
+            }
         }
+    }
+}
+
+private val tabRoutes = setOf("home", "search", "bookmarks")
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.betweenTabs() =
+    initialState.destination.route in tabRoutes && targetState.destination.route in tabRoutes
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.pageEnter(reduceMotion: Boolean, back: Boolean): EnterTransition {
+    if (reduceMotion) return EnterTransition.None
+    val fade = fadeIn(tween(190, easing = PageEasing))
+    if (betweenTabs()) return fade
+    val direction = if (back) AnimatedContentTransitionScope.SlideDirection.End else AnimatedContentTransitionScope.SlideDirection.Start
+    return fade + slideIntoContainer(direction, tween(310, easing = PageEasing)) { width ->
+        if (back) width / 12 else width / 5
+    }
+}
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.pageExit(reduceMotion: Boolean, back: Boolean): ExitTransition {
+    if (reduceMotion) return ExitTransition.None
+    val fade = fadeOut(tween(145))
+    if (betweenTabs()) return fade
+    val direction = if (back) AnimatedContentTransitionScope.SlideDirection.End else AnimatedContentTransitionScope.SlideDirection.Start
+    return fade + slideOutOfContainer(direction, tween(260, easing = PageEasing)) { width ->
+        if (back) width / 5 else width / 12
     }
 }

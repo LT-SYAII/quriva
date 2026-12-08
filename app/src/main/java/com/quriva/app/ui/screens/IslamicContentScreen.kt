@@ -61,6 +61,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -75,6 +77,7 @@ import com.quriva.app.model.IslamicContentItem
 import com.quriva.app.ui.components.EditorialHeading
 import com.quriva.app.ui.components.EmptyStatePanel
 import com.quriva.app.ui.components.GlassIconButton
+import com.quriva.app.ui.components.PageIconButton
 import com.quriva.app.ui.components.EditorialPill
 import com.quriva.app.ui.components.EditorialSearchField
 import com.quriva.app.ui.components.EditorialCard
@@ -601,39 +604,25 @@ internal fun FeatureTopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 12.dp, end = 20.dp, top = 10.dp, bottom = 12.dp),
+            .padding(start = 16.dp, end = 20.dp, top = 12.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(
-            onClick = onBack,
-            modifier = Modifier.size(40.dp),
-            shape = CircleShape,
-            color = colors.surfaceVariant,
-            border = BorderStroke(1.dp, colors.outlineVariant)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_back),
-                    contentDescription = appText.s("Kembali", "Back"),
-                    tint = colors.onSurface,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
+        PageIconButton(R.drawable.ic_back, appText.s("Kembali", "Back"), onBack)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() },
+                style = DisplaySerifStyle.copy(fontSize = 24.sp, lineHeight = 30.sp),
                 color = colors.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             if (subtitle.isNotBlank()) {
+                Spacer(Modifier.height(3.dp))
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

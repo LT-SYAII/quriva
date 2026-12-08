@@ -1,14 +1,11 @@
 package com.quriva.app.ui.components
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -46,6 +43,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.ceil
 import com.quriva.app.ui.LocalAppText
+import com.quriva.app.ui.pressScale
 import com.quriva.app.ui.theme.fade
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -131,14 +129,6 @@ fun LiquidGlass(
     val colors = MaterialTheme.colorScheme
     val dark = colors.background.luminance() < 0.4f
     val reduceTransparency = LocalReduceTransparency.current
-    val interaction = interactionSource ?: remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val reduceMotion = com.quriva.app.ui.LocalReduceMotion.current
-    val pressScale by animateFloatAsState(
-        targetValue = if (pressed && !reduceMotion) 0.985f else 1f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "glassPress"
-    )
     val shape = RoundedCornerShape(radius)
     val fill = if (reduceTransparency) {
         colors.surfaceVariant.fade(0.98f)
@@ -151,14 +141,13 @@ fun LiquidGlass(
     val bottomRim = if (dark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.06f)
     val borderColor = if (dark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.62f)
 
-    val clickable = if (onClick == null) Modifier else Modifier.clickable(
-        interactionSource = interaction,
-        indication = null,
-        onClick = onClick
-    )
+    val clickable = if (onClick == null) Modifier else {
+        val interaction = interactionSource ?: remember { MutableInteractionSource() }
+        Modifier.pressScale(interaction, 0.985f)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+    }
     Box(
         modifier = modifier
-            .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
             .then(clickable)
             .shadow(
                 elevation = if (reduceTransparency || dark) 0.dp else 10.dp,
@@ -381,19 +370,21 @@ fun GlassIconButton(
     tint: Color = MaterialTheme.colorScheme.onBackground,
     iconSize: Dp = 20.dp
 ) {
+    val interaction = remember { MutableInteractionSource() }
     LiquidGlass(
-        modifier = modifier.size(46.dp),
+        modifier = modifier.size(48.dp),
         radius = 999.dp,
         tint = 0.035f,
         frost = 0.15f,
-        onClick = onClick
+        onClick = onClick,
+        interactionSource = interaction
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(
-                painter = painterResource(icon),
-                contentDescription = contentDescription,
+            ActionIcon(
+                icon = icon,
+                description = contentDescription,
                 tint = tint,
-                modifier = Modifier.size(iconSize)
+                modifier = Modifier.size(iconSize).pressScale(interaction, 0.88f)
             )
         }
     }

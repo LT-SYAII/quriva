@@ -1,10 +1,14 @@
 package com.quriva.app.ui.screens
 
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,16 +17,22 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -54,19 +64,22 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quriva.app.R
 import com.quriva.app.data.AppPreferences
 import com.quriva.app.data.ChapterAudio
+import com.quriva.app.data.PlayerScenery
 import com.quriva.app.data.QariCatalogStore
 import com.quriva.app.data.QariCollection
 import com.quriva.app.data.QuranApi
@@ -83,13 +96,21 @@ import com.quriva.app.model.Ayah
 import com.quriva.app.model.SurahDetail
 import com.quriva.app.ui.AppText
 import com.quriva.app.ui.LocalAppText
+import com.quriva.app.ui.LocalReduceMotion
+import com.quriva.app.ui.motionTween
+import com.quriva.app.ui.pressScale
 import com.quriva.app.ui.localizeErrorMessage
 import com.quriva.app.ui.parseTajweed
 import com.quriva.app.ui.resolveEnglishUi
+import com.quriva.app.ui.components.ActionIcon
+import com.quriva.app.ui.components.EditorialPill
+import com.quriva.app.ui.components.LocalReduceTransparency
+import com.quriva.app.ui.components.PageIconButton
 import com.quriva.app.ui.components.QariPortrait
 import com.quriva.app.ui.components.countryFlag
 import com.quriva.app.ui.components.countryLabel
 import com.quriva.app.ui.theme.ArabicFontFamily
+import com.quriva.app.ui.theme.DisplayFontFamily
 import com.quriva.app.ui.theme.fade
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -117,15 +138,23 @@ fun SurahPlayerScreen(
     val appText = remember(prefs.uiLanguage) {
         AppText(resolveEnglishUi(prefs.uiLanguage))
     }
+    val colors = MaterialTheme.colorScheme
+    val onPhoto = prefs.playerScenery != PlayerScenery.ORIGINAL && !LocalReduceTransparency.current
+    // Keep small captions readable even when they scroll across the brightest part of a photo.
+    val playerColors = remember(colors, onPhoto) {
+        if (onPhoto) colors.copy(onSurfaceVariant = lerp(colors.onSurfaceVariant, colors.onSurface, 0.65f)) else colors
+    }
     CompositionLocalProvider(LocalAppText provides appText) {
-        SurahPlayerContent(
-            requestedSurah = requestedSurah,
-            requestedAyah = requestedAyah,
-            prefs = prefs,
-            audioPlayer = audioPlayer,
-            onBack = onBack,
-            onOpenQari = onOpenQari
-        )
+        MaterialTheme(colorScheme = playerColors) {
+            SurahPlayerContent(
+                requestedSurah = requestedSurah,
+                requestedAyah = requestedAyah,
+                prefs = prefs,
+                audioPlayer = audioPlayer,
+                onBack = onBack,
+                onOpenQari = onOpenQari
+            )
+        }
     }
 }
 
@@ -141,6 +170,7 @@ private fun SurahPlayerContent(
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
+    val reduceMotion = LocalReduceMotion.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val catalog by QariCatalogStore.state.collectAsStateWithLifecycle()
@@ -314,7 +344,7 @@ private fun SurahPlayerContent(
         }
     }
 
-    LaunchedEffect(activeAyah, followLyrics, detail?.ayahs?.size, section) {
+    LaunchedEffect(activeAyah, followLyrics, detail?.ayahs?.size, section, reduceMotion) {
         val index = detail?.ayahs?.indexOfFirst { it.numberInSurah == activeAyah } ?: -1
         if (section == 1 && index >= 0 && followLyrics) {
             // Wait for the lyrics viewport to be measured so the active ayah
@@ -322,7 +352,7 @@ private fun SurahPlayerContent(
             snapshotFlow { listState.layoutInfo.viewportSize.height }
                 .first { it > 0 }
             val viewport = listState.layoutInfo.viewportSize.height
-            if (lyricsPositioned) {
+            if (lyricsPositioned && !reduceMotion) {
                 listState.animateScrollToItem(index, scrollOffset = -(viewport / 3))
             } else {
                 // Deep links and bookmarks can land hundreds of ayat away.
@@ -485,7 +515,8 @@ private fun SurahPlayerContent(
     }
 
     if (displayNumber !in 1..114) {
-        Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
+        Box(Modifier.fillMaxSize()) {
+            PlayerSceneryBackdrop(prefs.playerScenery, reading = false, modifier = Modifier.matchParentSize())
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -564,7 +595,8 @@ private fun SurahPlayerContent(
     }
     val credit = text.s("Audio: ", "Audio: ") + audioProvider + "." + photoCredit
 
-    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
+    Box(Modifier.fillMaxSize()) {
+        PlayerSceneryBackdrop(prefs.playerScenery, reading = section == 1, modifier = Modifier.matchParentSize())
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -582,12 +614,37 @@ private fun SurahPlayerContent(
                     sectionPicked = true
                     section = if (lyrics) 1 else 0
                 },
-                modifier = Modifier.padding(horizontal = 24.dp)
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 24.dp)
             )
             Spacer(Modifier.height(8.dp))
 
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                if (section == 0) {
+            PlayerPaneLayout(section = section, controls = {
+                PlayerBottomBar(
+                    surahName = surahMeta?.latinName.orEmpty(),
+                    qariName = qariName,
+                    isPlaying = isPlayingThisSurah && audioPlayer.isPlaying,
+                    isBuffering = isPlayingThisSurah && audioPlayer.isBuffering,
+                    duration = duration,
+                    fraction = fraction,
+                    activeAyah = activeAyah,
+                    repeatOn = repeatOn,
+                    previousNumber = previousNumber,
+                    nextNumber = nextNumber,
+                    speed = audioPlayer.playbackSpeed,
+                    playbackError = playbackError,
+                    onScrub = { scrubFraction = it },
+                    onScrubFinished = {
+                        scrubFraction?.let(audioPlayer::seekToFraction)
+                        scrubFraction = null
+                    },
+                    onTogglePlayback = ::togglePlayback,
+                    onPrevious = { previousNumber?.let { play(it, 1) } },
+                    onNext = { nextNumber?.let { play(it, 1) } },
+                    onToggleRepeat = { audioPlayer.setRepeat(if (repeatOn) RepeatMode.OFF else RepeatMode.SURAH) },
+                    onCycleSpeed = { audioPlayer.setSpeed(speeds[(speedIndex + 1) % speeds.size]) }
+                )
+            }) { visibleSection ->
+                if (visibleSection == 0) {
                     PlayerCoverPane(
                         displayNumber = displayNumber,
                         surahName = surahMeta?.latinName.orEmpty(),
@@ -783,43 +840,38 @@ private fun SurahPlayerContent(
                     }
                 }
             }
-
-            PlayerBottomBar(
-                surahName = surahMeta?.latinName.orEmpty(),
-                qariName = qariName,
-                portraitUrl = qariCollection?.qari?.portraitUrl,
-                isPlaying = isPlayingThisSurah && audioPlayer.isPlaying,
-                isBuffering = isPlayingThisSurah && audioPlayer.isBuffering,
-                duration = duration,
-                fraction = fraction,
-                activeAyah = activeAyah,
-                repeatOn = repeatOn,
-                previousNumber = previousNumber,
-                nextNumber = nextNumber,
-                speed = audioPlayer.playbackSpeed,
-                playbackError = playbackError,
-                onScrub = { scrubFraction = it },
-                onScrubFinished = {
-                    scrubFraction?.let(audioPlayer::seekToFraction)
-                    scrubFraction = null
-                },
-                onTogglePlayback = ::togglePlayback,
-                onPrevious = { previousNumber?.let { play(it, 1) } },
-                onNext = { nextNumber?.let { play(it, 1) } },
-                onToggleRepeat = {
-                    audioPlayer.setRepeat(
-                        if (repeatOn) RepeatMode.OFF else RepeatMode.SURAH
-                    )
-                },
-                onCycleSpeed = {
-                    audioPlayer.setSpeed(speeds[(speedIndex + 1) % speeds.size])
-                }
-            )
         }
     }
 
     if (showOptions) {
         PlayerOptionsSheet(prefs = prefs, onDismiss = { showOptions = false })
+    }
+}
+
+@Composable
+private fun PlayerPaneLayout(section: Int, controls: @Composable () -> Unit, content: @Composable (Int) -> Unit) {
+    val pane: @Composable () -> Unit = {
+        Crossfade(
+            targetState = section,
+            modifier = Modifier.fillMaxSize(),
+            animationSpec = motionTween(200),
+            label = "coverOrVerses",
+            content = content
+        )
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // On a landscape phone the transport would otherwise take up the entire verses viewport.
+        if (maxWidth >= 620.dp && maxWidth > maxHeight * 1.6f) {
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { pane() }
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { controls() }
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f)) { pane() }
+                controls()
+            }
+        }
     }
 }
 
@@ -838,21 +890,7 @@ private fun PlayerTopBar(
             .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(
-            onClick = onBack,
-            shape = CircleShape,
-            color = colors.surfaceVariant,
-            border = BorderStroke(1.dp, colors.outlineVariant)
-        ) {
-            Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_chevron_down),
-                    contentDescription = text.s("Tutup pemutar", "Close player"),
-                    tint = colors.onSurface,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
+        PageIconButton(R.drawable.ic_chevron_down, text.s("Tutup pemutar", "Close player"), onBack)
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -875,27 +913,14 @@ private fun PlayerTopBar(
             Text(
                 text = surahName,
                 style = MaterialTheme.typography.titleMedium,
+                fontFamily = DisplayFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Surface(
-            onClick = onOptions,
-            shape = CircleShape,
-            color = colors.surfaceVariant,
-            border = BorderStroke(1.dp, colors.outlineVariant)
-        ) {
-            Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_tune),
-                    contentDescription = text.s("Opsi lirik", "Lyrics options"),
-                    tint = colors.onSurface,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
+        PageIconButton(R.drawable.ic_tune, text.s("Pengaturan pemutar", "Player settings"), onOptions)
     }
 }
 
@@ -908,43 +933,38 @@ private fun PlayerSectionSwitch(
     val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
     val labels = listOf(
-        false to text.s("Cover", "Cover"),
+        false to text.s("Sampul", "Cover"),
         true to text.s("Ayat", "Verses")
     )
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center
+    val track = RoundedCornerShape(18.dp)
+    val thumb = RoundedCornerShape(14.dp)
+    BoxWithConstraints(
+        modifier = modifier.widthIn(max = 240.dp).fillMaxWidth().clip(track)
+            .background(colors.surfaceVariant).border(1.dp, colors.outlineVariant, track).padding(4.dp)
     ) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = colors.surfaceVariant,
-            border = BorderStroke(1.dp, colors.outlineVariant)
-        ) {
-            Row(
-                modifier = Modifier.padding(4.dp)
-            ) {
-                labels.forEach { (value, label) ->
-                    val selected = lyrics == value
-                    Surface(
-                        onClick = { onSelect(value) },
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (selected) colors.onSurface else Color.Transparent,
-                        contentColor = if (selected) colors.surface else colors.onSurfaceVariant
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(112.dp)
-                                .height(42.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                color = if (selected) colors.surface else colors.onSurfaceVariant
-                            )
-                        }
-                    }
+        val tabWidth = maxWidth / 2
+        val offset by animateDpAsState(
+            targetValue = if (lyrics) tabWidth else 0.dp,
+            animationSpec = motionTween(220),
+            label = "sectionThumb"
+        )
+        Box(Modifier.matchParentSize()) {
+            Spacer(Modifier.offset { IntOffset(offset.roundToPx(), 0) }.width(tabWidth)
+                .fillMaxHeight().background(colors.onSurface, thumb))
+        }
+        Row(Modifier.fillMaxWidth().selectableGroup()) {
+            labels.forEach { (value, label) ->
+                val selected = lyrics == value
+                Box(
+                    Modifier.weight(1f).heightIn(min = 48.dp).clip(thumb)
+                        .selectable(selected, role = Role.Tab, onClick = { onSelect(value) }),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        label, style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (selected) colors.surface else colors.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -969,59 +989,49 @@ private fun PlayerCoverPane(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(10.dp))
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp),
-            shape = RoundedCornerShape(30.dp),
-            color = colors.surfaceVariant,
-            border = BorderStroke(1.dp, colors.outlineVariant)
+        Spacer(Modifier.height(18.dp))
+        BoxWithConstraints(
+            modifier = Modifier.widthIn(max = 352.dp).fillMaxWidth().padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(18.dp),
-                contentAlignment = Alignment.Center
+            val mat = (maxWidth * 0.105f).coerceIn(20.dp, 34.dp)
+            val artSize = (maxWidth - mat * 2).coerceAtLeast(0.dp)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(30.dp),
+                color = colors.surfaceVariant,
+                border = BorderStroke(1.dp, colors.outlineVariant)
             ) {
-                if (qariCollection != null &&
-                    isUsableQariPhoto(qariCollection.qari.portraitUrl)
-                ) {
-                    QariPortrait(
-                        name = qariName,
-                        portraitUrl = qariCollection.qari.portraitUrl,
-                        size = 220.dp,
-                        shape = RoundedCornerShape(24.dp),
-                        contentDescription = text.s("Foto " + qariName, "Photo of " + qariName)
-                    )
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .size(220.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(colors.surface)
-                            .padding(20.dp),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = surahArabic.ifBlank { "۞" },
-                            fontFamily = ArabicFontFamily,
-                            fontSize = 52.sp,
-                            lineHeight = 64.sp,
-                            color = colors.onSurface,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1
+                Box(Modifier.padding(mat), contentAlignment = Alignment.Center) {
+                    val portrait = qariCollection?.qari?.portraitUrl
+                    if (isUsableQariPhoto(portrait)) {
+                        QariPortrait(
+                            name = qariName, portraitUrl = portrait, size = artSize,
+                            shape = RoundedCornerShape(20.dp)
                         )
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            text = text.s("Surah ", "Surah ") + displayNumber,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = colors.onSurfaceVariant
-                        )
+                    } else {
+                        val arabicSize = (artSize.value * 0.19f).coerceIn(24f, 50f)
+                        Column(
+                            modifier = Modifier.size(artSize).background(colors.surface, RoundedCornerShape(20.dp))
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = surahArabic.ifBlank { "۞" },
+                                fontFamily = ArabicFontFamily, fontSize = arabicSize.sp,
+                                lineHeight = (arabicSize * 1.35f).sp, color = colors.onSurface,
+                                textAlign = TextAlign.Center, maxLines = 2
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                text = "Surah $displayNumber", style = MaterialTheme.typography.labelLarge,
+                                color = colors.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
@@ -1031,6 +1041,7 @@ private fun PlayerCoverPane(
         Text(
             text = surahName.ifBlank { text.s("Tilawah", "Recitation") },
             style = MaterialTheme.typography.headlineMedium,
+            fontFamily = DisplayFontFamily,
             fontWeight = FontWeight.SemiBold,
             color = colors.onSurface,
             textAlign = TextAlign.Center,
@@ -1073,7 +1084,7 @@ private fun PlayerCoverPane(
         Surface(
             onClick = { if (qariCollection != null) onOpenQari(qariCollection.qari.id) },
             enabled = qariCollection != null,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             color = colors.surfaceVariant,
             border = BorderStroke(1.dp, colors.outlineVariant)
@@ -1150,7 +1161,6 @@ private fun PlayerCoverPane(
 private fun PlayerBottomBar(
     surahName: String,
     qariName: String,
-    portraitUrl: String?,
     isPlaying: Boolean,
     isBuffering: Boolean,
     duration: Long,
@@ -1271,54 +1281,35 @@ private fun PlayerBottomBar(
             }
 
             Spacer(Modifier.weight(1f))
-            IconButton(
-                onClick = onPrevious,
-                enabled = previousNumber != null,
-                modifier = Modifier.size(44.dp)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_skip_previous),
-                    contentDescription = text.s("Sebelumnya", "Previous"),
-                    tint = if (previousNumber != null) colors.onSurface else colors.onSurfaceVariant.fade(0.35f),
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-            Spacer(Modifier.width(8.dp))
+            SkipButton(R.drawable.ic_skip_previous, text.s("Sebelumnya", "Previous"), previousNumber != null, onPrevious)
+            Spacer(Modifier.width(4.dp))
+            val playPress = remember { MutableInteractionSource() }
             Surface(
                 onClick = onTogglePlayback,
+                interactionSource = playPress,
                 shape = CircleShape,
                 color = colors.onSurface,
-                modifier = Modifier.size(64.dp)
+                modifier = Modifier.size(64.dp).pressScale(playPress, 0.93f)
             ) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(
-                            if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play
-                        ),
-                        contentDescription = if (isPlaying) text.s("Jeda", "Pause") else text.s("Putar", "Play"),
+                    ActionIcon(
+                        icon = if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
+                        description = if (isPlaying) text.s("Jeda", "Pause") else text.s("Putar", "Play"),
                         tint = colors.surface,
                         modifier = Modifier.size(28.dp)
                     )
                 }
             }
-            Spacer(Modifier.width(8.dp))
-            IconButton(
-                onClick = onNext,
-                enabled = nextNumber != null,
-                modifier = Modifier.size(44.dp)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_skip_next),
-                    contentDescription = text.s("Berikutnya", "Next"),
-                    tint = if (nextNumber != null) colors.onSurface else colors.onSurfaceVariant.fade(0.35f),
-                    modifier = Modifier.size(28.dp)
-                )
-            }
+            Spacer(Modifier.width(4.dp))
+            SkipButton(R.drawable.ic_skip_next, text.s("Berikutnya", "Next"), nextNumber != null, onNext)
             Spacer(Modifier.weight(1f))
 
             Box(modifier = Modifier.width(56.dp), contentAlignment = Alignment.CenterEnd) {
+                val repeatPress = remember { MutableInteractionSource() }
                 Surface(
+                    selected = repeatOn,
                     onClick = onToggleRepeat,
+                    interactionSource = repeatPress,
                     shape = CircleShape,
                     color = if (repeatOn) colors.onSurface else colors.surfaceVariant,
                     border = if (repeatOn) null else BorderStroke(1.dp, colors.outlineVariant)
@@ -1335,7 +1326,7 @@ private fun PlayerBottomBar(
                                 text.s("Ulangi surah", "Repeat surah")
                             },
                             tint = if (repeatOn) colors.surface else colors.onSurface,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp).pressScale(repeatPress, 0.84f)
                         )
                     }
                 }
@@ -1351,6 +1342,18 @@ private fun PlayerBottomBar(
                 overflow = TextOverflow.Ellipsis
             )
         }
+    }
+}
+
+@Composable
+private fun SkipButton(@DrawableRes icon: Int, description: String, enabled: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    IconButton(onClick = onClick, enabled = enabled, interactionSource = interaction) {
+        Icon(
+            painterResource(icon), description, Modifier.size(28.dp).pressScale(interaction, 0.84f),
+            tint = if (enabled) colors.onSurface else colors.onSurfaceVariant.fade(0.35f)
+        )
     }
 }
 
@@ -1375,10 +1378,10 @@ private fun LyricRow(
     val contentAlpha by animateFloatAsState(
         targetValue = when {
             active -> 1f
-            dimmed -> 0.3f
-            else -> 0.78f
+            dimmed -> 0.65f
+            else -> 0.88f
         },
-        animationSpec = tween(durationMillis = 220),
+        animationSpec = motionTween(180),
         label = "ayahAlpha"
     )
     Column(
@@ -1421,11 +1424,9 @@ private fun LyricRow(
                     onClick = onBookmark,
                     modifier = Modifier.align(Alignment.CenterEnd).size(32.dp)
                 ) {
-                    Icon(
-                        painter = painterResource(
-                            if (bookmarked) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark
-                        ),
-                        contentDescription = if (bookmarked) {
+                    ActionIcon(
+                        icon = if (bookmarked) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark,
+                        description = if (bookmarked) {
                             text.s("Hapus bookmark", "Remove bookmark")
                         } else {
                             text.s("Tandai ayat", "Bookmark verse")
@@ -1482,12 +1483,15 @@ private fun PlayerOptionsSheet(
                 .padding(bottom = 22.dp)
         ) {
             Text(
-                text = text.s("Opsi lirik", "Lyrics options"),
+                text = text.s("Pengaturan pemutar", "Player settings"),
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
+                fontFamily = DisplayFontFamily,
                 color = colors.onSurface
             )
             Spacer(Modifier.height(16.dp))
+
+            PlayerSceneryPicker(selected = prefs.playerScenery, onSelect = prefs::updatePlayerScenery)
+            Spacer(Modifier.height(20.dp))
 
             Text(
                 text = text.s("Bahasa antarmuka", "Interface language"),
@@ -1497,13 +1501,13 @@ private fun PlayerOptionsSheet(
             )
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LanguagePill(
-                    label = "English",
+                EditorialPill(
+                    text = "English",
                     selected = prefs.uiLanguage == "en",
                     onClick = { prefs.updateUiLanguage("en") }
                 )
-                LanguagePill(
-                    label = "Indonesia",
+                EditorialPill(
+                    text = "Indonesia",
                     selected = prefs.uiLanguage == "id",
                     onClick = { prefs.updateUiLanguage("id") }
                 )
@@ -1631,29 +1635,6 @@ private fun PlayerOptionsSheet(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun LanguagePill(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = if (selected) colors.onSurface else colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant)
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected) colors.surface else colors.onSurface
-        )
     }
 }
 

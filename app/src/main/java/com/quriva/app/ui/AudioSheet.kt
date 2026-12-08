@@ -1,10 +1,7 @@
 package com.quriva.app.ui
 
 import android.content.Context
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -204,7 +201,7 @@ fun AudioSheet(
                 Spacer(Modifier.height(14.dp))
 
                 LiquidGlass(
-                    modifier = Modifier.fillMaxWidth().animateContentSize(),
+                    modifier = Modifier.fillMaxWidth().animateSectionSize(),
                     radius = 24.dp,
                     tint = 0.10f
                 ) {
@@ -278,7 +275,7 @@ fun AudioSheet(
                             errorMessage ?: if (isActive) player.errorMessage else null,
                             text.english
                         )
-                        AnimatedVisibility(visible = shownError != null) {
+                        SectionVisibility(visible = shownError != null) {
                             Column {
                                 Spacer(Modifier.height(8.dp))
                                 Text(shownError.orEmpty(), style = MaterialTheme.typography.labelSmall, color = colors.onBackground)
@@ -338,7 +335,7 @@ fun AudioSheet(
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                AnimatedVisibility(visible = downloading && downloadProgress != null) {
+                SectionVisibility(visible = downloading && downloadProgress != null) {
                     val progress = downloadProgress
                     if (progress != null) {
                         Column {
@@ -483,7 +480,7 @@ private fun ReciterRow(reciter: Reciter, selected: Boolean, onClick: () -> Unit)
     val colors = MaterialTheme.colorScheme
     val background by animateColorAsState(
         targetValue = if (selected) colors.surfaceVariant else Color.Transparent,
-        animationSpec = tween(220),
+        animationSpec = motionTween(180),
         label = "reciterBackground"
     )
     Row(

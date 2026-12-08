@@ -72,6 +72,9 @@ class AppPreferences(context: Context) {
     var playbackSpeed by mutableFloatStateOf(prefs.getFloat(KEY_PLAYBACK_SPEED, 1.0f))
         private set
 
+    var playerScenery by mutableStateOf(PlayerScenery.fromKey(prefs.getString(KEY_PLAYER_SCENERY, null)))
+        private set
+
     var repeatMode by mutableStateOf(prefs.getString(KEY_REPEAT_MODE, "OFF") ?: "OFF")
         private set
 
@@ -259,6 +262,11 @@ class AppPreferences(context: Context) {
     fun updatePlaybackSpeed(speed: Float) {
         playbackSpeed = speed.coerceIn(0.5f, 2.0f)
         prefs.edit().putFloat(KEY_PLAYBACK_SPEED, playbackSpeed).apply()
+    }
+
+    fun updatePlayerScenery(scenery: PlayerScenery) {
+        playerScenery = scenery
+        prefs.edit().putString(KEY_PLAYER_SCENERY, scenery.key).apply()
     }
 
     fun updateRepeatMode(mode: String) {
@@ -1051,6 +1059,7 @@ class AppPreferences(context: Context) {
         const val KEY_TAFSIR = "tafsir_id"
         const val KEY_TRANSLATION = "translation_id"
         const val KEY_PLAYBACK_SPEED = "playback_speed"
+        private const val KEY_PLAYER_SCENERY = "player_scenery"
         const val KEY_REPEAT_MODE = "repeat_mode"
         const val KEY_SLEEP_TIMER = "sleep_timer"
         const val KEY_AUTO_SCROLL_AUDIO = "auto_scroll_audio"

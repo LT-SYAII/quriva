@@ -62,6 +62,7 @@ import com.quriva.app.ui.components.QariPortrait
 import com.quriva.app.ui.components.countryFlag
 import com.quriva.app.ui.components.countryLabel
 import com.quriva.app.ui.LocalAppText
+import com.quriva.app.ui.theme.ArabicFontFamily
 import com.quriva.app.ui.localizeErrorMessage
 import com.quriva.app.ui.theme.fade
 import java.text.NumberFormat
@@ -264,7 +265,7 @@ private fun DirectoryRow(qari: QariSummary, onClick: () -> Unit) {
         tint = 0.04f
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             QariPortrait(
@@ -303,6 +304,7 @@ private fun DirectoryRow(qari: QariSummary, onClick: () -> Unit) {
                         Text(
                             text = arabic,
                             style = MaterialTheme.typography.labelMedium,
+                            fontFamily = ArabicFontFamily,
                             color = colors.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis

@@ -23,17 +23,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,7 +51,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -69,6 +63,7 @@ import com.quriva.app.model.SearchResult
 import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.localizeErrorMessage
 import com.quriva.app.ui.components.EditorialCard
+import com.quriva.app.ui.components.EditorialSearchField
 import com.quriva.app.ui.AnimatedListItem
 import com.quriva.app.ui.SearchViewModel
 import com.quriva.app.ui.SearchViewModelFactory
@@ -105,52 +100,15 @@ fun SearchScreen(
                 onBack
             )
 
-            OutlinedTextField(
+            EditorialSearchField(
                 value = viewModel.query,
                 onValueChange = viewModel::onQueryChange,
+                placeholder = text.s("Teks Arab, terjemahan, atau 2:255", "Arabic text, translation, or 2:255"),
                 modifier = Modifier
-                    .fillMaxWidth()
                     .padding(horizontal = 20.dp)
                     .padding(top = 12.dp)
                     .focusRequester(focusRequester),
-                placeholder = {
-                    Text(
-                        text = text.s("Teks Arab, terjemahan, atau 2:255", "Arabic text, translation, or 2:255"),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_search),
-                        contentDescription = null,
-                        tint = colors.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                },
-                trailingIcon = {
-                    if (viewModel.query.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.onQueryChange("") }) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_close),
-                                contentDescription = text.s("Hapus pencarian", "Clear search"),
-                                tint = colors.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(18.dp),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = colors.surfaceVariant,
-                    unfocusedContainerColor = colors.surfaceVariant,
-                    focusedBorderColor = colors.outline,
-                    unfocusedBorderColor = colors.outlineVariant,
-                    cursorColor = colors.onSurface
-                )
+                onSearch = { focusManager.clearFocus() }
             )
 
             Spacer(Modifier.height(10.dp))

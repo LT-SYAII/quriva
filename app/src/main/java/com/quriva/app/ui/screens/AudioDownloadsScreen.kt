@@ -4,8 +4,8 @@ import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.theme.fade
 
 import android.os.StatFs
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
+import com.quriva.app.ui.SectionVisibility
+import com.quriva.app.ui.animateSectionSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -290,7 +290,7 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                                 }
                                 Switch(prefs.audioWifiOnly, prefs::updateAudioWifiOnly)
                             }
-                            AnimatedVisibility(activeInfos.isNotEmpty()) {
+                            SectionVisibility(activeInfos.isNotEmpty()) {
                                 TextButton(
                                     onClick = {
                                         AudioDownloadWorker.cancelAll(context)
@@ -339,7 +339,7 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                             )
                         }
                     }
-                    AnimatedVisibility(selectionMode) {
+                    SectionVisibility(selectionMode) {
                         EditorialCard(
                             radius = 18.dp,
                             tint = 0.24f,
@@ -501,7 +501,7 @@ private fun AudioSurahCard(
         },
         radius = 20.dp,
         tint = if (selected) 0.24f else 0.06f,
-        modifier = Modifier.fillMaxWidth().animateContentSize()
+        modifier = Modifier.fillMaxWidth().animateSectionSize()
     ) {
         Column {
             Row(Modifier.padding(start = 14.dp, end = 7.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {

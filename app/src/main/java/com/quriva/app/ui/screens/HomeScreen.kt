@@ -3,7 +3,7 @@ package com.quriva.app.ui.screens
 import android.app.Application
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -41,6 +42,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,10 +63,14 @@ import com.quriva.app.ui.localizeErrorMessage
 import com.quriva.app.ui.ProgressViewModel
 import com.quriva.app.ui.StreakStats
 import com.quriva.app.ui.components.LocalDockPadding
+import com.quriva.app.ui.components.EditorialHeading
+import com.quriva.app.ui.components.PageIconButton
 import com.quriva.app.ui.components.QariPortrait
 import com.quriva.app.ui.components.countryFlag
 import com.quriva.app.ui.components.countryLabel
 import com.quriva.app.ui.theme.DisplaySerifStyle
+import com.quriva.app.ui.interactiveClickable
+import com.quriva.app.ui.pressScale
 import com.quriva.app.ui.theme.fade
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -263,26 +270,12 @@ private fun HomeTopBar(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Surface(
-                onClick = onOpenSettings,
-                modifier = Modifier.size(40.dp),
-                shape = CircleShape,
-                color = colors.surfaceVariant,
-                border = BorderStroke(1.dp, colors.outlineVariant)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_tune),
-                        contentDescription = text.s("Pengaturan aplikasi", "App settings"),
-                        tint = colors.onSurface,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-            }
+            PageIconButton(R.drawable.ic_tune, text.s("Pengaturan aplikasi", "App settings"), onOpenSettings)
         }
         Spacer(Modifier.height(22.dp))
         Text(
             text = text.s("Dengarkan dengan tenang.", "Listen with calm."),
+            modifier = Modifier.semantics { heading() },
             style = DisplaySerifStyle.copy(fontSize = 32.sp, lineHeight = 40.sp),
             color = colors.onBackground,
             maxLines = 2,
@@ -445,8 +438,10 @@ private fun ShortcutGrid(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 rowItems.forEach { shortcut ->
+                    val interaction = remember { MutableInteractionSource() }
                     Surface(
                         onClick = shortcut.onClick,
+                        interactionSource = interaction,
                         modifier = Modifier
                             .weight(1f)
                             .height(86.dp),
@@ -461,7 +456,8 @@ private fun ShortcutGrid(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(32.dp)
+                                    .size(36.dp)
+                                    .pressScale(interaction, 0.87f)
                                     .clip(RoundedCornerShape(11.dp))
                                     .background(colors.onBackground.fade(0.07f)),
                                 contentAlignment = Alignment.Center
@@ -470,7 +466,7 @@ private fun ShortcutGrid(
                                     painter = painterResource(shortcut.icon),
                                     contentDescription = null,
                                     tint = colors.onBackground,
-                                    modifier = Modifier.size(17.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
                             Spacer(Modifier.height(8.dp))
@@ -501,24 +497,15 @@ private fun QariSectionHeader(
 ) {
     val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
-    Row(modifier = modifier, verticalAlignment = Alignment.Bottom) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = text.s("Qari", "Reciters"),
-                style = MaterialTheme.typography.headlineSmall,
-                color = colors.onBackground
-            )
-            Spacer(Modifier.height(3.dp))
-            Text(
-                text = text.s("Foto asli dari Way2Quran", "Real photos from Way2Quran"),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant
-            )
-        }
+    EditorialHeading(
+        title = text.s("Qari", "Reciters"),
+        subtitle = text.s("Foto asli dari Way2Quran", "Real photos from Way2Quran"),
+        modifier = modifier
+    ) {
         Row(
             modifier = Modifier
                 .clip(CircleShape)
-                .clickable(onClick = onOpenAll)
+                .interactiveClickable(onClick = onOpenAll)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -582,14 +569,16 @@ private fun QariGridCard(
         recitation?.riwayah?.name?.let { add(it) }
     }.joinToString(" · ")
 
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
-        modifier = modifier.height(188.dp),
+        modifier = modifier.heightIn(min = 188.dp).pressScale(interaction),
+        interactionSource = interaction,
         shape = RoundedCornerShape(24.dp),
         color = colors.surfaceVariant,
         border = BorderStroke(1.dp, colors.outlineVariant)
     ) {
-        Column(modifier = Modifier.fillMaxSize().padding(14.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 QariPortrait(
                     name = collection.qari.name,
@@ -760,7 +749,7 @@ private fun HomeCredit(
             color = colors.onSurfaceVariant,
             modifier = Modifier
                 .clip(RoundedCornerShape(8.dp))
-                .clickable(onClick = onOpenProvider)
+                .interactiveClickable(onClick = onOpenProvider)
                 .padding(vertical = 3.dp)
         )
         Text(

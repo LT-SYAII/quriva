@@ -3,9 +3,10 @@ package com.quriva.app.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -127,8 +128,9 @@ fun UpdateAvailableDialog(
             downloadError = text.s("Aktifkan izin ‘Instal aplikasi tidak dikenal’ untuk Quriva.", "Enable ‘Install unknown apps’ for Quriva.")
         }
     }
+    val reduceMotion = LocalReduceMotion.current
     val visibleState = remember {
-        MutableTransitionState(false).apply { targetState = true }
+        MutableTransitionState(reduceMotion).apply { targetState = true }
     }
     Dialog(
         onDismissRequest = onDismiss,
@@ -136,8 +138,9 @@ fun UpdateAvailableDialog(
     ) {
         AnimatedVisibility(
             visibleState = visibleState,
-            enter = fadeIn() + scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)),
-            exit = fadeOut() + scaleOut(targetScale = 0.96f)
+            enter = if (reduceMotion) EnterTransition.None else fadeIn(tween(160)) +
+                scaleIn(initialScale = 0.96f, animationSpec = tween(230, easing = PageEasing)),
+            exit = if (reduceMotion) ExitTransition.None else fadeOut() + scaleOut(targetScale = 0.96f)
         ) {
             LiquidGlass(
                 modifier = Modifier
@@ -273,7 +276,7 @@ fun UpdateAvailableDialog(
                                 modifier = Modifier.padding(vertical = 3.dp)
                             )
                         }
-                        AnimatedVisibility(visible = downloading) {
+                        SectionVisibility(visible = downloading) {
                             LinearProgressIndicator(
                                 progress = { downloadProgress },
                                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(3.dp),
@@ -281,7 +284,7 @@ fun UpdateAvailableDialog(
                                 trackColor = colors.outlineVariant
                             )
                         }
-                        AnimatedVisibility(visible = !downloadError.isNullOrBlank()) {
+                        SectionVisibility(visible = !downloadError.isNullOrBlank()) {
                             Text(
                                 text = localizeErrorMessage(downloadError, text.english).orEmpty(),
                                 style = MaterialTheme.typography.labelSmall,

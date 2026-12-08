@@ -4,12 +4,8 @@ import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.theme.fade
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import com.quriva.app.ui.SectionVisibility
+import com.quriva.app.ui.animateSectionSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -143,7 +139,7 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                         onClick = { expandedRule = if (expanded) null else id },
                         radius = 19.dp,
                         tint = if (expanded) 0.20f else 0.06f,
-                        modifier = Modifier.fillMaxWidth().animateContentSize()
+                        modifier = Modifier.fillMaxWidth().animateSectionSize()
                     ) {
                         Column(Modifier.padding(14.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -162,11 +158,7 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                                     color = colors.onSurfaceVariant
                                 )
                             }
-                            AnimatedVisibility(
-                                visible = expanded,
-                                enter = fadeIn() + expandVertically(),
-                                exit = fadeOut() + shrinkVertically()
-                            ) {
+                            SectionVisibility(visible = expanded) {
                                 Column {
                                     Spacer(Modifier.height(12.dp))
                                     androidx.compose.material3.HorizontalDivider(color = colors.onBackground.fade(.12f))
@@ -192,7 +184,7 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                     EditorialCard(
                         radius = 24.dp,
                         tint = 0.10f,
-                        modifier = Modifier.fillMaxWidth().animateContentSize()
+                        modifier = Modifier.fillMaxWidth().animateSectionSize()
                     ) {
                         Column(Modifier.padding(17.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -235,7 +227,7 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                                     }
                                 }
                             }
-                            AnimatedVisibility(selectedAnswer != null) {
+                            SectionVisibility(selectedAnswer != null) {
                                 Column {
                                     val correct = selectedAnswer == current.first
                                     val answerName = current.second.displayName(text.english)

@@ -4,12 +4,8 @@ import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.theme.fade
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import com.quriva.app.ui.SectionVisibility
+import com.quriva.app.ui.animateSectionSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -629,7 +625,7 @@ private fun PracticeAyahCard(
         onClick = onReveal,
         radius = 22.dp,
         tint = 0.08f,
-        modifier = Modifier.fillMaxWidth().animateContentSize()
+        modifier = Modifier.fillMaxWidth().animateSectionSize()
     ) {
         Column(Modifier.padding(17.dp)) {
             Surface(
@@ -702,7 +698,7 @@ private fun QuizCard(
     EditorialCard(
         radius = 24.dp,
         tint = 0.08f,
-        modifier = Modifier.fillMaxWidth().animateContentSize()
+        modifier = Modifier.fillMaxWidth().animateSectionSize()
     ) {
         Column(Modifier.padding(17.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -712,7 +708,7 @@ private fun QuizCard(
             }
             Spacer(Modifier.height(10.dp))
             Text(text.s("Apa lanjutan setelah ayat $currentAyah?", "What comes after verse $currentAyah?"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            AnimatedVisibility(answerVisible, enter = fadeIn(tween(180)), exit = fadeOut(tween(120))) {
+            SectionVisibility(answerVisible) {
                 Text(
                     answer,
                     fontFamily = ArabicFontFamily,

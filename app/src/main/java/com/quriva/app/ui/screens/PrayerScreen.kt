@@ -18,10 +18,10 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
+import com.quriva.app.ui.SectionVisibility
+import com.quriva.app.ui.animateSectionSize
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import com.quriva.app.ui.motionTween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -329,7 +329,7 @@ private fun NextPrayerHero(
     val progressTarget = if (next == null) 0f else {
         ((next.millis - now).coerceIn(0L, 6L * 60 * 60 * 1000) / (6f * 60 * 60 * 1000)).coerceIn(0f, 1f)
     }
-    val progress by animateFloatAsState(progressTarget, tween(800), label = "nextPrayerProgress")
+    val progress by animateFloatAsState(progressTarget, motionTween(350), label = "nextPrayerProgress")
     EditorialCard(
         modifier = Modifier.fillMaxWidth(),
         radius = 28.dp,
@@ -872,7 +872,7 @@ private fun PrayerReminderCard(
         tint = 0.08f,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(Modifier.padding(16.dp).animateContentSize()) {
+        Column(Modifier.padding(16.dp).animateSectionSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(text.s("Pengingat salat", "Prayer reminders"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
@@ -884,7 +884,7 @@ private fun PrayerReminderCard(
                 }
                 Switch(checked = prefs.prayerRemindersEnabled, onCheckedChange = onToggle)
             }
-            AnimatedVisibility(prefs.prayerRemindersEnabled) {
+            SectionVisibility(prefs.prayerRemindersEnabled) {
                 Column {
                     Spacer(Modifier.height(14.dp))
                     Text(text.s("Ingatkan sebelum", "Remind before"), style = MaterialTheme.typography.labelMedium)

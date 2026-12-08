@@ -44,6 +44,7 @@
 - **Ikuti Bacaan** — tampilan dapat mengikuti ayat yang dibaca, memudahkan untuk menyimak dan mengulang.
 - **Pilihan Qari** — tersedia beragam qari untuk menemani tilawah.
 - **Kontrol Lengkap** — putar/jeda, lompat ayat, atur kecepatan, mode ulang, dan pengatur waktu tidur.
+- **Latar pemutar** — pilih foto bukit pasir, danau, atau hutan di Pengaturan pemutar. Foto tersedia offline dan diburamkan agar ayat tetap terbaca. Pilih **Bawaan** untuk kembali ke latar asli.
 - **Tetap Berjalan di Latar Belakang** — murottal tetap diputar saat layar mati atau berpindah aplikasi, dengan kontrol pemutaran yang praktis.
 - **Lanjut Otomatis ke Surah Berikutnya** — setelah satu surah selesai, bacaan berlanjut ke surah berikutnya hingga akhir.
 - **Simpan untuk Didengar Offline** — unduh murottal per surah agar bisa didengarkan tanpa internet.
@@ -148,6 +149,8 @@ Sesuaikan Quriva dengan kenyamananmu: tema tampilan, ukuran huruf, pilihan tampi
 - **Pembuat:** Bang syaii
 
 Suara adzan: Andrewler, [Azan.ogg](https://commons.wikimedia.org/wiki/File:Azan.ogg), lisensi [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+Foto latar pemutar (domain publik, US National Park Service): [Mesquite Flat Sand Dunes](https://commons.wikimedia.org/wiki/File:Late_afternoon_on_Mesquite_Flat_Sand_Dunes.jpg), [Lake McDonald](https://commons.wikimedia.org/wiki/File:Morning_Reflections_at_Lake_McDonald_%2818750990873%29.jpg), dan [Redwood and fog](https://commons.wikimedia.org/wiki/File:Redwood_and_fog.jpg).
 
 ---
 

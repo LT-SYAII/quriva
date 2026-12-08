@@ -3,13 +3,10 @@ package com.quriva.app.ui.screens
 import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.theme.fade
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import com.quriva.app.ui.animateSectionSize
+import com.quriva.app.ui.motionTween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -105,7 +102,7 @@ fun ProgressScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
                     .padding(bottom = LocalDockPadding.current)
-                    .animateContentSize()
+                    .animateSectionSize()
             ) {
                 Spacer(Modifier.height(6.dp))
                 HeroStreakCard(stats)
@@ -131,9 +128,9 @@ fun ProgressScreen(
                 }
                 Spacer(Modifier.height(14.dp))
 
-                AnimatedContent(
+                Crossfade(
                     targetState = range,
-                    transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) },
+                    animationSpec = motionTween(200),
                     label = "streakRange"
                 ) { r ->
                     when (r) {
@@ -165,7 +162,7 @@ private fun HeroStreakCard(stats: StreakStats) {
     val text = LocalAppText.current
     val target = 30f
     val targetProgress = (stats.streakDays / target).coerceIn(0f, 1f)
-    val progress by animateFloatAsState(targetProgress, tween(900), label = "heroRing")
+    val progress by animateFloatAsState(targetProgress, motionTween(420), label = "heroRing")
     EditorialCard(
         modifier = Modifier.fillMaxWidth(),
         radius = 30.dp,
@@ -239,13 +236,13 @@ private fun TodayDashboard(stats: StreakStats) {
     val todayTotal = stats.todayRead + stats.todayPlay
     val goal = 20
     val targetP = (todayTotal / goal.toFloat()).coerceIn(0f, 1f)
-    val p by animateFloatAsState(targetP, tween(700), label = "todayGoal")
+    val p by animateFloatAsState(targetP, motionTween(320), label = "todayGoal")
     EditorialCard(
         radius = 24.dp,
         tint = 0.10f,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(18.dp).animateContentSize()) {
+        Column(modifier = Modifier.padding(18.dp).animateSectionSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text.s("Hari Ini", "Today"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onBackground)
                 Spacer(Modifier.weight(1f))
@@ -316,7 +313,7 @@ private fun DailyView(stats: StreakStats) {
     val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
     EditorialCard(radius = 24.dp, tint = 0.08f, modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp).animateContentSize()) {
+        Column(modifier = Modifier.padding(16.dp).animateSectionSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text.s("Kalender Aktivitas", "Activity calendar"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
                 Spacer(Modifier.weight(1f))
@@ -334,7 +331,7 @@ private fun DailyView(stats: StreakStats) {
                 val total = d.readCount + d.playCount
                 val label = dayLabel(d.date, text.english)
                 val targetW = (total / 40f).coerceIn(0f, 1f)
-                val w by animateFloatAsState(targetW, tween(500), label = "daybar")
+                val w by animateFloatAsState(targetW, motionTween(300), label = "daybar")
                 Row(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onBackground, modifier = Modifier.weight(1f))
                     Text(text.s("${d.readCount} baca · ${d.playCount} putar", "${d.readCount} read · ${d.playCount} played"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
@@ -396,14 +393,14 @@ private fun WeeklyView(stats: StreakStats) {
     val text = LocalAppText.current
     val maxVal = max(1, stats.weeks.maxOfOrNull { it.readCount + it.playCount } ?: 1)
     EditorialCard(radius = 24.dp, tint = 0.08f, modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp).animateContentSize()) {
+        Column(modifier = Modifier.padding(16.dp).animateSectionSize()) {
             Text(text.s("Tren 8 Minggu", "8-week trend"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
             Spacer(Modifier.height(14.dp))
             Row(modifier = Modifier.fillMaxWidth().height(140.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
                 stats.weeks.forEach { w ->
                     val total = w.readCount + w.playCount
                     val targetH = (total / maxVal.toFloat()).coerceIn(0.06f, 1f)
-                    val h by animateFloatAsState(targetH, tween(600), label = "bar")
+                    val h by animateFloatAsState(targetH, motionTween(300), label = "bar")
                     Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("$total", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                         Spacer(Modifier.height(4.dp))
@@ -443,13 +440,13 @@ private fun MonthlyView(stats: StreakStats) {
     val text = LocalAppText.current
     val maxVal = max(1, stats.months.maxOfOrNull { it.readCount + it.playCount } ?: 1)
     EditorialCard(radius = 24.dp, tint = 0.08f, modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp).animateContentSize()) {
+        Column(modifier = Modifier.padding(16.dp).animateSectionSize()) {
             Text(text.s("Ringkasan 6 Bulan", "6-month summary"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
             Spacer(Modifier.height(14.dp))
             stats.months.forEach { m ->
                 val total = m.readCount + m.playCount
                 val targetP = (total / maxVal.toFloat()).coerceIn(0f, 1f)
-                val p by animateFloatAsState(targetP, tween(600), label = "month")
+                val p by animateFloatAsState(targetP, motionTween(300), label = "month")
                 Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(m.label, style = MaterialTheme.typography.labelLarge, color = colors.onBackground, modifier = Modifier.width(72.dp))

@@ -3,6 +3,7 @@ package com.quriva.app.ui.components
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -26,6 +27,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,6 +35,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -41,7 +45,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quriva.app.R
 import com.quriva.app.ui.LocalAppText
-import com.quriva.app.ui.theme.fade
+import com.quriva.app.ui.pressScale
+import com.quriva.app.ui.theme.DisplayFontFamily
 
 private val HomeGold = Color(0xFFDEBE80)
 
@@ -61,10 +66,10 @@ fun EditorialHeading(
     Column(modifier = modifier.fillMaxWidth()) {
         if (!eyebrow.isNullOrBlank()) {
             Text(
-                text = eyebrow.uppercase(),
+                text = eyebrow,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 1.4.sp,
+                letterSpacing = 0.4.sp,
                 color = colors.onSurfaceVariant
             )
             Spacer(Modifier.height(5.dp))
@@ -73,15 +78,17 @@ fun EditorialHeading(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
+                    modifier = Modifier.semantics { heading() },
                     style = MaterialTheme.typography.headlineSmall,
+                    fontFamily = DisplayFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.onSurface
                 )
                 if (!subtitle.isNullOrBlank()) {
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(5.dp))
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant
                     )
                 }
@@ -95,8 +102,7 @@ fun EditorialHeading(
 }
 
 /**
- * Flat card matching Home: surfaceVariant, a 1dp outline, and an optional
- * gold wash used by hero cards. This replaces translucent content glass.
+ * Raised paper for content, with Quriva's existing gold wash reserved for featured cards.
  */
 @Composable
 fun EditorialCard(
@@ -132,11 +138,13 @@ fun EditorialCard(
     }
 
     if (onClick != null) {
+        val interaction = remember { MutableInteractionSource() }
         Surface(
             onClick = onClick,
-            modifier = modifier,
+            interactionSource = interaction,
+            modifier = modifier.pressScale(interaction),
             shape = shape,
-            color = colors.surfaceVariant,
+            color = colors.surface,
             contentColor = colors.onSurface,
             border = border
         ) {
@@ -146,7 +154,7 @@ fun EditorialCard(
         Surface(
             modifier = modifier,
             shape = shape,
-            color = colors.surfaceVariant,
+            color = colors.surface,
             contentColor = colors.onSurface,
             border = border
         ) {
@@ -180,9 +188,12 @@ fun EditorialPill(
     }
 
     if (onClick != null) {
+        val interaction = remember { MutableInteractionSource() }
         Surface(
+            selected = selected,
             onClick = onClick,
-            modifier = modifier,
+            interactionSource = interaction,
+            modifier = modifier.pressScale(interaction, 0.95f),
             shape = shape,
             color = color,
             contentColor = contentColor,
@@ -199,7 +210,7 @@ fun EditorialPill(
     }
 }
 
-/** Flat search field matching Baca's search surface. */
+/** The same search field for the Quran index, search tab, and libraries. */
 @Composable
 fun EditorialSearchField(
     value: String,
@@ -211,56 +222,38 @@ fun EditorialSearchField(
 ) {
     val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
-    Surface(
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant)
-    ) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = {
-                Text(
-                    text = placeholder,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant
-                )
-            },
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_search),
-                    contentDescription = null,
-                    tint = colors.onSurfaceVariant,
-                    modifier = Modifier.size(19.dp)
-                )
-            },
-            trailingIcon = {
-                if (value.isNotEmpty()) {
-                    IconButton(onClick = { onValueChange("") }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_close),
-                            contentDescription = text.s("Hapus pencarian", "Clear search"),
-                            tint = colors.onSurfaceVariant,
-                            modifier = Modifier.size(17.dp)
-                        )
-                    }
+        placeholder = {
+            Text(placeholder, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        },
+        leadingIcon = {
+            Icon(painterResource(R.drawable.ic_search), null, Modifier.size(19.dp), colors.onSurfaceVariant)
+        },
+        trailingIcon = {
+            if (value.isNotEmpty()) {
+                IconButton(onClick = { onValueChange("") }) {
+                    Icon(
+                        painterResource(R.drawable.ic_close), text.s("Hapus pencarian", "Clear search"),
+                        Modifier.size(17.dp), tint = colors.onSurfaceVariant
+                    )
                 }
-            },
-            singleLine = true,
-            shape = RoundedCornerShape(20.dp),
-            keyboardOptions = KeyboardOptions(imeAction = imeAction),
-            keyboardActions = KeyboardActions(onSearch = { onSearch?.invoke() }),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                focusedBorderColor = Color.Transparent,
-                unfocusedBorderColor = Color.Transparent,
-                cursorColor = colors.onSurface
-            )
+            }
+        },
+        singleLine = true,
+        shape = RoundedCornerShape(18.dp),
+        keyboardOptions = KeyboardOptions(imeAction = imeAction),
+        keyboardActions = KeyboardActions(onSearch = { onSearch?.invoke() }),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = colors.surface,
+            unfocusedContainerColor = colors.surface,
+            focusedBorderColor = colors.onSurfaceVariant,
+            unfocusedBorderColor = colors.outlineVariant,
+            cursorColor = colors.onSurface
         )
-    }
+    )
 }
 
 /** Flat empty state using Home's card rhythm. */

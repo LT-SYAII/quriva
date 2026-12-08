@@ -4,13 +4,11 @@ import android.app.Application
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -37,16 +35,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,7 +60,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -81,7 +75,12 @@ import com.quriva.app.model.SurahMeta
 import com.quriva.app.ui.BacaViewModel
 import com.quriva.app.ui.BacaViewModelFactory
 import com.quriva.app.ui.SurahIndexUiState
+import com.quriva.app.ui.animateSectionSize
+import com.quriva.app.ui.motionTween
 import com.quriva.app.ui.components.LocalDockPadding
+import com.quriva.app.ui.components.EditorialPill
+import com.quriva.app.ui.components.EditorialSearchField
+import com.quriva.app.ui.pressScale
 import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.localizeErrorMessage
 import com.quriva.app.ui.theme.ArabicFontFamily
@@ -261,10 +260,9 @@ private fun ContinueReadingCard(
     val name = lastRead?.surahName ?: "Al-Fatihah"
     val total = lastRead?.totalAyah ?: 7
     val targetProgress = (ayah.toFloat() / total.toFloat()).coerceIn(0f, 1f)
-    val reduceMotion = com.quriva.app.ui.LocalReduceMotion.current
     val progress by animateFloatAsState(
         targetValue = targetProgress,
-        animationSpec = if (reduceMotion) snap() else tween(700),
+        animationSpec = motionTween(380),
         label = "continueProgress"
     )
 
@@ -500,100 +498,36 @@ private fun SearchAndFilters(
     filter: SurahFilter,
     onFilterChange: (SurahFilter) -> Unit
 ) {
-    val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
     val focusManager = LocalFocusManager.current
-    val reduceMotion = com.quriva.app.ui.LocalReduceMotion.current
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
             .padding(top = 24.dp)
-            .then(if (reduceMotion) Modifier else Modifier.animateContentSize())
+            .animateSectionSize()
     ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            color = colors.surfaceVariant,
-            border = BorderStroke(1.dp, colors.outlineVariant)
-        ) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = {
-                    Text(
-                        text = text.s("Cari surah, arti, atau nomor", "Search surah, meaning, or number"),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_search),
-                        contentDescription = null,
-                        tint = colors.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                },
-                trailingIcon = {
-                    if (query.isNotEmpty()) {
-                        IconButton(onClick = { onQueryChange("") }) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_close),
-                                contentDescription = text.s("Hapus pencarian", "Clear search"),
-                                tint = colors.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(20.dp),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    focusedBorderColor = Color.Transparent,
-                    unfocusedBorderColor = Color.Transparent,
-                    cursorColor = colors.onSurface
-                )
-            )
-        }
+        EditorialSearchField(
+            value = query,
+            onValueChange = onQueryChange,
+            placeholder = text.s("Cari surah, arti, atau nomor", "Search surah, meaning, or number"),
+            onSearch = { focusManager.clearFocus() }
+        )
 
         Spacer(Modifier.height(12.dp))
         Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            modifier = Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             SurahFilter.entries.forEach { item ->
-                FilterPill(
-                    label = item.displayLabel(text.english),
+                EditorialPill(
+                    text = item.displayLabel(text.english),
                     selected = filter == item,
                     onClick = { onFilterChange(item) }
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = if (selected) colors.onBackground else colors.surfaceVariant,
-        contentColor = if (selected) colors.background else colors.onSurfaceVariant,
-        border = if (selected) null else BorderStroke(1.dp, colors.outlineVariant)
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
-            style = MaterialTheme.typography.labelLarge
-        )
     }
 }
 
@@ -629,11 +563,14 @@ private fun SectionHeader(count: Int) {
 private fun SurahRow(surah: SurahMeta, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = interaction,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 4.dp),
+            .padding(horizontal = 20.dp, vertical = 4.dp)
+            .pressScale(interaction),
         shape = RoundedCornerShape(20.dp),
         color = colors.surface,
         border = BorderStroke(1.dp, colors.outlineVariant)
@@ -641,7 +578,7 @@ private fun SurahRow(surah: SurahMeta, onClick: () -> Unit) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(

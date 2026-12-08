@@ -5,8 +5,8 @@ import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.theme.fade
 
 import android.app.TimePickerDialog
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
+import com.quriva.app.ui.SectionVisibility
+import com.quriva.app.ui.animateSectionSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -508,7 +508,7 @@ fun FridayScreen(prefs: AppPreferences, onBack: () -> Unit, onOpenKahf: () -> Un
                                     else IslamicReminderScheduler.cancelFriday(context)
                                 })
                             }
-                            AnimatedVisibility(prefs.fridayReminderEnabled) {
+                            SectionVisibility(prefs.fridayReminderEnabled) {
                                 Column {
                                     HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = colors.outlineVariant)
                                     TextButton(
@@ -617,7 +617,7 @@ private fun FridayPracticeCard(text: String, checked: Boolean, onClick: () -> Un
         onClick = onClick,
         radius = 18.dp,
         tint = if (checked) 0.24f else 0.06f,
-        modifier = Modifier.fillMaxWidth().animateContentSize()
+        modifier = Modifier.fillMaxWidth().animateSectionSize()
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(

@@ -3,7 +3,7 @@ package com.quriva.app.ui.screens
 import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.theme.fade
 
-import androidx.compose.animation.animateContentSize
+import com.quriva.app.ui.animateSectionSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -81,7 +81,7 @@ fun WorshipTrackerCard(
         modifier = modifier.fillMaxWidth(),
         radius = 24.dp
     ) {
-        Column(Modifier.padding(16.dp).animateContentSize()) {
+        Column(Modifier.padding(16.dp).animateSectionSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
