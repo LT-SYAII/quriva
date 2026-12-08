@@ -54,6 +54,7 @@ internal class FloatingIslandController(
     private var appForeground = AppPresence.isForeground
     private var pendingShow: Job? = null
     private var ticker: Job? = null
+    private var renderJob: Job? = null
 
     private val playerListener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
@@ -150,16 +151,21 @@ internal class FloatingIslandController(
         if (!OverlayPermission.canDraw(context)) return
         val x = shared.getFloat(AppPreferences.KEY_FLOATING_ISLAND_X, Float.NaN)
         val y = shared.getFloat(AppPreferences.KEY_FLOATING_ISLAND_Y, Float.NaN)
-        window.show(
-            state = _state,
+        showing = window.show(
             appearance = prefs.toAppearance(context),
             initialX = x.takeUnless { it.isNaN() },
             initialY = y.takeUnless { it.isNaN() }
         )
-        showing = window.isShowing
+        if (!showing) return
+        window.render(_state.value)
+        renderJob = scope.launch {
+            _state.collect { window.render(it) }
+        }
     }
 
     private fun hide() {
+        renderJob?.cancel()
+        renderJob = null
         if (!showing) {
             expanded = false
             _state.update { it.copy(expanded = false) }

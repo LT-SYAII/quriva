@@ -8,8 +8,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -58,7 +57,6 @@ import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.components.LocalReduceTransparency
 import com.quriva.app.ui.components.MiniAudioPlayer
 import com.quriva.app.ui.components.QurivaBackdrop
-import com.quriva.app.ui.island.DynamicIsland
 import com.quriva.app.ui.screens.AllQariScreen
 import com.quriva.app.ui.screens.AudioDownloadsScreen
 import com.quriva.app.ui.screens.BacaScreen
@@ -205,14 +203,20 @@ fun QurivaApp(
             LocalOpenAppMenu provides { showMenu = true },
             LocalDockPadding provides dockPadding
         ) {
-            val enter: EnterTransition = if (prefs.reduceMotion) EnterTransition.None else fadeIn(tween(200, easing = FastOutSlowInEasing)) +
-                slideInHorizontally(animationSpec = tween(260, easing = FastOutSlowInEasing)) { it / 12 }
-            val exit: ExitTransition = if (prefs.reduceMotion) ExitTransition.None else fadeOut(tween(140, easing = FastOutSlowInEasing)) +
-                slideOutHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { -it / 22 }
-            val popEnter: EnterTransition = if (prefs.reduceMotion) EnterTransition.None else fadeIn(tween(190, easing = FastOutSlowInEasing)) +
-                slideInHorizontally(animationSpec = tween(240, easing = FastOutSlowInEasing)) { -it / 12 }
-            val popExit: ExitTransition = if (prefs.reduceMotion) ExitTransition.None else fadeOut(tween(150, easing = FastOutSlowInEasing)) +
-                slideOutHorizontally(animationSpec = tween(220, easing = FastOutSlowInEasing)) { it / 22 }
+            // Fade-through page transitions: the outgoing screen fades out
+            // quickly while the incoming one fades in with a subtle scale.
+            // Alpha and scale are cheap on the GPU and keep the glass backdrop
+            // from re-recording a full sliding layer every frame.
+            val enter: EnterTransition = if (prefs.reduceMotion) EnterTransition.None else
+                fadeIn(tween(210, delayMillis = 70, easing = FastOutSlowInEasing)) +
+                    scaleIn(initialScale = 0.99f, animationSpec = tween(280, easing = FastOutSlowInEasing))
+            val exit: ExitTransition = if (prefs.reduceMotion) ExitTransition.None else
+                fadeOut(tween(110, easing = FastOutSlowInEasing))
+            val popEnter: EnterTransition = if (prefs.reduceMotion) EnterTransition.None else
+                fadeIn(tween(210, delayMillis = 70, easing = FastOutSlowInEasing)) +
+                    scaleIn(initialScale = 0.99f, animationSpec = tween(280, easing = FastOutSlowInEasing))
+            val popExit: ExitTransition = if (prefs.reduceMotion) ExitTransition.None else
+                fadeOut(tween(110, easing = FastOutSlowInEasing))
 
             val selectedIndex = when (currentRoute) {
                 "home" -> 0
@@ -491,17 +495,6 @@ fun QurivaApp(
                                 }
                             )
                         }
-                    }
-                    // Floating live-activity capsule. Hidden on the immersive
-                    // player, where the full controls are already on screen.
-                    if (!onPlayer) {
-                        DynamicIsland(
-                            audioPlayer = audioPlayer,
-                            onOpenAudio = { openActivePlayer() },
-                            onOpenDownloads = {
-                                navController.navigate("audio-downloads") { launchSingleTop = true }
-                            }
-                        )
                     }
                 }
             }
