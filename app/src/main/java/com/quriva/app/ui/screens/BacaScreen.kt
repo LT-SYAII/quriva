@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,6 +77,7 @@ import com.quriva.app.ui.BacaViewModel
 import com.quriva.app.ui.BacaViewModelFactory
 import com.quriva.app.ui.SurahIndexUiState
 import com.quriva.app.ui.animateSectionSize
+import com.quriva.app.ui.listChangeMotion
 import com.quriva.app.ui.motionTween
 import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.components.EditorialPill
@@ -84,6 +86,7 @@ import com.quriva.app.ui.pressScale
 import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.localizeErrorMessage
 import com.quriva.app.ui.theme.ArabicFontFamily
+import com.quriva.app.ui.theme.DisplayFontFamily
 import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.theme.fade
 import kotlin.math.roundToInt
@@ -128,6 +131,7 @@ fun BacaScreen(
             val matchesQuery = q.isEmpty() ||
                 surah.latinName.contains(q, ignoreCase = true) ||
                 surah.translation.contains(q, ignoreCase = true) ||
+                surah.translationEn.contains(q, ignoreCase = true) ||
                 surah.nameArabic.contains(q) ||
                 surah.number.toString() == q
             matchesFilter && matchesQuery
@@ -234,6 +238,7 @@ fun BacaScreen(
                         items(items = visibleSurahs, key = { it.number }, contentType = { "surah" }) { surah ->
                             SurahRow(
                                 surah = surah,
+                                modifier = listChangeMotion(),
                                 onClick = { onOpenSurah(surah.number, 1) }
                             )
                         }
@@ -248,9 +253,9 @@ fun BacaScreen(
 }
 
 @Composable
-private fun ContinueReadingCard(
+internal fun ContinueReadingCard(
     lastRead: LastRead?,
-    arabicName: String,
+    arabicName: String = "",
     onOpen: (Int, Int) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -259,19 +264,22 @@ private fun ContinueReadingCard(
     val ayah = lastRead?.ayah ?: 1
     val name = lastRead?.surahName ?: "Al-Fatihah"
     val total = lastRead?.totalAyah ?: 7
-    val targetProgress = (ayah.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+    val targetProgress = if (lastRead == null) 0f else (ayah.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f)
     val progress by animateFloatAsState(
         targetValue = targetProgress,
         animationSpec = motionTween(380),
         label = "continueProgress"
     )
 
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = { onOpen(surahNumber, ayah) },
+        interactionSource = interaction,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .padding(top = 8.dp),
+            .padding(top = 8.dp)
+            .pressScale(interaction),
         shape = RoundedCornerShape(28.dp),
         color = colors.surfaceVariant,
         border = BorderStroke(1.dp, colors.outlineVariant)
@@ -287,13 +295,14 @@ private fun ContinueReadingCard(
                     )
             )
             Text(
-                text = arabicName.ifBlank { "بِسْمِ اللهِ" },
-                fontFamily = ArabicFontFamily,
+                text = arabicName.ifBlank { surahNumber.toString().padStart(3, '0') },
+                fontFamily = if (arabicName.isBlank()) DisplayFontFamily else ArabicFontFamily,
                 color = colors.onBackground.fade(0.045f),
                 style = MaterialTheme.typography.headlineLarge.copy(fontSize = 92.sp),
                 maxLines = 1,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
+                    .clearAndSetSemantics { }
                     .padding(end = 8.dp, bottom = 2.dp)
             )
             Column(modifier = Modifier.padding(22.dp)) {
@@ -560,14 +569,14 @@ private fun SectionHeader(count: Int) {
 }
 
 @Composable
-private fun SurahRow(surah: SurahMeta, onClick: () -> Unit) {
+private fun SurahRow(surah: SurahMeta, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
     val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
         interactionSource = interaction,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 4.dp)
             .pressScale(interaction),
@@ -605,7 +614,7 @@ private fun SurahRow(surah: SurahMeta, onClick: () -> Unit) {
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    text = surah.translation + " · " + text.s("${surah.ayahCount} ayat", "${surah.ayahCount} verses"),
+                    text = surah.translatedName(text.english) + " · " + text.s("${surah.ayahCount} ayat", "${surah.ayahCount} verses"),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
@@ -624,7 +633,11 @@ private fun SurahRow(surah: SurahMeta, onClick: () -> Unit) {
                 )
                 Spacer(Modifier.height(1.dp))
                 Text(
-                    text = surah.place,
+                    text = when (surah.place) {
+                        "Makkiyah" -> SurahFilter.MAKKIYAH.displayLabel(text.english)
+                        "Madaniyah" -> SurahFilter.MADANIYAH.displayLabel(text.english)
+                        else -> surah.place
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant
                 )

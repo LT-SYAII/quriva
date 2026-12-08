@@ -1,5 +1,10 @@
 package com.quriva.app.ui.components
 
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,6 +13,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,13 +34,27 @@ import coil.request.ImageRequest
 import com.quriva.app.data.isUsableQariPhoto
 import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.LocalReduceMotion
+import com.quriva.app.ui.PageEasing
 import java.util.Locale
+
+internal val LocalPageVisibility = compositionLocalOf<AnimatedVisibilityScope?> { null }
+@OptIn(ExperimentalSharedTransitionApi::class)
+private val LocalPortraitTransitions = compositionLocalOf<SharedTransitionScope?> { null }
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+internal fun ReciterPortraitTransitions(content: @Composable () -> Unit) {
+    SharedTransitionLayout(Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalPortraitTransitions provides this, content = content)
+    }
+}
 
 /**
  * Real provider portrait with a deterministic monogram fallback. The fallback
  * is used only when the API has no photo or Coil cannot load it; we never draw
  * a generic person illustration and pretend it is the reciter.
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun QariPortrait(
     name: String,
@@ -42,12 +63,24 @@ fun QariPortrait(
     size: Dp = 72.dp,
     shape: Shape = CircleShape,
     contentDescription: String? = null,
-    monogramTextStyle: TextStyle? = null
+    monogramTextStyle: TextStyle? = null,
+    transitionKey: String? = null
 ) {
     val context = LocalContext.current
     val reduceMotion = LocalReduceMotion.current
     val validUrl = portraitUrl?.trim()?.takeIf { isUsableQariPhoto(it) }
-    val clipped = modifier.size(size).clip(shape)
+    val transitions = LocalPortraitTransitions.current
+    val page = LocalPageVisibility.current
+    val artwork = if (transitionKey != null && transitions != null && page != null && !reduceMotion) {
+        with(transitions) {
+            modifier.sharedElement(
+                sharedContentState = rememberSharedContentState(transitionKey), animatedVisibilityScope = page,
+                boundsTransform = { _, _ -> tween(350, easing = PageEasing) },
+                clipInOverlayDuringTransition = OverlayClip(shape)
+            )
+        }
+    } else modifier
+    val clipped = artwork.size(size).clip(shape)
 
     if (validUrl == null) {
         QariMonogram(

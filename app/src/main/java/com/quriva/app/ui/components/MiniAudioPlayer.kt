@@ -1,12 +1,11 @@
 package com.quriva.app.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,14 +15,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,6 +35,9 @@ import com.quriva.app.R
 import com.quriva.app.data.QariCatalogStore
 import com.quriva.app.data.SurahAudioPlayer
 import com.quriva.app.ui.LocalAppText
+import com.quriva.app.ui.interactiveClickable
+import com.quriva.app.ui.motionTween
+import com.quriva.app.ui.pressScale
 import com.quriva.app.ui.theme.fade
 import com.kyant.backdrop.backdrops.LayerBackdrop
 
@@ -63,6 +68,9 @@ fun MiniAudioPlayer(
     } else {
         0f
     }
+    val progress = key(audioPlayer.activeSurahNumber, audioPlayer.activeReciterId, audioPlayer.activeEditionId) {
+        animateFloatAsState(fraction, motionTween(240), label = "miniProgress")
+    }
 
     GlassSurface(
         backdrop = backdrop,
@@ -77,7 +85,7 @@ fun MiniAudioPlayer(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clickable(onClick = onOpen)
+                .interactiveClickable(pressedScale = 0.99f, onClick = onOpen)
         ) {
             Row(
                 modifier = Modifier
@@ -109,8 +117,11 @@ fun MiniAudioPlayer(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                val playPress = remember { MutableInteractionSource() }
                 Surface(
                     onClick = { audioPlayer.toggle() },
+                    interactionSource = playPress,
+                    modifier = Modifier.pressScale(playPress, 0.92f),
                     shape = CircleShape,
                     color = colors.onBackground
                 ) {
@@ -140,20 +151,15 @@ fun MiniAudioPlayer(
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .height(2.dp)
-                    .background(colors.onBackground.fade(0.10f))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(fraction)
-                        .fillMaxHeight()
-                        .background(colors.onBackground.fade(0.55f))
-                )
-            }
+            LinearProgressIndicator(
+                progress = { progress.value },
+                modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.dp),
+                color = colors.onBackground.fade(0.55f),
+                trackColor = colors.onBackground.fade(0.10f),
+                strokeCap = StrokeCap.Butt,
+                gapSize = 0.dp,
+                drawStopIndicator = {}
+            )
         }
     }
 }

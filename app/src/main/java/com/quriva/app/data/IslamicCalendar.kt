@@ -15,6 +15,10 @@ object IslamicCalendar {
         "Muharam", "Safar", "Rabiulawal", "Rabiulakhir", "Jumadilawal", "Jumadilakhir",
         "Rajab", "Syakban", "Ramadan", "Syawal", "Zulkaidah", "Zulhijah"
     )
+    private val englishMonthNames = listOf(
+        "Muharram", "Safar", "Rabi al-Awwal", "Rabi al-Thani", "Jumada al-Ula", "Jumada al-Thani",
+        "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hijjah"
+    )
 
     val events = listOf(
         IslamicEvent("new-year", "Tahun Baru Islam", 1, 1, "Awal tahun Hijriah."),
@@ -86,8 +90,10 @@ object IslamicCalendar {
         }.sortedBy { it.targetMillis }.take(count)
     }
 
-    fun hijriLabel(date: HijriDate): String =
-        "${date.day} ${monthNames.getOrElse(date.month - 1) { "" }} ${date.year} H"
+    fun hijriLabel(date: HijriDate, english: Boolean = false): String {
+        val month = (if (english) englishMonthNames else monthNames).getOrElse(date.month - 1) { "" }
+        return "${date.day} $month ${date.year} ${if (english) "AH" else "H"}"
+    }
 
     fun nextFriday(hour: Int = 6, minute: Int = 0): Long {
         val now = Calendar.getInstance()

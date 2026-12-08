@@ -48,6 +48,7 @@ import com.quriva.app.ui.components.EmptyStatePanel
 import com.quriva.app.ui.components.EditorialSearchField
 import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.AnimatedListItem
+import com.quriva.app.ui.listChangeMotion
 import com.quriva.app.ui.interactiveClickable
 import com.quriva.app.ui.LocalAppText
 
@@ -101,7 +102,7 @@ fun NotesScreen(
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(bottom = LocalDockPadding.current)) {
                     itemsIndexed(visible, key = { _, note -> "${note.surahNumber}:${note.ayahNumber}" }) { index, note ->
-                        AnimatedListItem(index = index) {
+                        AnimatedListItem(index = index, modifier = listChangeMotion()) {
                             EditorialCard(
                                 onClick = { onOpenAyah(note.surahNumber, note.ayahNumber) },
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),

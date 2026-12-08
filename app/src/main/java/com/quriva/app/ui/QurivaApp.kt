@@ -3,23 +3,24 @@ package com.quriva.app.ui
 import android.app.Activity
 import android.net.Uri
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -33,12 +34,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -54,9 +58,11 @@ import com.quriva.app.data.UpdateRepository
 import com.quriva.app.ui.components.GlassBottomDock
 import com.quriva.app.ui.components.GlassDockItem
 import com.quriva.app.ui.components.LocalDockPadding
+import com.quriva.app.ui.components.LocalPageVisibility
 import com.quriva.app.ui.components.LocalReduceTransparency
 import com.quriva.app.ui.components.MiniAudioPlayer
 import com.quriva.app.ui.components.QurivaBackdrop
+import com.quriva.app.ui.components.ReciterPortraitTransitions
 import com.quriva.app.ui.screens.AllQariScreen
 import com.quriva.app.ui.screens.AudioDownloadsScreen
 import com.quriva.app.ui.screens.BacaScreen
@@ -229,23 +235,19 @@ fun QurivaApp(
                     // The full-screen player is immersive: no dock or mini
                     // player. Every other route keeps the dock geometry.
                     if (!onPlayer) {
-                        Box(
+                        Column(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
                                 .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
                                 .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
                         ) {
-                            if (miniPlayerVisible) {
+                            SectionVisibility(miniPlayerVisible) {
                                 MiniAudioPlayer(
                                     audioPlayer = audioPlayer,
                                     backdrop = backdrop,
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .offset(y = (-72).dp),
-                                    onOpen = {
-                                        if (!onReader) openActivePlayer()
-                                    }
+                                    modifier = Modifier.padding(bottom = 8.dp),
+                                    onOpen = ::openActivePlayer
                                 )
                             }
                             GlassBottomDock(
@@ -281,19 +283,20 @@ fun QurivaApp(
                     }
                 }
             ) {
-                Box(Modifier.fillMaxSize()) {
+                ReciterPortraitTransitions {
                     NavHost(
                         navController = navController,
+                        modifier = Modifier.fillMaxSize().clipToBounds(),
                         startDestination = "home",
                         enterTransition = { pageEnter(prefs.reduceMotion, back = false) },
                         exitTransition = { pageExit(prefs.reduceMotion, back = false) },
                         popEnterTransition = { pageEnter(prefs.reduceMotion, back = true) },
                         popExitTransition = { pageExit(prefs.reduceMotion, back = true) }
                     ) {
-                        composable("home") {
+                        page("home") {
                             HomeScreen(
                                 prefs = prefs,
-                                audioPlayer = audioPlayer,
+                                onOpenReading = { number, ayah -> navController.navigate("reader/$number?ayah=$ayah") },
                                 onOpenBaca = { navController.navigate("baca") },
                                 onOpenQari = { qariId ->
                                     navController.navigate("qari/" + Uri.encode(qariId))
@@ -307,7 +310,7 @@ fun QurivaApp(
                                 onOpenSettings = { navController.navigate("settings") }
                             )
                         }
-                        composable("baca") {
+                        page("baca") {
                             BacaScreen(
                                 prefs = prefs,
                                 onOpenSurah = { number, ayah ->
@@ -316,7 +319,7 @@ fun QurivaApp(
                                 onBack = { navController.popBackStack() }
                             )
                         }
-                        composable("all-qari") {
+                        page("all-qari") {
                             AllQariScreen(
                                 onBack = { navController.popBackStack() },
                                 onOpenQari = { qariId ->
@@ -324,13 +327,20 @@ fun QurivaApp(
                                 }
                             )
                         }
-                        composable(
+                        page(
                             route = "qari/{qariId}",
                             arguments = listOf(navArgument("qariId") { type = NavType.StringType })
                         ) { entry ->
                             val qariId = Uri.decode(entry.arguments?.getString("qariId") ?: "")
+                            val portraitOrigin = rememberSaveable {
+                                navController.previousBackStackEntry?.destination?.route.orEmpty()
+                            }
                             QariDetailScreen(
                                 qariId = qariId,
+                                portraitKey = when (portraitOrigin) {
+                                    "home", "all-qari" -> "$portraitOrigin/$qariId"
+                                    else -> null
+                                },
                                 audioPlayer = audioPlayer,
                                 onBack = { navController.popBackStack() },
                                 onOpenPlayer = { surah ->
@@ -343,7 +353,7 @@ fun QurivaApp(
                                 }
                             )
                         }
-                        composable(
+                        page(
                             route = "player?requestedSurah={requestedSurah}&requestedAyah={requestedAyah}",
                             arguments = listOf(
                                 navArgument("requestedSurah") {
@@ -367,7 +377,7 @@ fun QurivaApp(
                                 }
                             )
                         }
-                        composable("search") {
+                        page("search") {
                             SearchScreen(
                                 onBack = { navController.popBackStack() },
                                 onOpenAyah = { surah, ayah ->
@@ -375,7 +385,7 @@ fun QurivaApp(
                                 }
                             )
                         }
-                        composable("bookmarks") {
+                        page("bookmarks") {
                             BookmarksScreen(
                                 prefs = prefs,
                                 onBack = { navController.popBackStack() },
@@ -384,7 +394,7 @@ fun QurivaApp(
                                 }
                             )
                         }
-                        composable("juz") {
+                        page("juz") {
                             JuzScreen(
                                 onBack = { navController.popBackStack() },
                                 onOpenAyah = { surah, ayah ->
@@ -392,13 +402,13 @@ fun QurivaApp(
                                 }
                             )
                         }
-                        composable("progress") {
+                        page("progress") {
                             ProgressScreen(
                                 prefs = prefs,
                                 onBack = { navController.popBackStack() }
                             )
                         }
-                        composable("notes") {
+                        page("notes") {
                             NotesScreen(
                                 prefs = prefs,
                                 onBack = { navController.popBackStack() },
@@ -407,27 +417,27 @@ fun QurivaApp(
                                 }
                             )
                         }
-                        composable("pages") {
+                        page("pages") {
                             PagesScreen(
                                 onBack = { navController.popBackStack() },
                                 onOpenPage = { page -> navController.navigate("page/" + page) }
                             )
                         }
-                        composable("memorization") { MemorizationScreen(prefs, audioPlayer) { navController.popBackStack() } }
-                        composable("islamic-content") { IslamicContentScreen(prefs) { navController.popBackStack() } }
-                        composable("quran-navigation") {
+                        page("memorization") { MemorizationScreen(prefs, audioPlayer) { navController.popBackStack() } }
+                        page("islamic-content") { IslamicContentScreen(prefs) { navController.popBackStack() } }
+                        page("quran-navigation") {
                             QuranNavigationScreen(
                                 onBack = { navController.popBackStack() },
                                 onOpenAyah = { s, a -> navController.navigate("reader/" + s + "?ayah=" + a) },
                                 onOpenPages = { navController.navigate("pages") }
                             )
                         }
-                        composable("tajweed-guide") { TajweedGuideScreen { navController.popBackStack() } }
-                        composable("audio-downloads") { AudioDownloadsScreen(prefs) { navController.popBackStack() } }
-                        composable("islamic-calendar") { IslamicCalendarScreen(prefs) { navController.popBackStack() } }
-                        composable("friday") { FridayScreen(prefs, { navController.popBackStack() }, { navController.navigate("reader/18?ayah=1") }) }
-                        composable("prayer") { PrayerScreen(prefs) { navController.popBackStack() } }
-                        composable("khatam") {
+                        page("tajweed-guide") { TajweedGuideScreen { navController.popBackStack() } }
+                        page("audio-downloads") { AudioDownloadsScreen(prefs) { navController.popBackStack() } }
+                        page("islamic-calendar") { IslamicCalendarScreen(prefs) { navController.popBackStack() } }
+                        page("friday") { FridayScreen(prefs, { navController.popBackStack() }, { navController.navigate("reader/18?ayah=1") }) }
+                        page("prayer") { PrayerScreen(prefs) { navController.popBackStack() } }
+                        page("khatam") {
                             KhatamScreen(
                                 prefs = prefs,
                                 onBack = { navController.popBackStack() },
@@ -436,7 +446,7 @@ fun QurivaApp(
                                 }
                             )
                         }
-                        composable(
+                        page(
                             route = "page/{page}",
                             arguments = listOf(navArgument("page") { type = NavType.IntType })
                         ) { entry ->
@@ -448,14 +458,14 @@ fun QurivaApp(
                                 onOpenAyah = { surah, ayah -> navController.navigate("reader/" + surah + "?ayah=" + ayah) }
                             )
                         }
-                        composable("settings") {
+                        page("settings") {
                             SettingsScreen(
                                 prefs = prefs,
                                 onUpdateFound = { pendingUpdate = it },
                                 onBack = { navController.popBackStack() }
                             )
                         }
-                        composable(
+                        page(
                             route = "reader/{number}?ayah={ayah}",
                             arguments = listOf(
                                 navArgument("number") { type = NavType.IntType },
@@ -517,27 +527,45 @@ fun QurivaApp(
     }
 }
 
+/** The background belongs to the moving destination, including its inset and loading regions. */
+private fun NavGraphBuilder.page(
+    route: String,
+    arguments: List<NamedNavArgument> = emptyList(),
+    content: @Composable (NavBackStackEntry) -> Unit
+) {
+    composable(route, arguments) { entry ->
+        CompositionLocalProvider(LocalPageVisibility provides this) {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content(entry) }
+        }
+    }
+}
+
 private val tabRoutes = setOf("home", "search", "bookmarks")
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.betweenTabs() =
     initialState.destination.route in tabRoutes && targetState.destination.route in tabRoutes
 
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.pageDirection(back: Boolean): SlideDirection {
+    val topRoute = (if (back) initialState else targetState).destination.route.orEmpty()
+    return if (topRoute.startsWith("player?") || topRoute.startsWith("reader/")) {
+        if (back) SlideDirection.Down else SlideDirection.Up
+    } else {
+        if (back) SlideDirection.End else SlideDirection.Start
+    }
+}
+
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.pageEnter(reduceMotion: Boolean, back: Boolean): EnterTransition {
     if (reduceMotion) return EnterTransition.None
-    val fade = fadeIn(tween(190, easing = PageEasing))
-    if (betweenTabs()) return fade
-    val direction = if (back) AnimatedContentTransitionScope.SlideDirection.End else AnimatedContentTransitionScope.SlideDirection.Start
-    return fade + slideIntoContainer(direction, tween(310, easing = PageEasing)) { width ->
-        if (back) width / 12 else width / 5
+    if (betweenTabs()) return fadeIn(tween(170, delayMillis = 90, easing = PageEasing))
+    return slideIntoContainer(pageDirection(back), tween(350, easing = PageEasing)) { distance ->
+        if (back) distance / 5 else distance
     }
 }
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.pageExit(reduceMotion: Boolean, back: Boolean): ExitTransition {
     if (reduceMotion) return ExitTransition.None
-    val fade = fadeOut(tween(145))
-    if (betweenTabs()) return fade
-    val direction = if (back) AnimatedContentTransitionScope.SlideDirection.End else AnimatedContentTransitionScope.SlideDirection.Start
-    return fade + slideOutOfContainer(direction, tween(260, easing = PageEasing)) { width ->
-        if (back) width / 5 else width / 12
+    if (betweenTabs()) return fadeOut(tween(90))
+    return slideOutOfContainer(pageDirection(back), tween(350, easing = PageEasing)) { distance ->
+        if (back) distance else distance / 5
     }
 }

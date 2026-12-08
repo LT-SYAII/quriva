@@ -121,7 +121,7 @@ fun IslamicCalendarScreen(prefs: AppPreferences, onBack: () -> Unit) {
             ) {
                 item(key = "date-hero") {
                     HijriDateHero(
-                        hijri = IslamicCalendar.hijriLabel(today),
+                        hijri = IslamicCalendar.hijriLabel(today, text.english),
                         gregorian = SimpleDateFormat(
                             "EEEE, d MMMM yyyy",
                             Locale.forLanguageTag(if (text.english) "en" else "id-ID")

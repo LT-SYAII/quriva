@@ -12,8 +12,11 @@ data class SurahMeta(
     val ayahCount: Int,
     val bismillah: Boolean,
     val pageStart: Int,
-    val pageEnd: Int
-)
+    val pageEnd: Int,
+    val translationEn: String = translation
+) {
+    fun translatedName(english: Boolean): String = if (english) translationEn else translation
+}
 
 @Immutable
 data class Ayah(

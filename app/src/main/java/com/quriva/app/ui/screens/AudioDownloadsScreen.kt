@@ -5,6 +5,7 @@ import com.quriva.app.ui.theme.fade
 
 import android.os.StatFs
 import com.quriva.app.ui.SectionVisibility
+import com.quriva.app.ui.listChangeMotion
 import com.quriva.app.ui.animateSectionSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -368,6 +369,7 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                         val info = activeBySurah[surah.number]
                         AudioSurahCard(
                             surah = surah,
+                            modifier = listChangeMotion().padding(bottom = 9.dp),
                             downloaded = surah.number in downloaded,
                             workInfo = info,
                             selectionMode = selectionMode,
@@ -384,7 +386,6 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                                 scope.launch { snackbar.showSnackbar(text.s("Audio ${surah.latinName} dihapus", "Audio ${surah.latinName} deleted")) }
                             }
                         )
-                        Spacer(Modifier.height(9.dp))
                     }
                 }
             }
@@ -481,6 +482,7 @@ private fun AudioMetric(label: String, value: String, modifier: Modifier = Modif
 @Composable
 private fun AudioSurahCard(
     surah: SurahMeta,
+    modifier: Modifier,
     downloaded: Boolean,
     workInfo: WorkInfo?,
     selectionMode: Boolean,
@@ -501,7 +503,7 @@ private fun AudioSurahCard(
         },
         radius = 20.dp,
         tint = if (selected) 0.24f else 0.06f,
-        modifier = Modifier.fillMaxWidth().animateSectionSize()
+        modifier = modifier.fillMaxWidth().animateSectionSize()
     ) {
         Column {
             Row(Modifier.padding(start = 14.dp, end = 7.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {

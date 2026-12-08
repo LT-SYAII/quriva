@@ -829,7 +829,6 @@ fun QurivaBackdrop(
     content: @Composable BoxScope.() -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val dark = colors.background.luminance() < 0.4f
     val backdrop = rememberLayerBackdrop()
 
     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
@@ -841,8 +840,8 @@ fun QurivaBackdrop(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(if (dark) Color.Black else Color(0xFFF2F2F0))
                     .layerBackdrop(backdrop)
+                    .background(colors.background)
             ) {
                 CompositionLocalProvider(LocalRecordingBackdrop provides backdrop) {
                     content()

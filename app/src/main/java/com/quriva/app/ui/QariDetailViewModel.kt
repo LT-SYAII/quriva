@@ -21,6 +21,7 @@ import kotlinx.coroutines.withContext
 data class QariDetailUiState(
     val qari: QariCollection? = null,
     val surahs: List<SurahMeta> = emptyList(),
+    val loadingSurahs: Boolean = true,
     val loading: Boolean = true,
     val error: String? = null
 )
@@ -80,6 +81,7 @@ class QariDetailViewModel(
 
     fun loadSurahs() {
         viewModelScope.launch {
+            _state.value = _state.value.copy(loadingSurahs = true)
             val surahs = try {
                 withContext(Dispatchers.IO) {
                     QuranRepository.getSurahs(getApplication())
@@ -89,7 +91,7 @@ class QariDetailViewModel(
             } catch (_: Throwable) {
                 emptyList()
             }
-            _state.value = _state.value.copy(surahs = surahs)
+            _state.value = _state.value.copy(surahs = surahs, loadingSurahs = false)
         }
     }
 }

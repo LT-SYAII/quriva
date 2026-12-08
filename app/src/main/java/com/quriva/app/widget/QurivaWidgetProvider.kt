@@ -81,7 +81,7 @@ class QurivaWidgetProvider : AppWidgetProvider() {
             val locale = Locale.forLanguageTag(if (english) "en" else "id-ID")
 
             val hijri = IslamicCalendar.hijriLabel(
-                IslamicCalendar.today(prefs.hijriAdjustment)
+                IslamicCalendar.today(prefs.hijriAdjustment), english
             )
             val gregorian = SimpleDateFormat("d MMM", locale).format(Date(now))
             views.setTextViewText(R.id.widget_date, "$gregorian · $hijri")

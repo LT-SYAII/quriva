@@ -65,10 +65,14 @@ import com.quriva.app.ui.localizeErrorMessage
 import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.components.EditorialSearchField
 import com.quriva.app.ui.AnimatedListItem
+import com.quriva.app.ui.PaneSwitch
+import com.quriva.app.ui.listChangeMotion
 import com.quriva.app.ui.SearchViewModel
 import com.quriva.app.ui.SearchViewModelFactory
 import com.quriva.app.ui.interactiveClickable
 import com.quriva.app.ui.theme.ArabicFontFamily
+
+private enum class SearchPane { ERROR, LOADING, HINTS, SHORT_QUERY, NO_MATCHES, RESULTS }
 
 @Composable
 fun SearchScreen(
@@ -153,24 +157,33 @@ fun SearchScreen(
                 }
             }
 
-            Box(
+            val pane = when {
+                viewModel.indexError != null -> SearchPane.ERROR
+                !viewModel.isIndexReady -> SearchPane.LOADING
+                viewModel.query.isBlank() -> SearchPane.HINTS
+                viewModel.query.trim().length < 2 -> SearchPane.SHORT_QUERY
+                viewModel.results.isEmpty() && !viewModel.isSearching -> SearchPane.NO_MATCHES
+                else -> SearchPane.RESULTS
+            }
+            PaneSwitch(
+                target = pane,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-            ) {
-                when {
-                    viewModel.indexError != null -> SearchErrorState(
+            ) { visiblePane ->
+                when (visiblePane) {
+                    SearchPane.ERROR -> SearchErrorState(
                         message = viewModel.indexError ?: "",
                         onRetry = viewModel::retryIndex
                     )
 
-                    !viewModel.isIndexReady -> SearchLoadingState()
+                    SearchPane.LOADING -> SearchLoadingState()
 
-                    viewModel.query.isBlank() -> SearchHints(
+                    SearchPane.HINTS -> SearchHints(
                         onSuggestion = viewModel::onQueryChange
                     )
 
-                    viewModel.query.trim().length < 2 -> SearchMessage(
+                    SearchPane.SHORT_QUERY -> SearchMessage(
                         title = text.s("Ketik minimal 2 karakter", "Type at least 2 characters"),
                         message = text.s(
                             "Anda bisa mencari teks Arab, terjemahan Indonesia, atau referensi ayat seperti 2:255.",
@@ -178,12 +191,12 @@ fun SearchScreen(
                         )
                     )
 
-                    viewModel.results.isEmpty() && !viewModel.isSearching -> SearchMessage(
+                    SearchPane.NO_MATCHES -> SearchMessage(
                         title = text.s("Ayat tidak ditemukan", "Verse not found"),
                         message = text.s("Coba kata kunci lain atau periksa ejaan.", "Try another keyword or check the spelling.")
                     )
 
-                    else -> LazyColumn(
+                    SearchPane.RESULTS -> LazyColumn(
                         modifier = Modifier.fillMaxSize().imePadding(),
                         contentPadding = PaddingValues(bottom = LocalDockPadding.current)
                     ) {
@@ -192,7 +205,7 @@ fun SearchScreen(
                             key = { _, result -> "${result.surahNumber}:${result.ayahNumber}" },
                             contentType = { _, _ -> "search_result" }
                         ) { index, result ->
-                            AnimatedListItem(index = index) {
+                            AnimatedListItem(index = index, modifier = listChangeMotion()) {
                                 SearchResultRow(
                                     result = result,
                                     query = viewModel.query.trim(),

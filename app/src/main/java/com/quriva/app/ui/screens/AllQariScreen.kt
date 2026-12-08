@@ -64,6 +64,7 @@ import com.quriva.app.ui.components.countryLabel
 import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.theme.ArabicFontFamily
 import com.quriva.app.ui.localizeErrorMessage
+import com.quriva.app.ui.listChangeMotion
 import com.quriva.app.ui.theme.fade
 import java.text.NumberFormat
 import java.util.Locale
@@ -180,6 +181,7 @@ fun AllQariScreen(
                     items(items = state.items, key = { it.id }) { qari ->
                         DirectoryRow(
                             qari = qari,
+                            modifier = listChangeMotion(),
                             onClick = { onOpenQari(qari.id) }
                         )
                     }
@@ -247,7 +249,7 @@ private fun formatDirectoryCount(value: Int, english: Boolean): String =
     NumberFormat.getIntegerInstance(Locale.forLanguageTag(if (english) "en" else "id-ID")).format(value)
 
 @Composable
-private fun DirectoryRow(qari: QariSummary, onClick: () -> Unit) {
+private fun DirectoryRow(qari: QariSummary, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val flag = countryFlag(qari.countryCode)
     val country = countryLabel(qari.countryCode, LocalAppText.current.english)
@@ -258,7 +260,7 @@ private fun DirectoryRow(qari: QariSummary, onClick: () -> Unit) {
 
     EditorialCard(
         onClick = onClick,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp),
         radius = 20.dp,
@@ -271,6 +273,7 @@ private fun DirectoryRow(qari: QariSummary, onClick: () -> Unit) {
             QariPortrait(
                 name = qari.name,
                 portraitUrl = qari.portraitUrl,
+                transitionKey = "all-qari/${qari.id}",
                 size = 54.dp,
                 shape = RoundedCornerShape(18.dp)
             )

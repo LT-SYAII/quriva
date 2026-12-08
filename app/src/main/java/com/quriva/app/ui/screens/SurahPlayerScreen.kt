@@ -1,13 +1,11 @@
 package com.quriva.app.ui.screens
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,6 +63,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -76,6 +76,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.quriva.app.R
 import com.quriva.app.data.AppPreferences
 import com.quriva.app.data.ChapterAudio
@@ -97,6 +100,9 @@ import com.quriva.app.model.SurahDetail
 import com.quriva.app.ui.AppText
 import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.LocalReduceMotion
+import com.quriva.app.ui.PaneSwitch
+import com.quriva.app.ui.SectionVisibility
+import com.quriva.app.ui.interactiveClickable
 import com.quriva.app.ui.motionTween
 import com.quriva.app.ui.pressScale
 import com.quriva.app.ui.localizeErrorMessage
@@ -106,6 +112,7 @@ import com.quriva.app.ui.components.ActionIcon
 import com.quriva.app.ui.components.EditorialPill
 import com.quriva.app.ui.components.LocalReduceTransparency
 import com.quriva.app.ui.components.PageIconButton
+import com.quriva.app.ui.components.PlaybackBars
 import com.quriva.app.ui.components.QariPortrait
 import com.quriva.app.ui.components.countryFlag
 import com.quriva.app.ui.components.countryLabel
@@ -116,6 +123,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
@@ -172,7 +180,6 @@ private fun SurahPlayerContent(
     val text = LocalAppText.current
     val reduceMotion = LocalReduceMotion.current
     val scope = rememberCoroutineScope()
-    val listState = rememberLazyListState()
     val catalog by QariCatalogStore.state.collectAsStateWithLifecycle()
 
     val requested = requestedSurah.takeIf { it in 1..114 }
@@ -182,6 +189,7 @@ private fun SurahPlayerContent(
         if (requested != null && requested != viewSurah) viewSurah = requested
     }
     val displayNumber = viewSurah.takeIf { it in 1..114 } ?: activeSurah ?: 0
+    val listState = key(displayNumber) { rememberLazyListState() }
     val surahs = remember { QuranRepository.getSurahs(context) }
     val surahMeta = remember(displayNumber, surahs) {
         surahs.firstOrNull { it.number == displayNumber }
@@ -359,6 +367,26 @@ private fun SurahPlayerContent(
                 // Jump once, then animate for normal playback movement.
                 listState.scrollToItem(index, scrollOffset = -(viewport / 3))
                 lyricsPositioned = true
+            }
+        }
+    }
+
+    // Save from a settled verses viewport, after the initial jump to a bookmark or deep link.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, section, detail, activeAyah, followLyrics) {
+        val chapter = detail ?: return@LaunchedEffect
+        if (section != 1) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            snapshotFlow {
+                val layout = listState.layoutInfo
+                val items = layout.visibleItemsInfo
+                if (listState.isScrollInProgress || layout.totalItemsCount != chapter.ayahs.size ||
+                    (followLyrics && activeAyah > 0 && !lyricsPositioned)) return@snapshotFlow null
+                val focus = layout.viewportStartOffset + layout.viewportSize.height / 3
+                if (followLyrics && items.any { it.key == activeAyah }) activeAyah
+                else items.firstOrNull { it.offset + it.size > focus }?.key as? Int
+            }.filterNotNull().collect { ayah ->
+                prefs.saveLastRead(displayNumber, chapter.meta.latinName, ayah, chapter.ayahs.size)
             }
         }
     }
@@ -647,6 +675,7 @@ private fun SurahPlayerContent(
                 if (visibleSection == 0) {
                     PlayerCoverPane(
                         displayNumber = displayNumber,
+                        playing = isPlayingThisSurah && audioPlayer.isPlaying,
                         surahName = surahMeta?.latinName.orEmpty(),
                         surahArabic = surahMeta?.nameArabic.orEmpty(),
                         qariName = qariName,
@@ -851,13 +880,7 @@ private fun SurahPlayerContent(
 @Composable
 private fun PlayerPaneLayout(section: Int, controls: @Composable () -> Unit, content: @Composable (Int) -> Unit) {
     val pane: @Composable () -> Unit = {
-        Crossfade(
-            targetState = section,
-            modifier = Modifier.fillMaxSize(),
-            animationSpec = motionTween(200),
-            label = "coverOrVerses",
-            content = content
-        )
+        PaneSwitch(section, Modifier.fillMaxSize(), content)
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // On a landscape phone the transport would otherwise take up the entire verses viewport.
@@ -974,6 +997,7 @@ private fun PlayerSectionSwitch(
 @Composable
 private fun PlayerCoverPane(
     displayNumber: Int,
+    playing: Boolean,
     surahName: String,
     surahArabic: String,
     qariName: String,
@@ -999,8 +1023,12 @@ private fun PlayerCoverPane(
         ) {
             val mat = (maxWidth * 0.105f).coerceIn(20.dp, 34.dp)
             val artSize = (maxWidth - mat * 2).coerceAtLeast(0.dp)
+            val artScale = animateFloatAsState(if (playing) 1f else 0.96f, motionTween(320), label = "coverScale")
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().graphicsLayer {
+                    scaleX = artScale.value
+                    scaleY = artScale.value
+                },
                 shape = RoundedCornerShape(30.dp),
                 color = colors.surfaceVariant,
                 border = BorderStroke(1.dp, colors.outlineVariant)
@@ -1216,7 +1244,7 @@ private fun PlayerBottomBar(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            if (isBuffering) {
+            SectionVisibility(isBuffering) {
                 Surface(
                     shape = CircleShape,
                     color = colors.surfaceVariant,
@@ -1375,6 +1403,9 @@ private fun LyricRow(
 ) {
     val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
+    val arabic = remember(ayah.arabic, tajweedMarkup, colors.onBackground) {
+        tajweedMarkup?.let { parseTajweed(it, colors.onBackground) } ?: AnnotatedString(ayah.arabic)
+    }
     val contentAlpha by animateFloatAsState(
         targetValue = when {
             active -> 1f
@@ -1388,8 +1419,8 @@ private fun LyricRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = if (active) 14.dp else 10.dp),
+            .interactiveClickable(pressedScale = 0.99f, onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
@@ -1402,15 +1433,13 @@ private fun LyricRow(
                     modifier = Modifier.align(Alignment.Center),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "●",
-                        fontSize = 7.sp,
-                        color = colors.onBackground
-                    )
-                    Spacer(Modifier.width(6.dp))
+                    if (playing) {
+                        PlaybackBars(colors.onBackground, Modifier.size(13.dp))
+                        Spacer(Modifier.width(7.dp))
+                    }
                     Text(
                         text = if (playing) {
-                            text.s("SEDANG DIBACA", "NOW RECITING")
+                            text.s("SEDANG DIBACA · ${ayah.numberInSurah}", "NOW RECITING · ${ayah.numberInSurah}")
                         } else {
                             text.s("AYAT ", "VERSE ") + ayah.numberInSurah
                         },
@@ -1438,7 +1467,7 @@ private fun LyricRow(
             }
         }
         Text(
-            text = tajweedMarkup?.let { parseTajweed(it, colors.onBackground) } ?: AnnotatedString(ayah.arabic),
+            text = arabic,
             modifier = Modifier.fillMaxWidth(),
             fontFamily = ArabicFontFamily,
             fontSize = arabicSize.sp,
@@ -1446,11 +1475,10 @@ private fun LyricRow(
             textAlign = TextAlign.Center,
             color = colors.onBackground.copy(alpha = contentAlpha)
         )
-        if (active && showTranslation && !translation.isNullOrBlank()) {
-            Spacer(Modifier.height(8.dp))
+        SectionVisibility(active && showTranslation && !translation.isNullOrBlank()) {
             Text(
-                text = translation,
-                modifier = Modifier.fillMaxWidth(),
+                text = translation.orEmpty(),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 fontSize = translationSize.sp,
                 lineHeight = (translationSize * 1.55f).sp,

@@ -1,6 +1,7 @@
 package com.quriva.app.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -31,20 +32,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quriva.app.R
 import com.quriva.app.ui.LocalAppText
+import com.quriva.app.ui.SectionVisibility
+import com.quriva.app.ui.motionTween
 import com.quriva.app.ui.pressScale
 import com.quriva.app.ui.theme.DisplayFontFamily
 
@@ -173,18 +180,21 @@ fun EditorialPill(
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = CircleShape
-    val color = if (selected) colors.onSurface else colors.surfaceVariant
-    val contentColor = if (selected) colors.surface else colors.onSurfaceVariant
-    val border = if (selected) null else BorderStroke(1.dp, colors.outlineVariant)
+    val selection = animateFloatAsState(if (selected) 1f else 0f, motionTween(200), label = "filterSelection")
     val label: @Composable () -> Unit = {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = contentColor,
-            maxLines = 1
-        )
+        Box(contentAlignment = Alignment.Center) {
+            val padding = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+            val style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium)
+            Text(text, padding, color = colors.onSurfaceVariant, style = style, maxLines = 1)
+            // Reveal fill and lettering together so the label keeps its contrast through the wipe.
+            Box(Modifier.matchParentSize().clearAndSetSemantics {}.drawWithContent {
+                val width = size.width * selection.value
+                val left = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
+                clipRect(left = left, right = left + width) { this@drawWithContent.drawContent() }
+            }.background(colors.onSurface), contentAlignment = Alignment.Center) {
+                Text(text, padding, color = colors.surface, style = style, maxLines = 1)
+            }
+        }
     }
 
     if (onClick != null) {
@@ -195,17 +205,15 @@ fun EditorialPill(
             interactionSource = interaction,
             modifier = modifier.pressScale(interaction, 0.95f),
             shape = shape,
-            color = color,
-            contentColor = contentColor,
-            border = border
+            color = colors.surfaceVariant,
+            border = BorderStroke(1.dp, colors.outlineVariant)
         ) { label() }
     } else {
         Surface(
             modifier = modifier,
             shape = shape,
-            color = color,
-            contentColor = contentColor,
-            border = border
+            color = colors.surfaceVariant,
+            border = BorderStroke(1.dp, colors.outlineVariant)
         ) { label() }
     }
 }
@@ -233,7 +241,7 @@ fun EditorialSearchField(
             Icon(painterResource(R.drawable.ic_search), null, Modifier.size(19.dp), colors.onSurfaceVariant)
         },
         trailingIcon = {
-            if (value.isNotEmpty()) {
+            SectionVisibility(value.isNotEmpty()) {
                 IconButton(onClick = { onValueChange("") }) {
                     Icon(
                         painterResource(R.drawable.ic_close), text.s("Hapus pencarian", "Clear search"),

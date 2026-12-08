@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -54,11 +56,11 @@ import com.quriva.app.R
 import com.quriva.app.data.AppPreferences
 import com.quriva.app.data.IslamicCalendar
 import com.quriva.app.data.QariCollection
-import com.quriva.app.data.SurahAudioPlayer
 import com.quriva.app.data.isUsableQariPhoto
 import com.quriva.app.ui.HomeViewModel
 import com.quriva.app.ui.HomeViewModelFactory
 import com.quriva.app.ui.LocalAppText
+import com.quriva.app.ui.AnimatedListItem
 import com.quriva.app.ui.localizeErrorMessage
 import com.quriva.app.ui.ProgressViewModel
 import com.quriva.app.ui.StreakStats
@@ -85,7 +87,7 @@ private data class HomeShortcut(
 @Composable
 fun HomeScreen(
     prefs: AppPreferences,
-    audioPlayer: SurahAudioPlayer,
+    onOpenReading: (Int, Int) -> Unit,
     onOpenBaca: () -> Unit,
     onOpenQari: (String) -> Unit,
     onOpenAllQari: () -> Unit,
@@ -109,8 +111,8 @@ fun HomeScreen(
         qariState.featured.ifEmpty { qariState.all }
             .filter { isUsableQariPhoto(it.qari.portraitUrl) }
     }
-    val hijriLabel = remember(prefs.hijriAdjustment) {
-        IslamicCalendar.hijriLabel(IslamicCalendar.today(prefs.hijriAdjustment))
+    val hijriLabel = remember(prefs.hijriAdjustment, text.english) {
+        IslamicCalendar.hijriLabel(IslamicCalendar.today(prefs.hijriAdjustment), text.english)
     }
     val greeting = remember(text) {
         when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
@@ -147,25 +149,10 @@ fun HomeScreen(
                 )
             }
 
-            item(key = "streak") {
-                StreakHomeCard(
-                    stats = stats,
-                    onOpen = onOpenProgress,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .padding(top = 18.dp)
-                )
-            }
-
-            item(key = "shortcuts") {
-                ShortcutGrid(
-                    shortcuts = shortcuts,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .padding(top = 20.dp)
-                )
+            item(key = "reading") {
+                AnimatedListItem(index = 0) {
+                    ContinueReadingCard(lastRead = prefs.lastRead, onOpen = onOpenReading)
+                }
             }
 
             item(key = "qari_header") {
@@ -180,11 +167,7 @@ fun HomeScreen(
 
             if (qaris.isEmpty() && qariState.loading) {
                 item(key = "qari_skeleton") {
-                    QariGridSkeleton(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
-                    )
+                    QariShelfSkeleton()
                 }
             } else if (qaris.isEmpty()) {
                 item(key = "qari_empty") {
@@ -198,15 +181,23 @@ fun HomeScreen(
                     )
                 }
             } else {
-                item(key = "qari_grid") {
-                    QariGrid(
-                        qaris = qaris.take(12),
-                        onOpenQari = onOpenQari,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
-                    )
+                item(key = "qari_shelf") {
+                    QariShelf(qaris = qaris.take(12), onOpenQari = onOpenQari)
                 }
+            }
+
+            item(key = "shortcuts") {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                    EditorialHeading(title = text.s("Pustaka", "Library"), modifier = Modifier.padding(top = 24.dp, bottom = 12.dp))
+                    ShortcutGrid(shortcuts = shortcuts)
+                }
+            }
+
+            item(key = "streak") {
+                StreakHomeCard(
+                    stats = stats, onOpen = onOpenProgress,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 20.dp)
+                )
             }
 
             item(key = "credit") {
@@ -272,22 +263,18 @@ private fun HomeTopBar(
             }
             PageIconButton(R.drawable.ic_tune, text.s("Pengaturan aplikasi", "App settings"), onOpenSettings)
         }
-        Spacer(Modifier.height(22.dp))
-        Text(
-            text = text.s("Dengarkan dengan tenang.", "Listen with calm."),
-            modifier = Modifier.semantics { heading() },
-            style = DisplaySerifStyle.copy(fontSize = 32.sp, lineHeight = 40.sp),
-            color = colors.onBackground,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.height(14.dp))
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
-                text = text.s("Pilih qari, lalu buka 114 surah.", "Choose a reciter, then open 114 surahs."),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-                modifier = Modifier.weight(1f)
+                text = text.s("Tilawah hari ini", "Today’s recitation"),
+                modifier = Modifier.padding(end = 12.dp).semantics { heading() },
+                style = DisplaySerifStyle.copy(fontSize = 28.sp, lineHeight = 34.sp),
+                color = colors.onBackground
             )
             Surface(
                 shape = CircleShape,
@@ -302,6 +289,7 @@ private fun HomeTopBar(
                 )
             }
         }
+        Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -325,9 +313,11 @@ private fun StreakHomeCard(
     val today = week.lastOrNull()
     val todayActive = today != null && (today.readCount + today.playCount) > 0
 
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onOpen,
-        modifier = modifier,
+        interactionSource = interaction,
+        modifier = modifier.pressScale(interaction),
         shape = RoundedCornerShape(26.dp),
         color = colors.surfaceVariant,
         border = BorderStroke(1.dp, colors.outlineVariant)
@@ -498,8 +488,7 @@ private fun QariSectionHeader(
     val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
     EditorialHeading(
-        title = text.s("Qari", "Reciters"),
-        subtitle = text.s("Foto asli dari Way2Quran", "Real photos from Way2Quran"),
+        title = text.s("Qari pilihan", "Featured reciters"),
         modifier = modifier
     ) {
         Row(
@@ -526,42 +515,30 @@ private fun QariSectionHeader(
 }
 
 @Composable
-private fun QariGrid(
+private fun QariShelf(
     qaris: List<QariCollection>,
-    onOpenQari: (String) -> Unit,
-    modifier: Modifier = Modifier
+    onOpenQari: (String) -> Unit
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        qaris.chunked(2).forEach { rowItems ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                rowItems.forEach { collection ->
-                    QariGridCard(
-                        collection = collection,
-                        onClick = { onOpenQari(collection.qari.id) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                if (rowItems.size == 1) {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-            }
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        items(qaris, key = { it.qari.id }) { collection ->
+            QariShelfCard(collection, onClick = { onOpenQari(collection.qari.id) })
         }
     }
 }
 
 @Composable
-private fun QariGridCard(
+private fun QariShelfCard(
     collection: QariCollection,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val recitation = collection.preferredRecitation
     val coverage = recitation?.surahCount ?: 0
-    val country = countryLabel(collection.qari.countryCode, LocalAppText.current.english)
+    val text = LocalAppText.current
+    val country = countryLabel(collection.qari.countryCode, text.english)
     val flag = countryFlag(collection.qari.countryCode)
     val meta = buildList {
         if (flag != null) add(flag)
@@ -569,37 +546,31 @@ private fun QariGridCard(
         recitation?.riwayah?.name?.let { add(it) }
     }.joinToString(" · ")
 
-    val interaction = remember { MutableInteractionSource() }
-    Surface(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = 188.dp).pressScale(interaction),
-        interactionSource = interaction,
-        shape = RoundedCornerShape(24.dp),
-        color = colors.surfaceVariant,
-        border = BorderStroke(1.dp, colors.outlineVariant)
+    Column(
+        Modifier.width(146.dp).clip(RoundedCornerShape(16.dp)).interactiveClickable(
+            onClickLabel = text.s("Buka profil qari", "Open reciter profile"), onClick = onClick
+        )
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                QariPortrait(
-                    name = collection.qari.name,
-                    portraitUrl = collection.qari.portraitUrl,
-                    size = 78.dp
-                )
-                Spacer(Modifier.weight(1f))
+        Box {
+            QariPortrait(
+                name = collection.qari.name, portraitUrl = collection.qari.portraitUrl,
+                transitionKey = "home/${collection.qari.id}",
+                size = 146.dp, shape = RoundedCornerShape(16.dp)
+            )
+            if (coverage > 0) {
                 Surface(
-                    shape = CircleShape,
-                    color = colors.onBackground.fade(0.08f)
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(7.dp),
+                    shape = CircleShape, color = colors.surface
                 ) {
                     Text(
-                        text = if (coverage > 0) coverage.toString() + "/114" else "—",
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        text = "$coverage/114", modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.onBackground
+                        color = colors.onSurface
                     )
                 }
             }
-            Spacer(Modifier.height(13.dp))
+        }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 8.dp)) {
             Text(
                 text = collection.qari.name,
                 style = MaterialTheme.typography.titleMedium,
@@ -623,50 +594,14 @@ private fun QariGridCard(
 }
 
 @Composable
-private fun QariGridSkeleton(modifier: Modifier = Modifier) {
+private fun QariShelfSkeleton() {
     val colors = MaterialTheme.colorScheme
-    val placeholder = colors.surfaceVariant
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        repeat(3) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                repeat(2) {
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(188.dp),
-                        shape = RoundedCornerShape(24.dp),
-                        color = placeholder,
-                        border = BorderStroke(1.dp, colors.outlineVariant)
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .size(78.dp)
-                                    .clip(CircleShape)
-                                    .background(colors.onBackground.fade(0.06f))
-                            )
-                            Spacer(Modifier.height(16.dp))
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(0.8f)
-                                    .height(14.dp)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(colors.onBackground.fade(0.06f))
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(0.55f)
-                                    .height(10.dp)
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(colors.onBackground.fade(0.04f))
-                            )
-                        }
-                    }
-                }
+    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        items(3) {
+            Column {
+                Spacer(Modifier.size(146.dp).background(colors.surfaceVariant, RoundedCornerShape(16.dp)))
+                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.width(100.dp).height(14.dp).background(colors.surfaceVariant, CircleShape))
             }
         }
     }

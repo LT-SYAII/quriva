@@ -83,6 +83,8 @@ import com.quriva.app.ui.components.EditorialPill
 import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.island.OverlayPermission
 import com.quriva.app.ui.LocalAppText
+import com.quriva.app.ui.SectionVisibility
+import com.quriva.app.ui.animateSectionSize
 import com.quriva.app.ui.localizeErrorMessage
 import com.quriva.app.ui.theme.ArabicFontFamily
 import com.quriva.app.ui.theme.fade
@@ -856,7 +858,7 @@ fun SettingsScreen(
                                 )
                             }
                         }
-                        if (prefs.floatingIslandEnabled && overlayGranted) {
+                        SectionVisibility(prefs.floatingIslandEnabled && overlayGranted) {
                             SettingsSwitchRow(
                                 title = text.s("Tampilkan saat dijeda", "Show when paused"),
                                 subtitle = text.s("Island tetap terlihat saat audio dijeda", "Keep the island visible while audio is paused"),
@@ -1076,7 +1078,7 @@ private fun SettingsCard(
 ) {
     val colors = MaterialTheme.colorScheme
     EditorialCard(radius = 22.dp) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.animateSectionSize().padding(16.dp)) {
             Text(
                 title,
                 style = MaterialTheme.typography.titleMedium,
@@ -1181,10 +1183,10 @@ private fun PreviewCard(prefs: AppPreferences) {
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-            if (prefs.showTranslation) {
-                Spacer(Modifier.height(10.dp))
+            SectionVisibility(prefs.showTranslation) {
                 Text(
                     text = text.s("Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.", "In the name of Allah, the Most Gracious, the Most Merciful."),
+                    modifier = Modifier.padding(top = 10.dp),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontSize = prefs.translationSize.sp,
                         lineHeight = (prefs.translationSize * 1.6f).sp

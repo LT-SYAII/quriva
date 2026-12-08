@@ -64,7 +64,8 @@ object QuranRepository {
                     ayahCount = o.getInt("ayahCount"),
                     bismillah = o.optBoolean("bismillah", false),
                     pageStart = o.optInt("pageStart", 1),
-                    pageEnd = o.optInt("pageEnd", 1)
+                    pageEnd = o.optInt("pageEnd", 1),
+                    translationEn = o.optString("translationEn", o.optString("translation"))
                 )
             }
             surahIndex = result

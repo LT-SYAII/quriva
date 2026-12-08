@@ -60,6 +60,7 @@ import com.quriva.app.ui.components.EditorialPill
 import com.quriva.app.ui.components.EditorialSearchField
 import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.AnimatedListItem
+import com.quriva.app.ui.listChangeMotion
 import com.quriva.app.ui.interactiveClickable
 import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.theme.ArabicFontFamily
@@ -148,7 +149,7 @@ fun BookmarksScreen(
                         key = { _, bookmark -> "${bookmark.surahNumber}:${bookmark.ayahNumber}" },
                         contentType = { _, _ -> "bookmark" }
                     ) { index, bookmark ->
-                        AnimatedListItem(index = index) {
+                        AnimatedListItem(index = index, modifier = listChangeMotion()) {
                             BookmarkRow(
                                 bookmark = bookmark,
                                 onClick = { onOpenAyah(bookmark.surahNumber, bookmark.ayahNumber) },
