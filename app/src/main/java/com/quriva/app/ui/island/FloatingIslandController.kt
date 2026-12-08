@@ -2,7 +2,6 @@ package com.quriva.app.ui.island
 
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.work.WorkInfo
@@ -47,6 +46,7 @@ internal class FloatingIslandController(
     val state: StateFlow<FloatingIslandState> = _state.asStateFlow()
 
     private val surahNames = mutableMapOf<Int, String>()
+    private val surahArabicNames = mutableMapOf<Int, String>()
     private var lastWorkInfos: List<WorkInfo> = emptyList()
     private var download: IslandActivity.Downloading? = null
     private var expanded = false
@@ -82,7 +82,10 @@ internal class FloatingIslandController(
             val names = withContext(Dispatchers.IO) {
                 runCatching { QuranRepository.getSurahs(context) }.getOrDefault(emptyList())
             }
-            names.forEach { surahNames[it.number] = it.latinName }
+            names.forEach {
+                surahNames[it.number] = it.latinName
+                surahArabicNames[it.number] = it.nameArabic
+            }
             download = lastWorkInfos.toDownloadActivity()
             evaluate()
         }
@@ -145,7 +148,7 @@ internal class FloatingIslandController(
     private fun show() {
         if (showing) return
         if (!OverlayPermission.canDraw(context)) return
-        showing = window.show(appearance = prefs.toAppearance(context))
+        showing = window.show(appearance = prefs.toAppearance())
         if (!showing) return
         window.render(_state.value)
         renderJob = scope.launch {
@@ -191,7 +194,10 @@ internal class FloatingIslandController(
             durationMs = duration,
             ayahNumber = extras.getInt(SurahAudioPlayer.EXTRA_AYAH, 0),
             ayahCount = player.mediaItemCount,
-            reciterId = reciterId
+            reciterId = reciterId,
+            surahArabicName = surahArabicNames[surah].orEmpty(),
+            canPrevious = player.hasPreviousMediaItem(),
+            canNext = player.hasNextMediaItem()
         )
     }
 
@@ -244,7 +250,25 @@ internal class FloatingIslandController(
         if (player.hasNextMediaItem()) player.seekToNextMediaItem()
     }
 
-    override fun onOpenApp() = openApp(route = null)
+    override fun onSeekTo(fraction: Float) {
+        val duration = player.duration
+        if (duration != C.TIME_UNSET && duration > 0L) {
+            player.seekTo((duration * fraction.coerceIn(0f, 1f)).toLong())
+        }
+        publish()
+    }
+
+    override fun onOpenApp() {
+        val extras = player.currentMediaItem?.mediaMetadata?.extras
+        val surah = extras?.getInt(SurahAudioPlayer.EXTRA_SURAH, 0) ?: 0
+        val ayah = extras?.getInt(SurahAudioPlayer.EXTRA_AYAH, 0) ?: 0
+        val route = if (surah in 1..114) {
+            "player?requestedSurah=$surah&requestedAyah=${ayah.coerceAtLeast(0)}"
+        } else {
+            null
+        }
+        openApp(route = route)
+    }
 
     override fun onOpenDownloads() = openApp(route = "audio-downloads")
 
@@ -261,18 +285,10 @@ internal class FloatingIslandController(
     }
 }
 
-private fun AppPreferences.toAppearance(context: Context): FloatingIslandAppearance {
-    val darkTheme = when (themeMode) {
-        "light" -> false
-        "dark" -> true
-        else -> (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
-    }
-    return FloatingIslandAppearance(
+private fun AppPreferences.toAppearance(): FloatingIslandAppearance =
+    FloatingIslandAppearance(
         english = uiLanguage == "en",
         reduceMotion = reduceMotion,
-        darkTheme = darkTheme,
         highContrast = highContrast,
         largeText = largeControls
     )
-}

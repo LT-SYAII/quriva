@@ -24,7 +24,10 @@ sealed interface IslandActivity {
         val durationMs: Long,
         val ayahNumber: Int,
         val ayahCount: Int,
-        val reciterId: Int = 0
+        val reciterId: Int = 0,
+        val surahArabicName: String = "",
+        val canPrevious: Boolean = false,
+        val canNext: Boolean = false
     ) : IslandActivity {
         override val id: String get() = "now-playing"
 
