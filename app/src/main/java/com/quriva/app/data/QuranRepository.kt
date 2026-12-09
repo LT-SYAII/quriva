@@ -110,6 +110,18 @@ object QuranRepository {
         return getSearchIndex(context).size
     }
 
+    private fun parseVerseReference(query: String): Pair<Int, Int>? {
+        val match = verseReferenceRegex.matchEntire(query.trim()) ?: return null
+        return match.groupValues[1].toInt() to match.groupValues[2].toInt()
+    }
+
+    /** Submitting a reference from the keyboard does not need the full search index. */
+    fun validVerseReference(context: Context, query: String): Pair<Int, Int>? {
+        val reference = parseVerseReference(query) ?: return null
+        val chapter = getSurahs(context).firstOrNull { it.number == reference.first } ?: return null
+        return reference.takeIf { it.second in 1..chapter.ayahCount }
+    }
+
     /**
      * Searches the whole Quran offline. Arabic matching ignores harakat and
      * common letter variants; Indonesian matching is case-insensitive.
@@ -119,10 +131,9 @@ object QuranRepository {
         if (query.length < 2) return SearchResponse(emptyList(), 0)
 
         val index = getSearchIndex(context)
-        val reference = verseReferenceRegex.matchEntire(query)
+        val reference = parseVerseReference(query)
         if (reference != null) {
-            val surah = reference.groupValues[1].toIntOrNull() ?: 0
-            val ayah = reference.groupValues[2].toIntOrNull() ?: 0
+            val (surah, ayah) = reference
             val match = index.firstOrNull {
                 it.result.surahNumber == surah && it.result.ayahNumber == ayah
             }

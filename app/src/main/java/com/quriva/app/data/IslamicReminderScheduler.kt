@@ -72,7 +72,11 @@ class ThursdayNightWorker(context: Context, params: WorkerParameters) : Coroutin
         val p = AppPreferences(applicationContext)
         if (!p.thursdayNightReminder) return Result.success()
         IslamicReminderScheduler.scheduleThursdayNight(applicationContext, append = true)
-        NotificationCenter.notifyIslamicEvent(applicationContext, "Malam Jumat", "Malam Jumat telah dimulai. Siapkan waktu untuk Al-Kahf, selawat, dan doa.", 5_001)
+        val english = p.uiLanguage == "en"
+        NotificationCenter.notifyIslamicEvent(applicationContext,
+            if (english) "Thursday evening" else "Malam Jumat",
+            if (english) "Set aside time for Al-Kahf, salawat and du'a." else "Malam Jumat telah dimulai. Siapkan waktu untuk Al-Kahf, selawat, dan doa.",
+            5_001)
         return Result.success()
     }
 }
@@ -85,14 +89,19 @@ class IslamicEventWorker(context: Context, params: WorkerParameters) : Coroutine
             IslamicReminderScheduler.scheduleEvents(applicationContext, append = true)
         }
         val now = System.currentTimeMillis()
+        val english = p.uiLanguage == "en"
         val sent = applicationContext.getSharedPreferences("quriva_event_sent", Context.MODE_PRIVATE)
         IslamicCalendar.upcoming(p.hijriAdjustment, 50).forEach { upcoming ->
-            val days = TimeUnit.MILLISECONDS.toDays((upcoming.targetMillis - now).coerceAtLeast(0))
+            val days = IslamicCalendar.calendarDaysUntil(now, upcoming.targetMillis)
             if (days in setOf(0L, 1L, 7L)) {
                 val key = "${upcoming.event.id}-${upcoming.hijriYear}-$days"
                 if (!sent.getBoolean(key, false)) {
-                    val text = if (days == 0L) "Hari ini" else "$days hari lagi"
-                    if (NotificationCenter.notifyIslamicEvent(applicationContext, upcoming.event.name, text, key.hashCode()))
+                    val text = when (days) {
+                        0L -> if (english) "Today" else "Hari ini"
+                        1L -> if (english) "Tomorrow" else "Besok"
+                        else -> if (english) "In $days days" else "$days hari lagi"
+                    }
+                    if (NotificationCenter.notifyIslamicEvent(applicationContext, upcoming.event.displayName(english), text, key.hashCode()))
                         sent.edit().putBoolean(key, true).apply()
                 }
             }

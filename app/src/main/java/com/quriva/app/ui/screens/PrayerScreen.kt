@@ -1,6 +1,5 @@
 package com.quriva.app.ui.screens
 
-import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.theme.fade
 
@@ -19,6 +18,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.quriva.app.ui.SectionVisibility
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.quriva.app.ui.animateSectionSize
 import androidx.compose.animation.core.animateFloatAsState
 import com.quriva.app.ui.motionTween
@@ -29,7 +29,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -42,7 +41,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -116,8 +114,11 @@ import java.util.TimeZone
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+private enum class PrayerTab { TODAY, QIBLA, SETTINGS }
+
 @Composable
 fun PrayerScreen(prefs: AppPreferences, onBack: () -> Unit) {
+    var tab by rememberSaveable { mutableStateOf(PrayerTab.TODAY) }
     val context = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -193,17 +194,19 @@ fun PrayerScreen(prefs: AppPreferences, onBack: () -> Unit) {
             containerColor = colors.surface.fade(0f),
             topBar = {
                 FeatureTopBar(
+                    FeatureArea.WORSHIP,
                     title = text.s("Jadwal Salat", "Prayer schedule"),
                     subtitle = "${city.name} · ${method.displayLabel(text.english)}",
                     onBack = onBack
                 )
             }
         ) { padding ->
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = LocalDockPadding.current)
-            ) {
-                item(key = "prayer-hero") {
+            SectionedList(
+                tabs = listOf(PrayerTab.TODAY to text.s("Hari ini", "Today"),
+                    PrayerTab.QIBLA to text.s("Kiblat", "Qibla"), PrayerTab.SETTINGS to text.s("Pengaturan", "Settings")),
+                selected = tab, onSelect = { tab = it }, modifier = Modifier.padding(top = padding.calculateTopPadding())
+            ) { section ->
+                if (section == PrayerTab.TODAY) item(key = "prayer-hero") {
                     NextPrayerHero(
                         city = city,
                         next = next,
@@ -213,7 +216,7 @@ fun PrayerScreen(prefs: AppPreferences, onBack: () -> Unit) {
                     Spacer(Modifier.height(14.dp))
                 }
 
-                item(key = "prayer-schedule") {
+                if (section == PrayerTab.TODAY) item(key = "prayer-schedule") {
                     DayScheduleCard(
                         times = schedule.times,
                         next = next,
@@ -223,7 +226,7 @@ fun PrayerScreen(prefs: AppPreferences, onBack: () -> Unit) {
                     Spacer(Modifier.height(14.dp))
                 }
 
-                item(key = "prayer-settings") {
+                if (section == PrayerTab.SETTINGS) item(key = "prayer-settings") {
                     PrayerSettingsCard(
                         prefs = prefs,
                         city = city,
@@ -248,12 +251,12 @@ fun PrayerScreen(prefs: AppPreferences, onBack: () -> Unit) {
                     Spacer(Modifier.height(14.dp))
                 }
 
-                item(key = "prayer-qibla") {
+                if (section == PrayerTab.QIBLA) item(key = "prayer-qibla") {
                     QiblaCard(city = city)
                     Spacer(Modifier.height(14.dp))
                 }
 
-                item(key = "prayer-reminders") {
+                if (section == PrayerTab.SETTINGS) item(key = "prayer-reminders") {
                     PrayerReminderCard(
                         prefs = prefs,
                         notificationAccess = notificationAccess,
@@ -298,7 +301,7 @@ fun PrayerScreen(prefs: AppPreferences, onBack: () -> Unit) {
                     Spacer(Modifier.height(14.dp))
                 }
 
-                item(key = "prayer-worship") {
+                if (section == PrayerTab.TODAY) item(key = "prayer-worship") {
                     WorshipTrackerCard(prefs = prefs)
                     Spacer(Modifier.height(10.dp))
                     Text(

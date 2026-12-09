@@ -16,7 +16,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -29,7 +28,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -80,10 +78,13 @@ import com.quriva.app.data.UpdateRepository
 import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.components.EditorialHeading
 import com.quriva.app.ui.components.EditorialPill
-import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.island.OverlayPermission
 import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.SectionVisibility
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import com.quriva.app.ui.animateSectionSize
 import com.quriva.app.ui.localizeErrorMessage
 import com.quriva.app.ui.theme.ArabicFontFamily
@@ -96,6 +97,8 @@ import kotlin.math.roundToInt
 private const val PREVIEW_BISMILLAH = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ"
 
 private enum class NotificationPermissionAction { ENABLE_REMINDER, SEND_TEST }
+
+private enum class SettingsTab { READING, DISPLAY, AUDIO, REMINDERS, APP }
 
 @Composable
 fun SettingsScreen(
@@ -356,61 +359,24 @@ fun SettingsScreen(
                 )
         ) {
             FeatureTopBar(
+                FeatureArea.APP,
                 title = text.s("Pengaturan aplikasi", "App settings"),
                 subtitle = text.s("Bacaan, tampilan, pengingat, dan backup", "Reading, display, reminders, and backup"),
                 onBack = onBack
             )
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = 20.dp,
-                    end = 20.dp,
-                    top = 8.dp,
-                    bottom = LocalDockPadding.current
-                )
-            ) {
-                item(key = "hero") {
-                    EditorialCard(radius = 26.dp, tint = 0.18f) {
-                        Row(
-                            modifier = Modifier.padding(20.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = colors.onSurface.fade(0.08f)
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_tune),
-                                    contentDescription = null,
-                                    tint = colors.onSurface,
-                                    modifier = Modifier.padding(12.dp).size(21.dp)
-                                )
-                            }
-                            Spacer(Modifier.width(13.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    text.s("Sesuaikan Quriva", "Customize Quriva"),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.onSurface
-                                )
-                                Spacer(Modifier.height(3.dp))
-                                Text(
-                                    text.s(
-                                        "Perubahan langsung tersimpan di perangkat ini.",
-                                        "Changes are saved on this device immediately."
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(22.dp))
-                }
-
-                item(key = "appearance-heading") {
+            var tab by rememberSaveable { mutableStateOf(SettingsTab.READING) }
+            SectionedList(
+                tabs = listOf(
+                    SettingsTab.READING to text.s("Bacaan", "Reading"),
+                    SettingsTab.DISPLAY to text.s("Tampilan", "Display"),
+                    SettingsTab.AUDIO to "Audio",
+                    SettingsTab.REMINDERS to text.s("Pengingat", "Reminders"),
+                    SettingsTab.APP to text.s("Aplikasi", "App")
+                ),
+                selected = tab, onSelect = { tab = it }
+            ) { section ->
+                if (section == SettingsTab.DISPLAY) item(key = "appearance-heading") {
                     EditorialHeading(
                         title = text.s("Tampilan", "Appearance"),
                         subtitle = text.s("Mode warna dan kenyamanan membaca", "Color mode and reading comfort")
@@ -418,7 +384,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                 }
 
-                item(key = "theme") {
+                if (section == SettingsTab.DISPLAY) item(key = "theme") {
                     SettingsCard(title = text.s("Mode tampilan", "Display mode")) {
                         Row(
                             modifier = Modifier
@@ -442,7 +408,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                 }
 
-                item(key = "reading-heading") {
+                if (section == SettingsTab.READING) item(key = "reading-heading") {
                     Spacer(Modifier.height(12.dp))
                     EditorialHeading(
                         title = text.s("Bacaan", "Reading"),
@@ -451,7 +417,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                 }
 
-                item(key = "reading-sizes") {
+                if (section == SettingsTab.READING) item(key = "reading-sizes") {
                     SettingsCard(title = text.s("Ukuran teks", "Text size")) {
                         SettingValueRow(
                             title = text.s("Teks Arab", "Arabic text"),
@@ -487,7 +453,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                 }
 
-                item(key = "translation") {
+                if (section == SettingsTab.READING) item(key = "translation") {
                     SettingsCard(title = text.s("Terjemahan", "Translation")) {
                         Row(
                             modifier = Modifier
@@ -533,7 +499,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                 }
 
-                item(key = "reading-toggles") {
+                if (section == SettingsTab.READING) item(key = "reading-toggles") {
                     SettingsCard(title = text.s("Tampilan bacaan", "Reading display")) {
                         SettingsSwitchRow(
                             title = text.s("Kata per kata", "Word by word"),
@@ -563,12 +529,12 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                 }
 
-                item(key = "preview") {
+                if (section == SettingsTab.READING) item(key = "preview") {
                     PreviewCard(prefs)
                     Spacer(Modifier.height(10.dp))
                 }
 
-                item(key = "accessibility-heading") {
+                if (section == SettingsTab.DISPLAY) item(key = "accessibility-heading") {
                     Spacer(Modifier.height(12.dp))
                     EditorialHeading(
                         title = text.s("Aksesibilitas", "Accessibility"),
@@ -577,7 +543,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                 }
 
-                item(key = "accessibility") {
+                if (section == SettingsTab.DISPLAY) item(key = "accessibility") {
                     SettingsCard(title = text.s("Preferensi aksesibilitas", "Accessibility preferences")) {
                         SettingsSwitchRow(
                             title = text.s("Kontras tinggi", "High contrast"),
@@ -607,7 +573,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                 }
 
-                item(key = "reminder-heading") {
+                if (section == SettingsTab.REMINDERS) item(key = "reminder-heading") {
                     Spacer(Modifier.height(12.dp))
                     EditorialHeading(
                         title = text.s("Pengingat harian", "Daily reminder"),
@@ -616,7 +582,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                 }
 
-                item(key = "reminder") {
+                if (section == SettingsTab.REMINDERS) item(key = "reminder") {
                     SettingsCard(title = text.s("Notifikasi baca harian", "Daily reading notifications")) {
                         SettingsSwitchRow(
                             title = text.s("Aktifkan pengingat", "Enable reminder"),
@@ -739,7 +705,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                 }
 
-                item(key = "language-heading") {
+                if (section == SettingsTab.DISPLAY) item(key = "language-heading") {
                     Spacer(Modifier.height(12.dp))
                     EditorialHeading(
                         title = text.s("Bahasa", "Language"),
@@ -748,7 +714,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                 }
 
-                item(key = "language") {
+                if (section == SettingsTab.DISPLAY) item(key = "language") {
                     SettingsCard(title = text.s("Bahasa antarmuka", "Interface language")) {
                         Row(
                             modifier = Modifier
@@ -757,7 +723,7 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             listOf(
-                                "id" to "Indonesia",
+                                "id" to "Bahasa Indonesia",
                                 "en" to "English"
                             ).forEach { (value, label) ->
                                 EditorialPill(
@@ -771,7 +737,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                 }
 
-                item(key = "audio-heading") {
+                if (section == SettingsTab.AUDIO) item(key = "audio-heading") {
                     Spacer(Modifier.height(12.dp))
                     EditorialHeading(
                         title = text.s("Audio", "Audio"),
@@ -780,7 +746,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                 }
 
-                item(key = "audio") {
+                if (section == SettingsTab.AUDIO) item(key = "audio") {
                     SettingsCard(title = text.s("Unduhan audio", "Audio downloads")) {
                         SettingsSwitchRow(
                             title = text.s("Hanya lewat Wi-Fi", "Wi-Fi only"),
@@ -792,7 +758,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                 }
 
-                item(key = "floating-island-heading") {
+                if (section == SettingsTab.AUDIO) item(key = "floating-island-heading") {
                     Spacer(Modifier.height(12.dp))
                     EditorialHeading(
                         title = text.s("Floating Dynamic Island", "Floating Dynamic Island"),
@@ -801,11 +767,11 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                 }
 
-                item(key = "floating-island") {
+                if (section == SettingsTab.AUDIO) item(key = "floating-island") {
                     SettingsCard(title = text.s("Floating Dynamic Island", "Floating Dynamic Island")) {
                         Text(
                             text.s(
-                                "Keep your recitation controls visible while using other apps.",
+                                "Tampilkan kontrol tilawah saat memakai aplikasi lain.",
                                 "Keep your recitation controls visible while using other apps."
                             ),
                             style = MaterialTheme.typography.bodySmall,
@@ -870,7 +836,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                 }
 
-                item(key = "backup-heading") {
+                if (section == SettingsTab.APP) item(key = "backup-heading") {
                     Spacer(Modifier.height(12.dp))
                     EditorialHeading(
                         title = text.s("Backup & ekspor", "Backup & export"),
@@ -879,7 +845,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                 }
 
-                item(key = "backup") {
+                if (section == SettingsTab.APP) item(key = "backup") {
                     SettingsCard(title = text.s("Data aplikasi", "App data")) {
                         BackupButton(text.s("Backup JSON", "Back up JSON")) {
                             exportJson.launch("Quriva-backup.json")
@@ -929,7 +895,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                 }
 
-                item(key = "about-heading") {
+                if (section == SettingsTab.APP) item(key = "about-heading") {
                     Spacer(Modifier.height(12.dp))
                     EditorialHeading(
                         title = text.s("Tentang", "About"),
@@ -938,7 +904,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                 }
 
-                item(key = "about") {
+                if (section == SettingsTab.APP) item(key = "about") {
                     SettingsCard(title = "Quriva") {
                         InfoRow(text.s("Versi", "Version"), "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
                         InfoRow(text.s("Paket", "Package"), context.packageName)
@@ -1102,6 +1068,8 @@ private fun SettingsSwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .heightIn(min = 48.dp)
             .padding(vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1119,7 +1087,7 @@ private fun SettingsSwitchRow(
             )
         }
         Spacer(Modifier.width(10.dp))
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

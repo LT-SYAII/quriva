@@ -5,6 +5,9 @@ import com.quriva.app.ui.theme.fade
 
 import android.os.StatFs
 import com.quriva.app.ui.SectionVisibility
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import com.quriva.app.ui.listChangeMotion
 import com.quriva.app.ui.animateSectionSize
 import androidx.compose.foundation.BorderStroke
@@ -12,7 +15,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -25,7 +27,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -97,6 +98,8 @@ private enum class AudioFilter(val label: String, val labelEn: String) {
     fun label(english: Boolean): String = if (english) labelEn else label
 }
 
+private enum class AudioTab { LIBRARY, DOWNLOADS }
+
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
@@ -114,10 +117,11 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
     var downloaded by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var usedBytes by remember { mutableStateOf(0L) }
     var freeBytes by remember { mutableStateOf(0L) }
-    var selectedJuz by remember { mutableIntStateOf(30) }
+    var tab by rememberSaveable { mutableStateOf(AudioTab.LIBRARY) }
+    var selectedJuz by rememberSaveable { mutableIntStateOf(30) }
     var juzMenuOpen by remember { mutableStateOf(false) }
-    var filter by remember { mutableStateOf(AudioFilter.ALL) }
-    var query by remember { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf(AudioFilter.ALL) }
+    var query by rememberSaveable { mutableStateOf("") }
     var selectionMode by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -194,17 +198,18 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
             snackbarHost = { SnackbarHost(snackbar, modifier = Modifier.padding(bottom = LocalDockPadding.current)) },
             topBar = {
                 FeatureTopBar(
+                    FeatureArea.LISTEN,
                     title = text.s("Audio Offline", "Offline audio"),
                     subtitle = text.s("Kelola unduhan murottal", "Manage recitation downloads"),
                     onBack = onBack
                 )
             }
         ) { padding ->
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = LocalDockPadding.current)
-            ) {
-                item(key = "summary") {
+            SectionedList(
+                tabs = listOf(AudioTab.LIBRARY to text.s("Pustaka", "Library"), AudioTab.DOWNLOADS to text.s("Unduhan", "Downloads")),
+                selected = tab, onSelect = { tab = it }, modifier = Modifier.padding(top = padding.calculateTopPadding())
+            ) { section ->
+                if (section == AudioTab.DOWNLOADS) item(key = "summary") {
                     AudioStorageHero(
                         downloadedCount = downloaded.size,
                         usedBytes = usedBytes,
@@ -215,7 +220,7 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                     Spacer(Modifier.height(14.dp))
                 }
 
-                item(key = "queue-controls") {
+                if (section == AudioTab.DOWNLOADS) item(key = "queue-controls") {
                     EditorialCard(
                         radius = 24.dp,
                         tint = 0.10f,
@@ -307,7 +312,7 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                     Spacer(Modifier.height(24.dp))
                 }
 
-                item(key = "library-heading") {
+                if (section == AudioTab.LIBRARY) item(key = "library-heading") {
                     EditorialHeading(
                         title = text.s("Pustaka Audio", "Audio library"),
                         subtitle = text.s("Unduh per surah untuk didengar tanpa internet", "Download per surah to listen without internet"),
@@ -329,7 +334,7 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                         placeholder = text.s("Cari nama atau nomor surah", "Search surah name or number")
                     )
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         AudioFilter.entries.forEach { item ->
@@ -360,11 +365,11 @@ fun AudioDownloadsScreen(prefs: AppPreferences, onBack: () -> Unit) {
                     Spacer(Modifier.height(10.dp))
                 }
 
-                if (visible.isEmpty()) {
+                if (section == AudioTab.LIBRARY && visible.isEmpty()) {
                     item(key = "empty") {
                         AudioEmptyState(filter = filter, query = query)
                     }
-                } else {
+                } else if (section == AudioTab.LIBRARY) {
                     items(visible, key = { it.number }) { surah ->
                         val info = activeBySurah[surah.number]
                         AudioSurahCard(

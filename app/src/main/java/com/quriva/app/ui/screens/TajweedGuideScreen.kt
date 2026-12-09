@@ -1,6 +1,5 @@
 package com.quriva.app.ui.screens
 
-import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.theme.fade
 
@@ -11,7 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -24,7 +22,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,16 +55,20 @@ import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.TajweedRules
 
+private enum class TajweedTab { RULES, QUIZ }
+
 @Composable
 fun TajweedGuideScreen(onBack: () -> Unit) {
+    var tab by rememberSaveable { mutableStateOf(TajweedTab.RULES) }
     val rules = remember { TajweedRules.all() }
-    var expandedRule by remember { mutableStateOf<String?>(null) }
-    var quiz by remember { mutableIntStateOf(0) }
-    var selectedAnswer by remember { mutableStateOf<String?>(null) }
-    var score by remember { mutableIntStateOf(0) }
+    var expandedRule by rememberSaveable { mutableStateOf<String?>(null) }
+    var quiz by rememberSaveable { mutableIntStateOf(0) }
+    var selectedAnswer by rememberSaveable { mutableStateOf<String?>(null) }
+    var score by rememberSaveable { mutableIntStateOf(0) }
     val current = rules[quiz % rules.size]
     val options = remember(quiz) {
-        (rules.filterNot { it.first == current.first }.shuffled().take(3) + current).shuffled()
+        val random = kotlin.random.Random(quiz)
+        (rules.filterNot { it.first == current.first }.shuffled(random).take(3) + current).shuffled(random)
     }
     val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
@@ -83,15 +85,16 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                 )
         ) {
             FeatureTopBar(
+                FeatureArea.PRACTICE,
                 text.s("Belajar Tajwid", "Learn Tajweed"),
                 text.s("Warna · penjelasan · latihan", "Colors · explanation · practice"),
                 onBack
             )
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = LocalDockPadding.current)
-            ) {
-                item(key = "tajweed-hero") {
+            SectionedList(
+                tabs = listOf(TajweedTab.RULES to text.s("Hukum", "Rules"), TajweedTab.QUIZ to text.s("Latihan", "Quiz")),
+                selected = tab, onSelect = { tab = it }
+            ) { section ->
+                if (section == TajweedTab.RULES) item(key = "tajweed-hero") {
                     EditorialCard(
                         radius = 27.dp,
                         tint = 0.20f,
@@ -133,7 +136,7 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                     Spacer(Modifier.height(10.dp))
                 }
 
-                items(rules, key = { it.first }) { (id, info) ->
+                if (section == TajweedTab.RULES) items(rules, key = { it.first }) { (id, info) ->
                     val expanded = expandedRule == id
                     EditorialCard(
                         onClick = { expandedRule = if (expanded) null else id },
@@ -171,8 +174,7 @@ fun TajweedGuideScreen(onBack: () -> Unit) {
                     Spacer(Modifier.height(8.dp))
                 }
 
-                item(key = "tajweed-quiz") {
-                    Spacer(Modifier.height(20.dp))
+                if (section == TajweedTab.QUIZ) item(key = "tajweed-quiz") {
                     EditorialHeading(
                         title = text.s("Kuis Cepat", "Quick quiz"),
                         subtitle = text.s("Kenali hukum dari penjelasannya", "Identify the rule from its explanation"),

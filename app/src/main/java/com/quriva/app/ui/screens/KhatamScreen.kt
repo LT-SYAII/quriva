@@ -130,6 +130,7 @@ fun KhatamScreen(
             containerColor = colors.surface.fade(0f),
             topBar = {
                 FeatureTopBar(
+                    FeatureArea.PRACTICE,
                     title = text.s("Rencana Khatam", "Khatam plan"),
                     subtitle = if (stats.started) {
                         text.s(
@@ -149,6 +150,17 @@ fun KhatamScreen(
             ) {
                 item(key = "khatam-hero") {
                     KhatamHero(stats = stats)
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = { onOpenReading(lastRead?.surahNumber ?: 1, lastRead?.ayah ?: 1) },
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.onBackground, contentColor = colors.background),
+                        modifier = Modifier.fillMaxWidth().height(52.dp)
+                    ) {
+                        Icon(painterResource(R.drawable.ic_book_open), null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (lastRead != null) text.s("Lanjutkan tilawah", "Continue reciting") else text.s("Mulai membaca", "Start reading"))
+                    }
                     Spacer(Modifier.height(14.dp))
                 }
 
@@ -236,25 +248,6 @@ fun KhatamScreen(
                     Spacer(Modifier.height(16.dp))
                 }
 
-                item(key = "khatam-action") {
-                    Button(
-                        onClick = {
-                            val target = prefs.lastRead
-                            onOpenReading(target?.surahNumber ?: 1, target?.ayah ?: 1)
-                        },
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.onBackground,
-                            contentColor = colors.background
-                        ),
-                        modifier = Modifier.fillMaxWidth().height(52.dp)
-                    ) {
-                        Text(
-                            if (stats.started) text.s("Lanjutkan tilawah", "Continue reciting") else text.s("Mulai membaca", "Start reading"),
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
             }
         }
     }

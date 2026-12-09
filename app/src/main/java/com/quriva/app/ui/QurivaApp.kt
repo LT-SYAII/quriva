@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
@@ -286,7 +287,7 @@ fun QurivaApp(
                 ReciterPortraitTransitions {
                     NavHost(
                         navController = navController,
-                        modifier = Modifier.fillMaxSize().clipToBounds(),
+                        modifier = Modifier.fillMaxSize().imePadding().clipToBounds(),
                         startDestination = "home",
                         enterTransition = { pageEnter(prefs.reduceMotion, back = false) },
                         exitTransition = { pageExit(prefs.reduceMotion, back = false) },
@@ -303,6 +304,7 @@ fun QurivaApp(
                                 },
                                 onOpenAllQari = { navController.navigate("all-qari") },
                                 onOpenPrayer = { navController.navigate("prayer") },
+                                onOpenCalendar = { navController.navigate("islamic-calendar") },
                                 onOpenKhatam = { navController.navigate("khatam") },
                                 onOpenBookmarks = { navController.navigate("bookmarks") },
                                 onOpenProgress = { navController.navigate("progress") },
@@ -313,6 +315,9 @@ fun QurivaApp(
                         page("baca") {
                             BacaScreen(
                                 prefs = prefs,
+                                onOpenJuz = { navController.navigate("juz") },
+                                onOpenPages = { navController.navigate("pages") },
+                                onOpenDivisions = { navController.navigate("quran-navigation") },
                                 onOpenSurah = { number, ayah ->
                                     navController.navigate("reader/" + number + "?ayah=" + ayah)
                                 },
@@ -396,6 +401,7 @@ fun QurivaApp(
                         }
                         page("juz") {
                             JuzScreen(
+                                lastRead = prefs.lastRead,
                                 onBack = { navController.popBackStack() },
                                 onOpenAyah = { surah, ayah ->
                                     navController.navigate("reader/" + surah + "?ayah=" + ayah)
@@ -454,6 +460,11 @@ fun QurivaApp(
                             PageDetailScreen(
                                 page = page,
                                 prefs = prefs,
+                                onChangePage = { number ->
+                                    navController.navigate("page/$number") {
+                                        popUpTo(entry.destination.id) { inclusive = true }
+                                    }
+                                },
                                 onBack = { navController.popBackStack() },
                                 onOpenAyah = { surah, ayah -> navController.navigate("reader/" + surah + "?ayah=" + ayah) }
                             )

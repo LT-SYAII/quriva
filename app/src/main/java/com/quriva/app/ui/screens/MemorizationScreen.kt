@@ -5,6 +5,8 @@ import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.theme.fade
 
 import com.quriva.app.ui.SectionVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import com.quriva.app.ui.motionTween
 import com.quriva.app.ui.animateSectionSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -12,7 +14,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -25,7 +26,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -50,7 +50,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -91,6 +90,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
+private enum class MemorizationTab { SESSION, PRACTICE, SAVED }
+
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun MemorizationScreen(
@@ -99,6 +100,7 @@ fun MemorizationScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    var tab by rememberSaveable { mutableStateOf(MemorizationTab.SESSION) }
     val surahs = remember { QuranRepository.getSurahs(context) }
     var surahNumber by rememberSaveable { mutableIntStateOf(1) }
     val detail = remember(surahNumber) { QuranRepository.getSurah(context, surahNumber) }
@@ -107,12 +109,12 @@ fun MemorizationScreen(
     var status by rememberSaveable { mutableStateOf(MemorizationStatus.LEARNING) }
     var hideArabic by rememberSaveable { mutableStateOf(false) }
     var hideTranslation by rememberSaveable { mutableStateOf(false) }
-    var revealed by rememberSaveable { mutableStateOf(false) }
+    var revealed by rememberSaveable(surahNumber, start, end) { mutableStateOf(false) }
     var surahMenuOpen by remember { mutableStateOf(false) }
     var repetitions by rememberSaveable { mutableIntStateOf(3) }
-    var completed by rememberSaveable { mutableIntStateOf(0) }
-    var quizIndex by rememberSaveable { mutableIntStateOf(0) }
-    var quizReveal by rememberSaveable { mutableStateOf(false) }
+    var completed by rememberSaveable(surahNumber, start, end) { mutableIntStateOf(0) }
+    var quizIndex by rememberSaveable(surahNumber, start, end) { mutableIntStateOf(0) }
+    var quizReveal by rememberSaveable(surahNumber, start, end) { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
@@ -126,18 +128,12 @@ fun MemorizationScreen(
     val playingThisRange = player.activeSurahNumber == surahNumber &&
         player.activeAyahNumber in start..safeEnd
 
-    LaunchedEffect(surahNumber, start, safeEnd) {
-        completed = 0
-        quizIndex = 0
-        quizReveal = false
-        revealed = false
-    }
-
     fun loadEntry(entry: MemorizationEntry) {
         surahNumber = entry.surah
         start = entry.startAyah
         end = entry.endAyah
         status = entry.status
+        tab = MemorizationTab.PRACTICE
     }
 
     Surface(Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
@@ -154,24 +150,26 @@ fun MemorizationScreen(
             snackbarHost = { SnackbarHost(snackbar, modifier = Modifier.padding(bottom = LocalDockPadding.current)) },
             topBar = {
                 FeatureTopBar(
+                    FeatureArea.PRACTICE,
                     title = text.s("Hafalan & Murajaah", "Memorization & review"),
                     subtitle = text.s("Sesi terarah · progres tersimpan", "Guided sessions · saved progress"),
                     onBack = onBack
                 )
             }
         ) { padding ->
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
-                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = LocalDockPadding.current)
-            ) {
-                if (due.isNotEmpty()) {
+            SectionedList(
+                tabs = listOf(MemorizationTab.SESSION to text.s("Sesi", "Session"),
+                    MemorizationTab.PRACTICE to text.s("Latihan", "Practice"), MemorizationTab.SAVED to text.s("Tersimpan", "Saved")),
+                selected = tab, onSelect = { tab = it }, modifier = Modifier.padding(top = padding.calculateTopPadding())
+            ) { section ->
+                if (section == MemorizationTab.SESSION && due.isNotEmpty()) {
                     item(key = "due") {
                         DueReviewCard(entries = due.take(4), onSelect = ::loadEntry)
                         Spacer(Modifier.height(18.dp))
                     }
                 }
 
-                item(key = "session") {
+                if (section == MemorizationTab.SESSION) item(key = "session") {
                     SectionEyebrow(text.s("SUSUN SESI", "BUILD A SESSION"), text.s("Pilih surah dan rentang ayat", "Choose a surah and verse range"))
                     Spacer(Modifier.height(10.dp))
                     EditorialCard(
@@ -189,7 +187,7 @@ fun MemorizationScreen(
                                     onValueChange = {},
                                     readOnly = true,
                                     label = { Text(text.s("Surah", "Surah")) },
-                                    supportingText = { Text("${detail.meta.ayahCount} " + text.s("ayat", "verses") + " · ${detail.meta.place}") },
+                                    supportingText = { Text("${detail.meta.ayahCount} " + text.s("ayat", "verses") + " · ${detail.meta.revelationPlace(text.english)}") },
                                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(surahMenuOpen) },
                                     shape = RoundedCornerShape(18.dp),
                                     modifier = Modifier.menuAnchor().fillMaxWidth()
@@ -204,7 +202,7 @@ fun MemorizationScreen(
                                                 Column {
                                                     Text("${surah.number}. ${surah.latinName}")
                                                     Text(
-                                                        "${surah.ayahCount} " + text.s("ayat", "verses") + " · ${surah.translation}",
+                                                        "${surah.ayahCount} " + text.s("ayat", "verses") + " · ${surah.translatedName(text.english)}",
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = colors.onSurfaceVariant
                                                     )
@@ -271,10 +269,13 @@ fun MemorizationScreen(
                             )
                         }
                     }
-                    Spacer(Modifier.height(22.dp))
+                    Spacer(Modifier.height(16.dp))
+                    Button(onClick = { tab = MemorizationTab.PRACTICE }, modifier = Modifier.fillMaxWidth()) {
+                        Text(text.s("Latih ${detail.meta.latinName} $start–$safeEnd", "Practice ${detail.meta.latinName} $start–$safeEnd"))
+                    }
                 }
 
-                item(key = "practice-heading") {
+                if (section == MemorizationTab.PRACTICE) item(key = "practice-heading") {
                     SectionEyebrow(text.s("MODE LATIHAN", "PRACTICE MODE"), text.s("Atur bantuan yang ingin disembunyikan", "Choose which aids to hide"))
                     Spacer(Modifier.height(10.dp))
                     Row(
@@ -297,7 +298,7 @@ fun MemorizationScreen(
                     Spacer(Modifier.height(12.dp))
                 }
 
-                items(range, key = { "ayah-${it.numberInSurah}" }) { ayah ->
+                if (section == MemorizationTab.PRACTICE) items(range, key = { "$surahNumber:${it.numberInSurah}" }) { ayah ->
                     PracticeAyahCard(
                         ayah = ayah,
                         showArabic = !hideArabic || revealed,
@@ -309,7 +310,7 @@ fun MemorizationScreen(
                     Spacer(Modifier.height(10.dp))
                 }
 
-                if (hideArabic || hideTranslation) {
+                if (section == MemorizationTab.PRACTICE && (hideArabic || hideTranslation)) {
                     item(key = "reveal") {
                         OutlinedButton(
                             onClick = { revealed = !revealed },
@@ -328,7 +329,7 @@ fun MemorizationScreen(
                     }
                 }
 
-                if (range.size > 1) {
+                if (section == MemorizationTab.PRACTICE && range.size > 1) {
                     item(key = "quiz") {
                         val questionIndex = quizIndex % (range.size - 1)
                         val current = range[questionIndex]
@@ -349,7 +350,7 @@ fun MemorizationScreen(
                     }
                 }
 
-                item(key = "repeat") {
+                if (section == MemorizationTab.PRACTICE) item(key = "repeat") {
                     SectionEyebrow(text.s("PENGULANGAN", "REPETITION"), text.s("Dengarkan, tirukan, lalu tandai progres", "Listen, repeat, then mark progress"))
                     Spacer(Modifier.height(10.dp))
                     EditorialCard(
@@ -370,8 +371,9 @@ fun MemorizationScreen(
                                 )
                             }
                             Spacer(Modifier.height(12.dp))
+                            val progress = animateFloatAsState(completed.toFloat() / repetitions, motionTween(200), label = "repetitions")
                             LinearProgressIndicator(
-                                progress = { completed.toFloat() / repetitions.coerceAtLeast(1) },
+                                progress = { progress.value },
                                 modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape),
                                 color = colors.onBackground,
                                 trackColor = colors.onBackground.fade(.16f)
@@ -434,7 +436,7 @@ fun MemorizationScreen(
                                 shape = CircleShape,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = colors.onBackground,
-                                    contentColor = colors.inverseSurface
+                                    contentColor = colors.background
                                 )
                             ) {
                                 Icon(
@@ -490,7 +492,7 @@ fun MemorizationScreen(
                     Spacer(Modifier.height(28.dp))
                 }
 
-                item(key = "saved-heading") {
+                if (section == MemorizationTab.SAVED) item(key = "saved-heading") {
                     EditorialHeading(
                         title = text.s("Daftar Hafalan", "Memorization list"),
                         subtitle = text.s("Ketuk untuk membuka kembali sesi", "Tap to reopen a session"),
@@ -499,11 +501,11 @@ fun MemorizationScreen(
                     Spacer(Modifier.height(12.dp))
                 }
 
-                if (prefs.memorizationEntries.isEmpty()) {
+                if (section == MemorizationTab.SAVED && prefs.memorizationEntries.isEmpty()) {
                     item(key = "saved-empty") {
                         EmptyMemorizationCard()
                     }
-                } else {
+                } else if (section == MemorizationTab.SAVED) {
                     items(prefs.memorizationEntries, key = { it.key }) { entry ->
                         SavedMemorizationCard(
                             entry = entry,

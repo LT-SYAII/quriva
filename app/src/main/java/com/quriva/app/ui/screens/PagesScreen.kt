@@ -7,12 +7,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -20,7 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,17 +29,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.quriva.app.R
 import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.LocalAppText
-import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.AnimatedListItem
 
 @Composable
@@ -48,7 +53,8 @@ fun PagesScreen(
 ) {
     val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
-    val pages = (1..604).toList()
+    var query by rememberSaveable { mutableStateOf("") }
+    val target = query.toIntOrNull()?.takeIf { it in 1..604 }
     Surface(modifier = Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
         Column(
             modifier = Modifier
@@ -61,45 +67,35 @@ fun PagesScreen(
                 )
         ) {
             FeatureTopBar(
+                FeatureArea.QURAN,
                 text.s("Halaman Mushaf", "Mushaf pages"),
                 text.s("604 halaman · Madinah", "604 pages · Madinah"),
                 onBack
             )
-            EditorialCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 10.dp, bottom = 4.dp),
-                radius = 24.dp,
-                tint = 0.14f
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            "MUSHAF MADINAH",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.3.sp,
-                            color = colors.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(text.s("604 halaman", "604 pages"), style = DisplaySerifStyle.copy(fontSize = 28.sp, lineHeight = 34.sp), color = colors.onBackground)
-                        Text(text.s("Ketuk nomor untuk membuka halaman", "Tap a number to open a page"), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                    }
-                    Text("604", style = DisplaySerifStyle.copy(fontSize = 48.sp, lineHeight = 52.sp), color = colors.onBackground)
-                }
-            }
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 72.dp),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().imePadding(),
                 contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = LocalDockPadding.current),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                itemsIndexed(pages, key = { _, page -> page }) { index, page ->
+                item(key = "page-jump", span = { GridItemSpan(maxLineSpan) }) {
+                    OutlinedTextField(
+                        value = query, onValueChange = { query = it }, singleLine = true,
+                        label = { Text(text.s("Ke halaman (1–604)", "Go to page (1–604)")) },
+                        isError = query.isNotEmpty() && target == null,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), shape = RoundedCornerShape(18.dp),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
+                        keyboardActions = KeyboardActions(onGo = { target?.let(onOpenPage) }),
+                        trailingIcon = {
+                            IconButton(enabled = target != null, onClick = { target?.let(onOpenPage) }) {
+                                Icon(painterResource(R.drawable.ic_arrow_forward), text.s("Buka halaman", "Open page"))
+                            }
+                        }
+                    )
+                }
+                items(count = 604, key = { it + 1 }) { index ->
+                    val page = index + 1
                     AnimatedListItem(index = index) {
                         EditorialCard(
                             onClick = { onOpenPage(page) },
@@ -107,7 +103,7 @@ fun PagesScreen(
                             radius = 16.dp,
                             tint = 0.04f
                         ) {
-                            Column(modifier = Modifier.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
                                     "$page",
                                     style = MaterialTheme.typography.titleMedium,

@@ -44,6 +44,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -103,6 +104,9 @@ private enum class SurahFilter(val label: String, val labelEn: String) {
 fun BacaScreen(
     prefs: AppPreferences,
     onOpenSurah: (surah: Int, ayah: Int) -> Unit,
+    onOpenJuz: () -> Unit,
+    onOpenPages: () -> Unit,
+    onOpenDivisions: () -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -142,7 +146,7 @@ fun BacaScreen(
     val resumeArabicName = allSurahs.firstOrNull { it.number == resumeSurah }?.nameArabic.orEmpty()
     val skipMessage = if (prefs.skipMessageDate.isNotBlank()) prefs.skipMessageText else ""
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(prefs.uiLanguage) {
         prefs.evaluateSkipMessage()
     }
     LaunchedEffect(success) {
@@ -160,6 +164,7 @@ fun BacaScreen(
                 )
         ) {
             FeatureTopBar(
+                FeatureArea.QURAN,
                 title = text.s("Baca Al-Qur'an", "Read the Qur'an"),
                 subtitle = text.s("114 surah · lanjutkan tilawah", "114 surahs · continue reciting"),
                 onBack = onBack
@@ -195,6 +200,14 @@ fun BacaScreen(
                             message = skipMessage,
                             onDismiss = { prefs.dismissSkipMessage() }
                         )
+                    }
+                }
+
+                item(key = "reading-indexes") {
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                        TextButton(onClick = onOpenJuz) { Text("Juz") }
+                        TextButton(onClick = onOpenPages) { Text(text.s("Halaman mushaf", "Mushaf pages")) }
+                        TextButton(onClick = onOpenDivisions) { Text(text.s("Pembagian ayat", "Verse divisions")) }
                     }
                 }
 
@@ -633,11 +646,7 @@ private fun SurahRow(surah: SurahMeta, onClick: () -> Unit, modifier: Modifier =
                 )
                 Spacer(Modifier.height(1.dp))
                 Text(
-                    text = when (surah.place) {
-                        "Makkiyah" -> SurahFilter.MAKKIYAH.displayLabel(text.english)
-                        "Madaniyah" -> SurahFilter.MADANIYAH.displayLabel(text.english)
-                        else -> surah.place
-                    },
+                    text = surah.revelationPlace(text.english),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant
                 )

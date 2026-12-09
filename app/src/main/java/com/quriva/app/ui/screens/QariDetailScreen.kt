@@ -178,6 +178,7 @@ fun QariDetailScreen(
                 )
         ) {
             FeatureTopBar(
+                FeatureArea.LISTEN,
                 title = text.s("Profil qari", "Reciter profile"),
                 subtitle = text.s("Pustaka tilawah", "Recitation library"),
                 onBack = onBack

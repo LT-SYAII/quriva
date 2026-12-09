@@ -53,7 +53,6 @@ import com.quriva.app.R
 import com.quriva.app.data.QariSummary
 import com.quriva.app.ui.AllQariViewModel
 import com.quriva.app.ui.AllQariViewModelFactory
-import com.quriva.app.ui.components.EditorialHeading
 import com.quriva.app.ui.components.EmptyStatePanel
 import com.quriva.app.ui.components.EditorialSearchField
 import com.quriva.app.ui.components.EditorialCard
@@ -96,6 +95,7 @@ fun AllQariScreen(
                 )
         ) {
             FeatureTopBar(
+                FeatureArea.LISTEN,
                 title = text.s("Semua qari", "All reciters"),
                 subtitle = if (state.totalItems > 0) {
                     formatDirectoryCount(state.totalItems, text.english) + text.s(" qari berfoto · Way2Quran", " reciters with photos · Way2Quran")
@@ -114,16 +114,6 @@ fun AllQariScreen(
                     bottom = LocalDockPadding.current
                 )
             ) {
-                item(key = "heading") {
-                    EditorialHeading(
-                        eyebrow = "Way2Quran",
-                        title = text.s("Direktori Qari", "Reciter directory"),
-                        subtitle = text.s("Pilih qari untuk membuka profil dan surahnya", "Choose a reciter to view their profile and surahs"),
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
-                    Spacer(Modifier.height(14.dp))
-                }
-
                 item(key = "search") {
                     EditorialSearchField(
                         value = state.query,
@@ -139,6 +129,7 @@ fun AllQariScreen(
                             modifier = Modifier.padding(top = 10.dp)
                         )
                     }
+                    Spacer(Modifier.height(12.dp))
                 }
 
                 if (state.loading && state.items.isNotEmpty()) {
@@ -160,6 +151,7 @@ fun AllQariScreen(
                     }
                 } else if (state.items.isEmpty()) {
                     item(key = "empty") {
+                        val emptySearch = state.error == null && state.query.isNotBlank()
                         EmptyStatePanel(
                             icon = R.drawable.ic_search,
                             title = when {
@@ -172,8 +164,8 @@ fun AllQariScreen(
                             } else {
                                 text.s("Coba muat ulang direktori.", "Try reloading the directory.")
                             },
-                            actionLabel = text.s("Coba lagi", "Try again"),
-                            onAction = { viewModel.loadFirst() },
+                            actionLabel = if (emptySearch) text.s("Hapus pencarian", "Clear search") else text.s("Coba lagi", "Try again"),
+                            onAction = { if (emptySearch) viewModel.setQuery("") else viewModel.loadFirst() },
                             modifier = Modifier.padding(top = 28.dp)
                         )
                     }

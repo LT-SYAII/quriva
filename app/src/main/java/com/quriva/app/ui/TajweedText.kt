@@ -51,67 +51,76 @@ object TajweedRules {
         "ham_wasl" to TajweedRuleInfo(
             "Hamzah Wasal",
             "Dibaca ketika memulai dan gugur ketika disambung dari kata sebelumnya.",
-            "Pronounced when starting, dropped when joined to the preceding word."
+            nameEn = "Hamzat al-Wasl",
+            explanationEn = "Pronounced when starting, dropped when joined to the preceding word."
         ),
         "laam_shamsiyah" to TajweedRuleInfo(
             "Lam Syamsiyah",
             "Lam tidak dibaca dan huruf sesudahnya dibaca tasydid.",
-            "The lam is silent and the following letter is read with shaddah."
+            nameEn = "Lam Shamsiyyah",
+            explanationEn = "The lam is silent and the following letter is read with shaddah."
         ),
         "madda_normal" to TajweedRuleInfo(
             "Mad Thabi'i",
             "Dipanjangkan dua harakat.",
-            "Elongated for two counts."
+            nameEn = "Madd Tabi'i",
+            explanationEn = "Elongated for two counts."
         ),
         "madda_permissible" to TajweedRuleInfo(
             "Mad Jaiz",
             "Boleh dipanjangkan sesuai riwayat bacaan.",
-            "May be elongated according to the transmitted recitation."
+            nameEn = "Madd Ja'iz",
+            explanationEn = "May be elongated according to the transmitted recitation."
         ),
         "madda_necessary" to TajweedRuleInfo(
             "Mad Lazim",
             "Dibaca panjang enam harakat.",
-            "Elongated for six counts."
+            nameEn = "Madd Lazim",
+            explanationEn = "Elongated for six counts."
         ),
         "madda_obligatory" to TajweedRuleInfo(
             "Mad Wajib",
             "Dibaca lebih panjang karena bertemu hamzah dalam satu kata.",
-            "Elongated further because it meets a hamzah within the same word."
+            nameEn = "Madd Wajib",
+            explanationEn = "Elongated further because it meets a hamzah within the same word."
         ),
         "ikhafa" to TajweedRuleInfo(
             "Ikhfa",
             "Nun sukun atau tanwin dibaca samar dengan dengung.",
-            "A silent nun or tanwin is read with a nasalized, concealed sound."
+            explanationEn = "A silent nun or tanwin is read with a nasalized, concealed sound."
         ),
         "ikhafa_shafawi" to TajweedRuleInfo(
             "Ikhfa Syafawi",
             "Mim sukun bertemu ba, dibaca samar dengan dengung.",
-            "A silent mim followed by ba is read with a concealed nasal sound."
+            nameEn = "Ikhfa Shafawi",
+            explanationEn = "A silent mim followed by ba is read with a concealed nasal sound."
         ),
         "idgham_with_ghunnah" to TajweedRuleInfo(
             "Idgham Bighunnah",
             "Nun sukun atau tanwin melebur dengan dengung.",
-            "A silent nun or tanwin merges with a nasal sound."
+            nameEn = "Idgham with Ghunnah",
+            explanationEn = "A silent nun or tanwin merges with a nasal sound."
         ),
         "idgham_without_ghunnah" to TajweedRuleInfo(
             "Idgham Bilaghunnah",
             "Nun sukun atau tanwin melebur tanpa dengung.",
-            "A silent nun or tanwin merges without a nasal sound."
+            nameEn = "Idgham without Ghunnah",
+            explanationEn = "A silent nun or tanwin merges without a nasal sound."
         ),
         "iqlab" to TajweedRuleInfo(
             "Iqlab",
             "Nun sukun atau tanwin berubah menjadi bunyi mim samar.",
-            "A silent nun or tanwin changes into a concealed mim sound."
+            explanationEn = "A silent nun or tanwin changes into a concealed mim sound."
         ),
         "qalqalah" to TajweedRuleInfo(
             "Qalqalah",
             "Huruf qalqalah sukun dibaca memantul.",
-            "A silent qalqalah letter is read with an echoing bounce."
+            explanationEn = "A silent qalqalah letter is read with an echoing bounce."
         ),
         "ghunnah" to TajweedRuleInfo(
             "Ghunnah",
             "Nun atau mim tasydid dibaca dengung dua harakat.",
-            "A doubled nun or mim is read with a nasal sound for two counts."
+            explanationEn = "A doubled nun or mim is read with a nasal sound for two counts."
         )
     )
     fun info(id: String, english: Boolean = false): TajweedRuleInfo {

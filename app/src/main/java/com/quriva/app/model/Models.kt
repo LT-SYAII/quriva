@@ -16,6 +16,12 @@ data class SurahMeta(
     val translationEn: String = translation
 ) {
     fun translatedName(english: Boolean): String = if (english) translationEn else translation
+
+    fun revelationPlace(english: Boolean): String = when {
+        english && place == "Makkiyah" -> "Meccan"
+        english && place == "Madaniyah" -> "Medinan"
+        else -> place
+    }
 }
 
 @Immutable

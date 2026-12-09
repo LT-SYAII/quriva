@@ -38,6 +38,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -318,6 +321,7 @@ private fun SurahPlayerContent(
     var scrubFraction by remember { mutableStateOf<Float?>(null) }
     var followLyrics by rememberSaveable { mutableStateOf(true) }
     var showOptions by rememberSaveable { mutableStateOf(false) }
+    var noteAyah by rememberSaveable(displayNumber) { mutableStateOf<Int?>(null) }
     var playbackError by remember { mutableStateOf<String?>(null) }
     var section by rememberSaveable(displayNumber) {
         mutableIntStateOf(
@@ -835,6 +839,7 @@ private fun SurahPlayerContent(
                                             translationSize = prefs.translationSize,
                                             lineSpacing = prefs.arabicLineSpacing,
                                             bookmarked = bookmarked,
+                                            onNote = { noteAyah = ayah.numberInSurah },
                                             onBookmark = {
                                                 prefs.toggleBookmark(
                                                     surahNumber = displayNumber,
@@ -872,6 +877,24 @@ private fun SurahPlayerContent(
         }
     }
 
+    noteAyah?.let { number ->
+        var draft by rememberSaveable(displayNumber, number) { mutableStateOf(prefs.noteFor(displayNumber, number).orEmpty()) }
+        AlertDialog(
+            onDismissRequest = { noteAyah = null },
+            title = { Text(text.s("Catatan · $displayNumber:$number", "Note · $displayNumber:$number")) },
+            text = {
+                OutlinedTextField(value = draft, onValueChange = { draft = it },
+                    label = { Text(text.s("Catatan pribadi", "Personal note")) }, minLines = 2, maxLines = 6)
+            },
+            confirmButton = {
+                TextButton(enabled = draft.isNotBlank(), onClick = {
+                    prefs.saveNote(displayNumber, number, surahMeta?.latinName.orEmpty(), draft)
+                    noteAyah = null
+                }) { Text(text.s("Simpan", "Save")) }
+            },
+            dismissButton = { TextButton(onClick = { noteAyah = null }) { Text(text.s("Batal", "Cancel")) } }
+        )
+    }
     if (showOptions) {
         PlayerOptionsSheet(prefs = prefs, onDismiss = { showOptions = false })
     }
@@ -1398,6 +1421,7 @@ private fun LyricRow(
     translationSize: Float,
     lineSpacing: Float,
     bookmarked: Boolean,
+    onNote: () -> Unit,
     onBookmark: () -> Unit,
     onClick: () -> Unit
 ) {
@@ -1423,14 +1447,14 @@ private fun LyricRow(
             .padding(horizontal = 24.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(28.dp)
-        ) {
-            if (active) {
+        if (active) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onNote, modifier = Modifier.size(48.dp)) {
+                    Icon(painterResource(R.drawable.ic_note), text.s("Catatan ayat", "Verse note"), Modifier.size(18.dp), colors.onSurfaceVariant)
+                }
                 Row(
-                    modifier = Modifier.align(Alignment.Center),
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (playing) {
@@ -1451,7 +1475,7 @@ private fun LyricRow(
                 }
                 IconButton(
                     onClick = onBookmark,
-                    modifier = Modifier.align(Alignment.CenterEnd).size(32.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     ActionIcon(
                         icon = if (bookmarked) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark,
@@ -1465,6 +1489,8 @@ private fun LyricRow(
                     )
                 }
             }
+        } else {
+            Spacer(Modifier.height(12.dp))
         }
         Text(
             text = arabic,

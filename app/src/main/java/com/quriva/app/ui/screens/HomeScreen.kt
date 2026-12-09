@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -93,6 +94,7 @@ fun HomeScreen(
     onOpenAllQari: () -> Unit,
     onOpenPrayer: () -> Unit,
     onOpenKhatam: () -> Unit,
+    onOpenCalendar: () -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenProgress: () -> Unit,
     onOpenAudioDownloads: () -> Unit,
@@ -123,12 +125,12 @@ fun HomeScreen(
         }
     }
     val shortcuts = listOf(
-        HomeShortcut(R.drawable.ic_schedule, text.s("Salat", "Prayer"), onOpenPrayer),
         HomeShortcut(R.drawable.ic_book_open, text.s("Baca", "Read"), onOpenBaca),
+        HomeShortcut(R.drawable.ic_headphones, text.s("Audio offline", "Offline audio"), onOpenAudioDownloads),
         HomeShortcut(R.drawable.ic_check, text.s("Khatam", "Khatam"), onOpenKhatam),
         HomeShortcut(R.drawable.ic_bookmark, text.s("Simpan", "Saved"), onOpenBookmarks),
-        HomeShortcut(R.drawable.ic_chart, text.s("Progress", "Progress"), onOpenProgress),
-        HomeShortcut(R.drawable.ic_headphones, text.s("Audio", "Audio"), onOpenAudioDownloads)
+        HomeShortcut(R.drawable.ic_chart, text.s("Progres", "Progress"), onOpenProgress),
+        HomeShortcut(R.drawable.ic_schedule, text.s("Salat", "Prayer"), onOpenPrayer)
     )
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -145,6 +147,7 @@ fun HomeScreen(
                 HomeTopBar(
                     greeting = greeting,
                     hijriLabel = hijriLabel,
+                    onOpenCalendar = onOpenCalendar,
                     onOpenSettings = onOpenSettings
                 )
             }
@@ -234,6 +237,7 @@ fun HomeScreen(
 private fun HomeTopBar(
     greeting: String,
     hijriLabel: String,
+    onOpenCalendar: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -277,6 +281,8 @@ private fun HomeTopBar(
                 color = colors.onBackground
             )
             Surface(
+                onClick = onOpenCalendar,
+                modifier = Modifier.semantics { contentDescription = text.s("Buka kalender Islam", "Open Islamic calendar") },
                 shape = CircleShape,
                 color = colors.surfaceVariant,
                 border = BorderStroke(1.dp, colors.outlineVariant)

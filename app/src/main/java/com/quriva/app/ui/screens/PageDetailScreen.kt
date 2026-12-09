@@ -58,15 +58,20 @@ import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.AnimatedListItem
 import com.quriva.app.ui.interactiveClickable
 import com.quriva.app.ui.theme.ArabicFontFamily
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.map
 
 @Composable
 fun PageDetailScreen(
     page: Int,
     prefs: AppPreferences,
+    onChangePage: (Int) -> Unit,
     onBack: () -> Unit,
     onOpenAyah: (surah: Int, ayah: Int) -> Unit
 ) {
@@ -83,10 +88,12 @@ fun PageDetailScreen(
         loading = true
         error = null
         try {
-            val points = QuranNavigationRepository.page(context, page)
-            verses = points.map { p ->
-                val ayah = QuranRepository.getSurah(context, p.surah).ayahs.first { it.numberInSurah == p.ayah }
-                PageAyah(p.surah, p.ayah, "${p.surah}:${p.ayah}", ayah.arabic, p.page, p.juz, p.hizb, p.rub, p.manzil)
+            verses = withContext(Dispatchers.IO) {
+                QuranNavigationRepository.page(context, page).map { point ->
+                    val ayah = QuranRepository.getSurah(context, point.surah).ayahs.first { it.numberInSurah == point.ayah }
+                    PageAyah(point.surah, point.ayah, "${point.surah}:${point.ayah}", ayah.arabic,
+                        point.page, point.juz, point.hizb, point.rub, point.manzil)
+                }
             }
         } catch (e: CancellationException) {
             throw e
@@ -97,29 +104,27 @@ fun PageDetailScreen(
         }
     }
 
-    LaunchedEffect(verses) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, verses) {
         if (verses.isEmpty()) return@LaunchedEffect
-        snapshotFlow {
-            val visible = listState.layoutInfo.visibleItemsInfo
-                .mapNotNull { item -> verses.getOrNull(item.index) }
-                .map { it.verseKey }
-                .distinct()
-            listState.isScrollInProgress to visible
-        }
-            .filter { (scrolling, visible) -> !scrolling && visible.isNotEmpty() }
-            .map { it.second }
-            .distinctUntilChanged()
-            .collect { keys ->
-                keys.mapNotNull { key ->
-                    val surah = key.substringBefore(':').toIntOrNull()
-                    val ayah = key.substringAfter(':').toIntOrNull()
-                    if (surah != null && ayah != null) surah to ayah else null
+        val byKey = verses.associateBy { it.verseKey }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            snapshotFlow {
+                val layout = listState.layoutInfo
+                val readingAreaEnd = layout.viewportEndOffset - layout.afterContentPadding
+                if (listState.isScrollInProgress) emptyList() else layout.visibleItemsInfo
+                    .filter { it.offset < readingAreaEnd && it.offset + it.size > layout.viewportStartOffset }
+                    .mapNotNull { byKey[it.key] }
+            }.filter { it.isNotEmpty() }.distinctUntilChanged().collect { visible ->
+                val first = visible.first()
+                visible.groupBy({ it.surah }, { it.ayah }).forEach { (surah, ayahs) ->
+                    if (surah == first.surah) {
+                        val meta = QuranRepository.getSurah(context, surah).meta
+                        prefs.saveLastRead(surah, meta.latinName, first.ayah, meta.ayahCount, ayahs)
+                    } else prefs.recordReadingProgress(surah, ayahs)
                 }
-                    .groupBy({ it.first }, { it.second })
-                    .forEach { (surah, ayahs) ->
-                        prefs.recordReadingProgress(surah, ayahs)
-                    }
             }
+        }
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
@@ -135,6 +140,7 @@ fun PageDetailScreen(
         ) {
             val pageMeta = verses.firstOrNull()
             FeatureTopBar(
+                FeatureArea.QURAN,
                 title = text.s("Halaman $page", "Page $page"),
                 subtitle = if (pageMeta != null) "Juz ${pageMeta.juz} · Hizb ${pageMeta.hizb} · Manzil ${pageMeta.manzil}" else text.s("Mushaf Madinah", "Madinah mushaf"),
                 onBack = onBack
@@ -191,7 +197,7 @@ fun PageDetailScreen(
                                     )
                                     Spacer(Modifier.height(3.dp))
                                     Text(
-                                        text.s("Mushaf Madinah", "Madinah mushaf"),
+                                        if (pageMeta != null) "${pageMeta.verseKey} – ${verses.last().verseKey}" else text.s("Mushaf Madinah", "Madinah mushaf"),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.SemiBold,
                                         color = colors.onSurface
@@ -199,7 +205,7 @@ fun PageDetailScreen(
                                 }
                                 if (pageMeta != null) {
                                     Text(
-                                        "Juz ${pageMeta.juz} · Hizb ${pageMeta.hizb}",
+                                        text.s("${verses.size} ayat", "${verses.size} verses"),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colors.onSurfaceVariant
                                     )
@@ -217,13 +223,26 @@ fun PageDetailScreen(
                             ) {
                                 Text("${v.verseKey} · Juz ${v.juz}", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                                 Spacer(Modifier.height(8.dp))
-                                Text(v.text, fontFamily = ArabicFontFamily, fontSize = 24.sp, lineHeight = 42.sp, color = colors.onBackground, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+                                Text(v.text, fontFamily = ArabicFontFamily, fontSize = prefs.arabicSize.sp,
+                                    lineHeight = (prefs.arabicSize * prefs.arabicLineSpacing).sp, color = colors.onBackground,
+                                    textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
                             }
-                            HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp), color = colors.outlineVariant)
                         }
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp), color = colors.outlineVariant)
                     }
                     if (verses.isEmpty()) {
                         item { Text(text.s("Tidak ada ayat pada halaman ini.", "No verses on this page."), modifier = Modifier.padding(24.dp), color = colors.onSurfaceVariant) }
+                    }
+                    item(key = "page-turn") {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(enabled = page > 1, onClick = { onChangePage(page - 1) }) {
+                                Icon(painterResource(R.drawable.ic_skip_previous), text.s("Halaman sebelumnya", "Previous page"))
+                            }
+                            Text("$page / 604", Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
+                            IconButton(enabled = page < 604, onClick = { onChangePage(page + 1) }) {
+                                Icon(painterResource(R.drawable.ic_skip_next), text.s("Halaman berikutnya", "Next page"))
+                            }
+                        }
                     }
                 }
             }

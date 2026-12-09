@@ -35,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,6 +49,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.quriva.app.R
 import com.quriva.app.model.JuzMeta
+import com.quriva.app.model.LastRead
 import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.JuzUiState
@@ -60,6 +62,7 @@ import com.quriva.app.ui.interactiveClickable
 
 @Composable
 fun JuzScreen(
+    lastRead: LastRead?,
     onBack: () -> Unit,
     onOpenAyah: (surah: Int, ayah: Int) -> Unit
 ) {
@@ -83,7 +86,7 @@ fun JuzScreen(
                     )
                 )
         ) {
-            FeatureTopBar(text.s("Juz", "Juz"), text.s("30 bagian Al-Qur'an", "30 parts of the Quran"), onBack)
+            FeatureTopBar(FeatureArea.QURAN, "Juz", text.s("30 bagian Al-Qur'an", "30 parts of the Quran"), onBack)
 
             when (val current = state) {
                 is JuzUiState.Loading -> {
@@ -135,12 +138,21 @@ fun JuzScreen(
                 }
 
                 is JuzUiState.Success -> {
-                    val names = current.surahs.associateBy { it.number }
+                    val names = remember(current.surahs) { current.surahs.associateBy { it.number } }
+                    val surah = lastRead?.surahNumber ?: 1
+                    val ayah = lastRead?.ayah ?: 1
+                    val juz = current.juzs.lastOrNull {
+                        it.startSurah < surah || (it.startSurah == surah && it.startAyah <= ayah)
+                    }
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = LocalDockPadding.current)
                     ) {
-                        item { JuzIntro() }
+                        if (juz != null) item(key = "current-juz") {
+                            JuzIntro(juz.number, "${names[surah]?.latinName.orEmpty()} · $surah:$ayah", lastRead != null) {
+                                onOpenAyah(surah, ayah)
+                            }
+                        }
                         itemsIndexed(
                             items = current.juzs,
                             key = { _, juz -> juz.number },
@@ -163,10 +175,11 @@ fun JuzScreen(
 }
 
 @Composable
-private fun JuzIntro() {
+private fun JuzIntro(number: Int, verse: String, resume: Boolean, onOpen: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
     EditorialCard(
+        onClick = onOpen,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
@@ -180,7 +193,7 @@ private fun JuzIntro() {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "AL-QUR'AN",
+                    text = if (resume) text.s("LANJUTKAN BACAAN", "CONTINUE READING") else text.s("MULAI MEMBACA", "START READING"),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.8.sp,
@@ -188,22 +201,18 @@ private fun JuzIntro() {
                 )
                 Spacer(Modifier.height(7.dp))
                 Text(
-                    text = text.s("30 juz, satu perjalanan.", "30 juz, one journey."),
+                    text = "Juz $number",
                     style = DisplaySerifStyle.copy(fontSize = 27.sp, lineHeight = 33.sp),
                     color = colors.onBackground
                 )
                 Spacer(Modifier.height(5.dp))
                 Text(
-                    text = text.s("6.236 ayat · 114 surah", "6,236 verses · 114 surahs"),
+                    text = verse,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant
                 )
             }
-            Text(
-                text = "30",
-                style = DisplaySerifStyle.copy(fontSize = 48.sp, lineHeight = 52.sp),
-                color = colors.onBackground
-            )
+            Icon(painterResource(R.drawable.ic_book_open), text.s("Buka bacaan", "Open reader"), tint = colors.onBackground)
         }
     }
 }

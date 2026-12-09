@@ -1,9 +1,8 @@
 package com.quriva.app.ui.screens
 
-import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.theme.fade
 
-import androidx.compose.animation.Crossfade
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.core.animateFloatAsState
 import com.quriva.app.ui.animateSectionSize
 import com.quriva.app.ui.motionTween
@@ -26,10 +25,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -55,7 +52,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quriva.app.R
 import com.quriva.app.data.AppPreferences
-import com.quriva.app.ui.components.EditorialHeading
 import com.quriva.app.ui.components.EditorialPill
 import com.quriva.app.ui.components.EditorialCard
 import com.quriva.app.ui.LocalAppText
@@ -73,8 +69,8 @@ fun ProgressScreen(
 ) {
     val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
-    val stats = ProgressViewModel.compute(prefs)
-    var range by remember { mutableStateOf(StreakRange.DAILY) }
+    val stats = remember(prefs.readingProgress, prefs.uiLanguage) { ProgressViewModel.compute(prefs) }
+    var range by rememberSaveable { mutableStateOf(StreakRange.DAILY) }
 
     Surface(modifier = Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
         Column(
@@ -88,6 +84,7 @@ fun ProgressScreen(
                 )
         ) {
             FeatureTopBar(
+                FeatureArea.PERSONAL,
                 title = text.s("Aktivitas Tilawah", "Recitation activity"),
                 subtitle = text.s("Perjalanan baca dan dengarmu", "Your reading and listening journey"),
                 onBack = onBack,
@@ -96,61 +93,26 @@ fun ProgressScreen(
                 }
             )
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = LocalDockPadding.current)
-                    .animateSectionSize()
-            ) {
-                Spacer(Modifier.height(6.dp))
-                HeroStreakCard(stats)
-                Spacer(Modifier.height(14.dp))
-                TodayDashboard(stats)
-                Spacer(Modifier.height(14.dp))
-                InsightRow(stats)
-
-                Spacer(Modifier.height(22.dp))
-                EditorialHeading(
-                    title = text.s("Aktivitas", "Activity"),
-                    subtitle = text.s("Lihat ritme baca & dengar dari waktu ke waktu", "See your reading and listening rhythm over time")
-                )
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StreakRange.entries.forEach { r ->
-                        EditorialPill(
-                            text = r.label(text.english),
-                            selected = range == r,
-                            onClick = { range = r }
-                        )
+            SectionedList(
+                tabs = StreakRange.entries.map { it to it.label(text.english) },
+                selected = range, onSelect = { range = it }
+            ) { period ->
+                when (period) {
+                    StreakRange.DAILY -> {
+                        item { HeroStreakCard(stats); Spacer(Modifier.height(14.dp)) }
+                        item { TodayDashboard(stats); Spacer(Modifier.height(14.dp)) }
+                        item { DailyView(stats) }
                     }
+                    StreakRange.WEEKLY -> item { WeeklyView(stats) }
+                    StreakRange.MONTHLY -> item { MonthlyView(stats) }
                 }
-                Spacer(Modifier.height(14.dp))
-
-                Crossfade(
-                    targetState = range,
-                    animationSpec = motionTween(200),
-                    label = "streakRange"
-                ) { r ->
-                    when (r) {
-                        StreakRange.DAILY -> DailyView(stats)
-                        StreakRange.WEEKLY -> WeeklyView(stats)
-                        StreakRange.MONTHLY -> MonthlyView(stats)
-                    }
+                item {
+                    Spacer(Modifier.height(14.dp))
+                    InsightRow(stats)
+                    Text(text.s("Dihitung dari ayat yang dibaca dan diputar.", "Based on verses read and played."),
+                        style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
                 }
-
-                Spacer(Modifier.height(18.dp))
-                Text(
-                    text.s(
-                        "Diperbarui langsung dari ayat yang terlihat saat dibaca dan ayat yang diputar.",
-                        "Updated directly from verses seen while reading and verses played."
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
         }
     }

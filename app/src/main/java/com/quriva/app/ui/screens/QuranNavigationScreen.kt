@@ -1,17 +1,13 @@
 package com.quriva.app.ui.screens
 
-import com.quriva.app.ui.components.LocalDockPadding
 import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.theme.fade
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -24,15 +20,12 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -40,7 +33,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,7 +44,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.quriva.app.R
 import com.quriva.app.data.QuranNavigationRepository
 import com.quriva.app.data.QuranRepository
@@ -59,14 +53,15 @@ import com.quriva.app.ui.components.EmptyStatePanel
 import com.quriva.app.ui.components.EditorialPill
 import com.quriva.app.ui.components.EditorialSearchField
 import com.quriva.app.ui.components.EditorialCard
-import com.quriva.app.ui.theme.DisplaySerifStyle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
-private enum class NavKind(val label: String, val descriptionId: String, val descriptionEn: String) {
-    HIZB("Hizb", "60 bagian bacaan", "60 reading sections"),
-    RUB("Rub", "240 seperempat hizb", "240 quarter-hizb"),
-    MANZIL("Manzil", "7 bagian pekanan", "7 weekly sections"),
-    RUKU("Ruku", "Pembagian tema ayat", "Thematic verse sections"),
-    SAJDAH("Sajdah", "Ayat-ayat sajdah", "Prostration verses");
+private enum class NavKind(val label: String, val descriptionId: String, val descriptionEn: String, val number: (QuranNavPoint) -> Int) {
+    HIZB("Hizb", "60 bagian bacaan", "60 reading sections", QuranNavPoint::hizb),
+    RUB("Rub", "240 seperempat hizb", "240 quarter-hizb", QuranNavPoint::rub),
+    MANZIL("Manzil", "7 bagian pekanan", "7 weekly sections", QuranNavPoint::manzil),
+    RUKU("Ruku", "Pembagian tema ayat", "Thematic verse sections", QuranNavPoint::ruku),
+    SAJDAH("Sajdah", "Ayat-ayat sajdah", "Prostration verses", QuranNavPoint::sajdah);
 
     fun description(english: Boolean): String = if (english) descriptionEn else descriptionId
 }
@@ -78,25 +73,12 @@ fun QuranNavigationScreen(
     onOpenPages: () -> Unit
 ) {
     val context = LocalContext.current
-    var kind by remember { mutableStateOf(NavKind.HIZB) }
-    var query by remember { mutableStateOf("") }
-    val all = remember { QuranNavigationRepository.all(context) }
+    var kind by rememberSaveable { mutableStateOf(NavKind.HIZB) }
+    var query by rememberSaveable { mutableStateOf("") }
     val names = remember { QuranRepository.getSurahs(context).associate { it.number to it.latinName } }
-    val rows = remember(kind, all) {
-        when (kind) {
-            NavKind.HIZB -> all.groupBy { it.hizb }.toSortedMap().map { it.key to it.value.first() }
-            NavKind.RUB -> all.groupBy { it.rub }.toSortedMap().map { it.key to it.value.first() }
-            NavKind.MANZIL -> all.groupBy { it.manzil }.toSortedMap().map { it.key to it.value.first() }
-            NavKind.RUKU -> all.groupBy { it.ruku }.toSortedMap().map { it.key to it.value.first() }
-            NavKind.SAJDAH -> all.filter { it.sajdah > 0 }.mapIndexed { index, point -> index + 1 to point }
-        }.filter { it.first > 0 }
-    }
-    val visible = remember(rows, names, query) {
-        val normalized = query.trim()
-        rows.filter { (number, point) ->
-            normalized.isBlank() || number.toString() == normalized ||
-                names[point.surah].orEmpty().contains(normalized, true) ||
-                "${point.surah}:${point.ayah}".contains(normalized)
+    val divisions by produceState<Map<NavKind, List<Pair<Int, QuranNavPoint>>>>(emptyMap(), context) {
+        value = withContext(Dispatchers.IO) {
+            NavKind.entries.associateWith { QuranNavigationRepository.starts(context, it.number) }
         }
     }
     val colors = MaterialTheme.colorScheme
@@ -114,90 +96,42 @@ fun QuranNavigationScreen(
                 )
         ) {
             FeatureTopBar(
+                FeatureArea.QURAN,
                 text.s("Navigasi Al-Qur'an", "Qur'an navigation"),
                 text.s("6.236 ayat · seluruh data offline", "6,236 verses · fully offline"),
                 onBack
-            )
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = LocalDockPadding.current)
             ) {
-                item(key = "navigation-hero") {
-                    EditorialCard(
-                        radius = 25.dp,
-                        tint = 0.18f,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(Modifier.padding(19.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    Modifier.size(42.dp).background(colors.onBackground.fade(.12f), RoundedCornerShape(14.dp)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(painterResource(R.drawable.ic_navigation), null, Modifier.size(20.dp))
-                                }
-                                Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(
-                                        text.s("Temukan titik bacaan", "Find a reading point"),
-                                        style = DisplaySerifStyle.copy(fontSize = 25.sp, lineHeight = 30.sp),
-                                        color = colors.onBackground
-                                    )
-                                    Text(
-                                        text.s("Hizb, rub, manzil, ruku, dan sajdah", "Hizb, rub, manzil, ruku, and sajdah"),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = colors.onSurfaceVariant
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.height(15.dp))
-                            Button(
-                                onClick = onOpenPages,
-                                shape = CircleShape,
-                                modifier = Modifier.fillMaxWidth().height(50.dp),
-                                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                                    containerColor = colors.onBackground,
-                                    contentColor = colors.background
-                                )
-                            ) {
-                                Icon(painterResource(R.drawable.ic_layers), null, Modifier.size(17.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(text.s("Buka 604 halaman mushaf", "Open 604 mushaf pages"))
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(16.dp))
+                IconButton(onClick = onOpenPages) {
+                    Icon(painterResource(R.drawable.ic_layers), text.s("Buka halaman mushaf", "Open mushaf pages"))
                 }
-
+            }
+            SectionedList(
+                tabs = NavKind.entries.map { it to it.label }, selected = kind,
+                onSelect = { if (kind != it) { kind = it; query = "" } }
+            ) { section ->
+                val normalized = query.trim()
+                val visible = divisions[section].orEmpty().filter { (number, point) ->
+                    normalized.isBlank() || number.toString() == normalized ||
+                        names[point.surah].orEmpty().contains(normalized, true) || "${point.surah}:${point.ayah}".contains(normalized)
+                }
                 item(key = "navigation-controls") {
-                    Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        NavKind.entries.forEach { item ->
-                            EditorialPill(
-                                text = item.label,
-                                selected = kind == item,
-                                onClick = { kind = item; query = "" }
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(9.dp))
                     EditorialSearchField(
                         value = query,
                         onValueChange = { query = it },
-                        placeholder = text.s("Cari nomor, surah, atau 2:255", "Search number, surah, or 2:255")
+                        placeholder = text.s("Cari nomor, surah, atau ayat awal", "Search by number, surah, or starting verse")
                     )
                     Spacer(Modifier.height(20.dp))
                     EditorialHeading(
-                        title = kind.label,
-                        subtitle = kind.description(text.english),
+                        title = section.label,
+                        subtitle = section.description(text.english),
                         trailing = { EditorialPill(text = visible.size.toString()) }
                     )
                     Spacer(Modifier.height(11.dp))
                 }
 
-                if (visible.isEmpty()) {
+                if (divisions.isEmpty()) {
+                    item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                } else if (visible.isEmpty()) {
                     item(key = "navigation-empty") {
                         EmptyStatePanel(
                             icon = R.drawable.ic_search,
@@ -206,9 +140,9 @@ fun QuranNavigationScreen(
                         )
                     }
                 } else {
-                    items(visible, key = { "${kind.name}-${it.first}" }) { (number, point) ->
+                    items(visible, key = { it.first }) { (number, point) ->
                         NavCard(
-                            kind = kind,
+                            kind = section,
                             number = number,
                             point = point,
                             surahName = names[point.surah] ?: text.s("Surah ${point.surah}", "Surah ${point.surah}"),

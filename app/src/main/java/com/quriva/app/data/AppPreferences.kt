@@ -651,7 +651,7 @@ class AppPreferences(context: Context) {
         val beforeYesterday = dayOffset(-2)
         // show message today if yesterday had no activity (and it's a new day context)
         if (!hasActivityOn(yesterday) && (hasActivityOn(beforeYesterday) || readingProgress.lastDate.isNotBlank() || lastRead != null)) {
-            val msg = "Kamu belum membaca Al-Qur'an selama 1 hari"
+            val msg = if (uiLanguage == "en") "You missed yesterday’s recitation" else "Kamu belum membaca Al-Qur'an selama 1 hari"
             if (skipMessageDate != today || skipMessageText != msg) {
                 skipMessageDate = today
                 skipMessageText = msg

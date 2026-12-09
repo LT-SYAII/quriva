@@ -39,6 +39,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,8 +76,8 @@ fun BookmarksScreen(
     val text = LocalAppText.current
     val bookmarks = prefs.bookmarks
     var showClearDialog by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
-    var folder by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
+    var folder by rememberSaveable { mutableStateOf("") }
     var editBookmark by remember { mutableStateOf<Bookmark?>(null) }
     val folders = remember(bookmarks) { prefs.bookmarkFolders() }
     val visible = remember(bookmarks, query, folder) {
@@ -101,6 +102,7 @@ fun BookmarksScreen(
                 )
         ) {
             FeatureTopBar(
+                FeatureArea.PERSONAL,
                 title = text.s("Bookmark", "Bookmarks"),
                 subtitle = if (bookmarks.isEmpty()) text.s("Belum ada ayat tersimpan", "No saved verses") else text.s(bookmarks.size.toString() + " ayat tersimpan", bookmarks.size.toString() + " saved verses"),
                 onBack = onBack,
@@ -137,13 +139,20 @@ fun BookmarksScreen(
                 }
             }
 
-            if (bookmarks.isEmpty()) {
-                EmptyBookmarks()
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 10.dp, bottom = LocalDockPadding.current)
-                ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = 10.dp, bottom = LocalDockPadding.current)
+            ) {
+                if (bookmarks.isEmpty()) {
+                    item(key = "empty-library") {
+                        EmptyBookmarks { onOpenAyah(prefs.lastRead?.surahNumber ?: 1, prefs.lastRead?.ayah ?: 1) }
+                    }
+                } else {
+                    if (visible.isEmpty()) item {
+                        EmptyStatePanel(R.drawable.ic_search, text.s("Bookmark tidak ditemukan", "No matching bookmarks"),
+                            text.s("Coba kata lain atau tampilkan semua folder.", "Try another keyword or show all folders."),
+                            Modifier.padding(horizontal = 18.dp), text.s("Hapus filter", "Clear filters"), { query = ""; folder = "" })
+                    }
                     itemsIndexed(
                         items = visible,
                         key = { _, bookmark -> "${bookmark.surahNumber}:${bookmark.ayahNumber}" },
@@ -298,11 +307,13 @@ private fun BookmarkRow(
 }
 
 @Composable
-private fun EmptyBookmarks() {
+private fun EmptyBookmarks(onOpen: () -> Unit) {
     EmptyStatePanel(
         icon = R.drawable.ic_bookmark,
         title = LocalAppText.current.s("Simpan ayat yang bermakna", "Save meaningful verses"),
         message = LocalAppText.current.s("Tekan ikon bookmark di samping ayat saat membaca. Semua bookmark tersimpan di perangkat ini.", "Tap the bookmark icon beside a verse while reading. Bookmarks are saved on this device."),
+        actionLabel = LocalAppText.current.s("Buka bacaan", "Open reader"),
+        onAction = onOpen,
         modifier = Modifier
             .padding(horizontal = 20.dp)
             .padding(top = 32.dp)

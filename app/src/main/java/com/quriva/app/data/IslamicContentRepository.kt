@@ -5,6 +5,7 @@ import com.quriva.app.model.AsmaName
 import com.quriva.app.model.HadithItem
 import com.quriva.app.model.IslamicContentItem
 import org.json.JSONArray
+import org.json.JSONObject
 
 object IslamicContentRepository {
     @Volatile private var contentCache: List<IslamicContentItem>? = null
@@ -13,13 +14,18 @@ object IslamicContentRepository {
 
     fun content(context: Context): List<IslamicContentItem> = contentCache ?: synchronized(this) {
         contentCache ?: JSONArray(read(context, "content/dua_dhikr_id.json")).let { arr ->
+            val catalog = JSONObject(read(context, "content/catalog_en.json"))
+            val titles = catalog.getJSONObject("titles")
+            val categories = catalog.getJSONObject("categories")
             buildList(arr.length()) {
                 for (i in 0 until arr.length()) {
                     val o = arr.getJSONObject(i)
+                    val id = o.getString("id")
+                    val category = o.getString("category")
                     add(
                         IslamicContentItem(
-                            id = o.optString("id", "item-$i"),
-                            category = o.optString("category"),
+                            id = id,
+                            category = category,
                             categoryName = o.optString("categoryName"),
                             title = o.optString("title"),
                             arabic = o.optString("arabic"),
@@ -28,7 +34,9 @@ object IslamicContentRepository {
                             notes = o.optString("notes"),
                             benefit = o.optString("fawaid"),
                             source = o.optString("source"),
-                            repeat = o.optInt("repeat", 1).coerceAtLeast(1)
+                            repeat = o.optInt("repeat", 1).coerceAtLeast(1),
+                            titleEn = titles.getString(id),
+                            categoryNameEn = categories.getString(category)
                         )
                     )
                 }
@@ -38,10 +46,12 @@ object IslamicContentRepository {
 
     fun asmaulHusna(context: Context): List<AsmaName> = asmaCache ?: synchronized(this) {
         asmaCache ?: JSONArray(read(context, "content/asmaul_husna_id.json")).let { arr ->
+            val meanings = JSONObject(read(context, "content/catalog_en.json")).getJSONObject("meanings")
             buildList(arr.length()) {
                 for (i in 0 until arr.length()) {
                     val o = arr.getJSONObject(i)
-                    add(AsmaName(o.optInt("urutan"), o.optString("latin"), o.optString("arab"), o.optString("arti")))
+                    val number = o.getInt("urutan")
+                    add(AsmaName(number, o.getString("latin"), o.getString("arab"), o.getString("arti"), meanings.getString(number.toString())))
                 }
             }.also { asmaCache = it }
         }

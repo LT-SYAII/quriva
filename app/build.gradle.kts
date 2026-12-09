@@ -18,7 +18,7 @@ android {
         applicationId = "com.quriva.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 37
+        versionCode = 38
         versionName = "2.8.0"
 
         vectorDrawables {
@@ -45,7 +45,7 @@ android {
                 isShrinkResources = false
             }
             applicationIdSuffix = ".dev"
-            versionNameSuffix = "-dev.25"
+            versionNameSuffix = "-dev.26"
             resValue("string", "app_name", "Quriva Dev")
         }
     }
@@ -57,6 +57,7 @@ android {
         compose = true
         buildConfig = true
     }
+    testOptions.unitTests.isIncludeAndroidResources = true
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -94,4 +95,6 @@ dependencies {
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.16")
 }

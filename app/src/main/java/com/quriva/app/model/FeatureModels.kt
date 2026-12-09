@@ -27,16 +27,24 @@ data class IslamicContentItem(
     val notes: String,
     val benefit: String,
     val source: String,
-    val repeat: Int
-)
+    val repeat: Int,
+    val titleEn: String,
+    val categoryNameEn: String
+) {
+    fun displayTitle(english: Boolean): String = if (english) titleEn else title
+    fun displayCategory(english: Boolean): String = if (english) categoryNameEn else categoryName
+}
 
 @Immutable
 data class AsmaName(
     val number: Int,
     val latin: String,
     val arabic: String,
-    val meaning: String
-)
+    val meaning: String,
+    val meaningEn: String
+) {
+    fun displayMeaning(english: Boolean): String = if (english) meaningEn else meaning
+}
 
 @Immutable
 data class HadithItem(
@@ -45,7 +53,9 @@ data class HadithItem(
     val arabic: String,
     val translationEnglish: String,
     val source: String
-)
+) {
+    fun displayTitle(english: Boolean): String = if (english) "Nawawi Hadith $number" else title
+}
 
 enum class MemorizationStatus(val label: String, val labelEn: String, val intervalDays: Int) {
     NEW("Baru", "New", 1),
@@ -77,8 +87,13 @@ data class IslamicEvent(
     val hijriDay: Int,
     val description: String,
     val estimated: Boolean = true,
-    val durationDays: Int = 1
-)
+    val durationDays: Int = 1,
+    val nameEn: String = name,
+    val descriptionEn: String = description
+) {
+    fun displayName(english: Boolean): String = if (english) nameEn else name
+    fun displayDescription(english: Boolean): String = if (english) descriptionEn else description
+}
 
 @Immutable
 data class UpcomingIslamicEvent(

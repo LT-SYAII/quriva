@@ -21,21 +21,21 @@ object IslamicCalendar {
     )
 
     val events = listOf(
-        IslamicEvent("new-year", "Tahun Baru Islam", 1, 1, "Awal tahun Hijriah."),
-        IslamicEvent("ashura", "Hari Asyura", 1, 10, "Tanggal 10 Muharam."),
-        IslamicEvent("mawlid", "Maulid Nabi", 3, 12, "Peringatan yang umum dipakai di Indonesia."),
-        IslamicEvent("isra-miraj", "Isra Mikraj", 7, 27, "Peringatan Isra dan Mikraj."),
-        IslamicEvent("nisfu-shaban", "Nisfu Syakban", 8, 15, "Pertengahan bulan Syakban."),
-        IslamicEvent("ramadan", "Awal Ramadan", 9, 1, "Awal bulan puasa; menunggu penetapan resmi."),
-        IslamicEvent("nuzulul-quran", "Nuzulul Quran", 9, 17, "Peringatan yang umum dipakai di Indonesia."),
-        IslamicEvent("last-ten", "Sepuluh Malam Terakhir", 9, 21, "Awal rentang sepuluh malam terakhir Ramadan.", durationDays = 10),
-        IslamicEvent("eid-fitr", "Idulfitri", 10, 1, "1 Syawal; menunggu penetapan resmi."),
-        IslamicEvent("shawwal-fast", "Puasa Syawal", 10, 2, "Awal waktu pelaksanaan enam hari puasa Syawal.", durationDays = 29),
-        IslamicEvent("dhulhijjah", "Awal Zulhijah", 12, 1, "Awal sepuluh hari pertama Zulhijah."),
-        IslamicEvent("tarwiyah", "Hari Tarwiyah", 12, 8, "Tanggal 8 Zulhijah."),
-        IslamicEvent("arafah", "Hari Arafah", 12, 9, "Tanggal 9 Zulhijah."),
-        IslamicEvent("eid-adha", "Iduladha", 12, 10, "10 Zulhijah; menunggu penetapan resmi."),
-        IslamicEvent("tashriq", "Hari Tasyrik", 12, 11, "Tanggal 11–13 Zulhijah.", durationDays = 3)
+        IslamicEvent("new-year", "Tahun Baru Islam", 1, 1, "Awal tahun Hijriah.", nameEn = "Islamic New Year", descriptionEn = "The first day of the Hijri year."),
+        IslamicEvent("ashura", "Hari Asyura", 1, 10, "Tanggal 10 Muharam.", nameEn = "Ashura", descriptionEn = "The tenth of Muharram."),
+        IslamicEvent("mawlid", "Maulid Nabi", 3, 12, "Peringatan yang umum dipakai di Indonesia.", nameEn = "Mawlid", descriptionEn = "The date commonly observed in Indonesia."),
+        IslamicEvent("isra-miraj", "Isra Mikraj", 7, 27, "Peringatan Isra dan Mikraj.", nameEn = "Isra and Mi'raj", descriptionEn = "Commemoration of the Night Journey and Ascension."),
+        IslamicEvent("nisfu-shaban", "Nisfu Syakban", 8, 15, "Pertengahan bulan Syakban.", nameEn = "Mid-Sha'ban", descriptionEn = "The middle of Sha'ban."),
+        IslamicEvent("ramadan", "Awal Ramadan", 9, 1, "Awal bulan puasa; menunggu penetapan resmi.", nameEn = "Start of Ramadan", descriptionEn = "The fasting month begins, subject to official confirmation."),
+        IslamicEvent("nuzulul-quran", "Nuzulul Quran", 9, 17, "Peringatan yang umum dipakai di Indonesia.", nameEn = "Revelation of the Quran", descriptionEn = "The date commonly observed in Indonesia."),
+        IslamicEvent("last-ten", "Sepuluh Malam Terakhir", 9, 21, "Awal rentang sepuluh malam terakhir Ramadan.", durationDays = 10, nameEn = "Last ten nights", descriptionEn = "The final ten nights of Ramadan begin."),
+        IslamicEvent("eid-fitr", "Idulfitri", 10, 1, "1 Syawal; menunggu penetapan resmi.", nameEn = "Eid al-Fitr", descriptionEn = "The first of Shawwal, subject to official confirmation."),
+        IslamicEvent("shawwal-fast", "Puasa Syawal", 10, 2, "Awal waktu pelaksanaan enam hari puasa Syawal.", durationDays = 29, nameEn = "Six fasts of Shawwal", descriptionEn = "The first day to begin the six fasts of Shawwal."),
+        IslamicEvent("dhulhijjah", "Awal Zulhijah", 12, 1, "Awal sepuluh hari pertama Zulhijah.", nameEn = "Start of Dhu al-Hijjah", descriptionEn = "The first ten days of Dhu al-Hijjah begin."),
+        IslamicEvent("tarwiyah", "Hari Tarwiyah", 12, 8, "Tanggal 8 Zulhijah.", nameEn = "Day of Tarwiyah", descriptionEn = "The eighth of Dhu al-Hijjah."),
+        IslamicEvent("arafah", "Hari Arafah", 12, 9, "Tanggal 9 Zulhijah.", nameEn = "Day of Arafah", descriptionEn = "The ninth of Dhu al-Hijjah."),
+        IslamicEvent("eid-adha", "Iduladha", 12, 10, "10 Zulhijah; menunggu penetapan resmi.", nameEn = "Eid al-Adha", descriptionEn = "The tenth of Dhu al-Hijjah, subject to official confirmation."),
+        IslamicEvent("tashriq", "Hari Tasyrik", 12, 11, "Tanggal 11–13 Zulhijah.", durationDays = 3, nameEn = "Days of Tashriq", descriptionEn = "The eleventh to thirteenth of Dhu al-Hijjah.")
     )
 
     data class HijriDate(val year: Int, val month: Int, val day: Int)
@@ -68,7 +68,8 @@ object IslamicCalendar {
         val currentHijri = fromGregorian(now, adjustment)
         val recurring = (1..12).flatMap { month ->
             (13..15).map { day ->
-                IslamicEvent("ayyam-$month-$day", "Ayyamul Bidh", month, day, "Puasa sunah tanggal 13, 14, dan 15 bulan Hijriah.")
+                IslamicEvent("ayyam-$month-$day", "Ayyamul Bidh", month, day, "Puasa sunah tanggal 13, 14, dan 15 bulan Hijriah.",
+                    nameEn = "White Days", descriptionEn = "Voluntary fasting on the 13th, 14th and 15th of the Hijri month.")
             }
         }
         return (events + recurring).map { event ->
@@ -90,10 +91,11 @@ object IslamicCalendar {
         }.sortedBy { it.targetMillis }.take(count)
     }
 
-    fun hijriLabel(date: HijriDate, english: Boolean = false): String {
-        val month = (if (english) englishMonthNames else monthNames).getOrElse(date.month - 1) { "" }
-        return "${date.day} $month ${date.year} ${if (english) "AH" else "H"}"
-    }
+    fun monthName(month: Int, english: Boolean): String =
+        (if (english) englishMonthNames else monthNames).getOrElse(month - 1) { "" }
+
+    fun hijriLabel(date: HijriDate, english: Boolean = false): String =
+        "${date.day} ${monthName(date.month, english)} ${date.year} ${if (english) "AH" else "H"}"
 
     fun nextFriday(hour: Int = 6, minute: Int = 0): Long {
         val now = Calendar.getInstance()
@@ -115,6 +117,14 @@ object IslamicCalendar {
             if (delta == 0 && timeInMillis <= now.timeInMillis) delta = 7
             add(Calendar.DAY_OF_YEAR, delta)
         }.timeInMillis
+    }
+
+    fun calendarDaysUntil(now: Long, target: Long): Long {
+        fun localDay(time: Long): Double = Calendar.getInstance().run {
+            timeInMillis = time
+            gregorianToJd(get(Calendar.YEAR), get(Calendar.MONTH) + 1, get(Calendar.DAY_OF_MONTH))
+        }
+        return (localDay(target) - localDay(now)).toLong().coerceAtLeast(0)
     }
 
     private fun islamicToJd(year: Int, month: Int, day: Int): Double =

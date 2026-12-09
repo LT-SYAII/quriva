@@ -12,7 +12,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -25,7 +24,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -66,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import com.quriva.app.R
 import com.quriva.app.data.AppPreferences
 import com.quriva.app.data.IslamicCalendar
+import com.quriva.app.data.IslamicCalendar.calendarDaysUntil
 import com.quriva.app.data.IslamicReminderScheduler
 import com.quriva.app.data.NotificationCenter
 import com.quriva.app.model.UpcomingIslamicEvent
@@ -81,8 +80,12 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
+private enum class CalendarTab { AGENDA, FASTING, SETTINGS }
+private enum class FridayTab { PRACTICES, REMINDERS }
+
 @Composable
 fun IslamicCalendarScreen(prefs: AppPreferences, onBack: () -> Unit) {
+    var tab by rememberSaveable { mutableStateOf(CalendarTab.AGENDA) }
     val context = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -109,17 +112,19 @@ fun IslamicCalendarScreen(prefs: AppPreferences, onBack: () -> Unit) {
             containerColor = colors.surface.fade(0f),
             topBar = {
                 FeatureTopBar(
+                    FeatureArea.WORSHIP,
                     title = text.s("Kalender Islam", "Islamic calendar"),
                     subtitle = text.s("Indonesia · tanggal perkiraan", "Indonesia · estimated dates"),
                     onBack = onBack
                 )
             }
         ) { padding ->
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = LocalDockPadding.current)
-            ) {
-                item(key = "date-hero") {
+            SectionedList(
+                tabs = listOf(CalendarTab.AGENDA to "Agenda", CalendarTab.FASTING to text.s("Puasa", "Fasting"),
+                    CalendarTab.SETTINGS to text.s("Pengaturan", "Settings")),
+                selected = tab, onSelect = { tab = it }, modifier = Modifier.padding(top = padding.calculateTopPadding())
+            ) { section ->
+                if (section == CalendarTab.AGENDA) item(key = "date-hero") {
                     HijriDateHero(
                         hijri = IslamicCalendar.hijriLabel(today, text.english),
                         gregorian = SimpleDateFormat(
@@ -132,7 +137,7 @@ fun IslamicCalendarScreen(prefs: AppPreferences, onBack: () -> Unit) {
                     Spacer(Modifier.height(14.dp))
                 }
 
-                item(key = "calendar-settings") {
+                if (section == CalendarTab.SETTINGS) item(key = "calendar-settings") {
                     CalendarSettingsCard(
                         adjustment = prefs.hijriAdjustment,
                         notifications = prefs.islamicEventNotifications,
@@ -149,7 +154,7 @@ fun IslamicCalendarScreen(prefs: AppPreferences, onBack: () -> Unit) {
                     Spacer(Modifier.height(18.dp))
                 }
 
-                item(key = "weekly-fasts") {
+                if (section == CalendarTab.FASTING) item(key = "weekly-fasts") {
                     EditorialHeading(
                         title = text.s("Puasa Pekanan", "Weekly fasts"),
                         subtitle = text.s("Persiapan puasa sunah terdekat", "Upcoming recommended fasts")
@@ -170,7 +175,7 @@ fun IslamicCalendarScreen(prefs: AppPreferences, onBack: () -> Unit) {
                     Spacer(Modifier.height(26.dp))
                 }
 
-                item(key = "event-heading") {
+                if (section == CalendarTab.AGENDA) item(key = "event-heading") {
                     EditorialHeading(
                         title = text.s("Peristiwa Mendatang", "Upcoming events"),
                         subtitle = text.s("Disusun menurut tanggal terdekat", "Sorted by nearest date"),
@@ -181,12 +186,12 @@ fun IslamicCalendarScreen(prefs: AppPreferences, onBack: () -> Unit) {
                     Spacer(Modifier.height(11.dp))
                 }
 
-                items(events, key = { it.event.id + it.hijriYear }) { event ->
+                if (section == CalendarTab.AGENDA) items(events, key = { it.event.id + it.hijriYear }) { event ->
                     EventCard(event = event, now = now)
                     Spacer(Modifier.height(9.dp))
                 }
 
-                item(key = "calendar-note") {
+                if (section == CalendarTab.SETTINGS) item(key = "calendar-note") {
                     Spacer(Modifier.height(8.dp))
                     EditorialCard(
                         radius = 18.dp,
@@ -258,7 +263,7 @@ private fun HijriDateHero(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(text.s("Berikutnya", "Next"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                            Text(nextEvent.event.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(nextEvent.event.displayName(text.english), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onBackground, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                         Text(
                             countdownLabel(calendarDaysUntil(now, nextEvent.targetMillis), text.english),
@@ -349,7 +354,8 @@ private fun EventCard(event: UpcomingIslamicEvent, now: Long) {
     val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
     val days = calendarDaysUntil(now, event.targetMillis)
-    val month = IslamicCalendar.monthNames[event.event.hijriMonth - 1]
+    val date = IslamicCalendar.HijriDate(event.hijriYear, event.event.hijriMonth, event.event.hijriDay)
+    val month = IslamicCalendar.monthName(date.month, text.english)
     EditorialCard(
         radius = 21.dp,
         tint = 0.08f,
@@ -370,10 +376,10 @@ private fun EventCard(event: UpcomingIslamicEvent, now: Long) {
             }
             Spacer(Modifier.width(13.dp))
             Column(Modifier.weight(1f)) {
-                Text(event.event.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${event.event.hijriDay} $month ${event.hijriYear} H", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                Text(event.event.displayName(text.english), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(IslamicCalendar.hijriLabel(date, text.english), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 Spacer(Modifier.height(3.dp))
-                Text(event.event.description, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(event.event.displayDescription(text.english), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
             Spacer(Modifier.width(8.dp))
             Surface(shape = CircleShape, color = colors.background) {
@@ -390,6 +396,7 @@ private fun EventCard(event: UpcomingIslamicEvent, now: Long) {
 
 @Composable
 fun FridayScreen(prefs: AppPreferences, onBack: () -> Unit, onOpenKahf: () -> Unit) {
+    var tab by rememberSaveable { mutableStateOf(FridayTab.PRACTICES) }
     val context = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var completed by rememberSaveable { mutableStateOf(emptyList<String>()) }
@@ -410,7 +417,7 @@ fun FridayScreen(prefs: AppPreferences, onBack: () -> Unit, onOpenKahf: () -> Un
     val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
     val practices = listOf(
-        "kahf" to text.s("Membaca Surah Al-Kahf", "Recite Surah Al-Kahf"),
+        "kahf" to text.s("Sudah membaca Al-Kahf", "Finished reading Al-Kahf"),
         "selawat" to text.s("Memperbanyak selawat", "Increase salawat"),
         "doa" to text.s("Memperbanyak doa dan istigfar", "Increase du'a and istighfar"),
         "jumat" to text.s("Mempersiapkan salat Jumat", "Prepare for Friday prayer")
@@ -430,17 +437,18 @@ fun FridayScreen(prefs: AppPreferences, onBack: () -> Unit, onOpenKahf: () -> Un
             snackbarHost = { SnackbarHost(snackbar, modifier = Modifier.padding(bottom = LocalDockPadding.current)) },
             topBar = {
                 FeatureTopBar(
+                    FeatureArea.WORSHIP,
                     title = text.s("Hari Jumat", "Friday"),
                     subtitle = text.s("Al-Kahf · doa · selawat", "Al-Kahf · du'a · salawat"),
                     onBack = onBack
                 )
             }
         ) { padding ->
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
-                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = LocalDockPadding.current)
-            ) {
-                item(key = "friday-countdown") {
+            SectionedList(
+                tabs = listOf(FridayTab.PRACTICES to text.s("Amalan", "Practices"), FridayTab.REMINDERS to text.s("Pengingat", "Reminders")),
+                selected = tab, onSelect = { tab = it }, modifier = Modifier.padding(top = padding.calculateTopPadding())
+            ) { section ->
+                if (section == FridayTab.PRACTICES) item(key = "friday-countdown") {
                     FridayCountdownHero(days = days, hours = hours, minutes = minutes)
                     Spacer(Modifier.height(13.dp))
                     Button(
@@ -455,7 +463,7 @@ fun FridayScreen(prefs: AppPreferences, onBack: () -> Unit, onOpenKahf: () -> Un
                     Spacer(Modifier.height(26.dp))
                 }
 
-                item(key = "practice-heading") {
+                if (section == FridayTab.PRACTICES) item(key = "practice-heading") {
                     EditorialHeading(
                         title = text.s("Amalan Jumat", "Friday practices"),
                         subtitle = text.s("Ketuk untuk menandai yang sudah dilakukan", "Tap to mark what you have done"),
@@ -466,7 +474,7 @@ fun FridayScreen(prefs: AppPreferences, onBack: () -> Unit, onOpenKahf: () -> Un
                     Spacer(Modifier.height(11.dp))
                 }
 
-                items(practices, key = { it.first }) { practice ->
+                if (section == FridayTab.PRACTICES) items(practices, key = { it.first }) { practice ->
                     FridayPracticeCard(
                         text = practice.second,
                         checked = practice.first in completed,
@@ -477,7 +485,7 @@ fun FridayScreen(prefs: AppPreferences, onBack: () -> Unit, onOpenKahf: () -> Un
                     Spacer(Modifier.height(8.dp))
                 }
 
-                item(key = "reminders") {
+                if (section == FridayTab.REMINDERS) item(key = "reminders") {
                     Spacer(Modifier.height(18.dp))
                     EditorialHeading(
                         title = text.s("Pengingat", "Reminders"),
@@ -639,25 +647,6 @@ private fun FridayPracticeCard(text: String, checked: Boolean, onClick: () -> Un
             )
         }
     }
-}
-
-private fun calendarDaysUntil(now: Long, target: Long): Long {
-    val start = Calendar.getInstance().apply {
-        timeInMillis = now
-        set(Calendar.HOUR_OF_DAY, 0)
-        set(Calendar.MINUTE, 0)
-        set(Calendar.SECOND, 0)
-        set(Calendar.MILLISECOND, 0)
-    }
-    val end = Calendar.getInstance().apply {
-        timeInMillis = target
-        set(Calendar.HOUR_OF_DAY, 0)
-        set(Calendar.MINUTE, 0)
-        set(Calendar.SECOND, 0)
-        set(Calendar.MILLISECOND, 0)
-    }
-    return ((end.timeInMillis - start.timeInMillis + TimeUnit.HOURS.toMillis(12)) /
-        TimeUnit.DAYS.toMillis(1)).coerceAtLeast(0)
 }
 
 private fun countdownLabel(days: Long, english: Boolean = false): String = when (days) {

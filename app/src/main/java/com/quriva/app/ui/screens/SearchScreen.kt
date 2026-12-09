@@ -1,7 +1,6 @@
 package com.quriva.app.ui.screens
 
 import android.app.Application
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,13 +20,15 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,7 +47,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -58,11 +58,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.quriva.app.R
 import com.quriva.app.model.SearchResult
 import com.quriva.app.ui.LocalAppText
 import com.quriva.app.ui.localizeErrorMessage
 import com.quriva.app.ui.components.EditorialCard
+import com.quriva.app.ui.components.EditorialPill
+import com.quriva.app.data.QuranRepository
+import com.quriva.app.ui.components.EditorialHeading
 import com.quriva.app.ui.components.EditorialSearchField
 import com.quriva.app.ui.AnimatedListItem
 import com.quriva.app.ui.PaneSwitch
@@ -87,7 +89,7 @@ fun SearchScreen(
     val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    LaunchedEffect(Unit) { if (viewModel.query.isBlank()) focusRequester.requestFocus() }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -99,6 +101,7 @@ fun SearchScreen(
                 .windowInsetsPadding(WindowInsets.safeDrawing)
         ) {
             FeatureTopBar(
+                FeatureArea.QURAN,
                 text.s("Cari ayat", "Search verses"),
                 text.s("6.236 ayat · pencarian offline", "6,236 verses · offline search"),
                 onBack
@@ -112,7 +115,10 @@ fun SearchScreen(
                     .padding(horizontal = 20.dp)
                     .padding(top = 12.dp)
                     .focusRequester(focusRequester),
-                onSearch = { focusManager.clearFocus() }
+                onSearch = {
+                    focusManager.clearFocus()
+                    QuranRepository.validVerseReference(application, viewModel.query)?.let { (surah, ayah) -> onOpenAyah(surah, ayah) }
+                }
             )
 
             Spacer(Modifier.height(10.dp))
@@ -136,7 +142,7 @@ fun SearchScreen(
                     viewModel.totalResults > 0 -> Text(
                         text = text.s(
                             "${viewModel.totalResults} ayat ditemukan",
-                            "${viewModel.totalResults} verses found"
+                            if (viewModel.totalResults == 1) "1 verse found" else "${viewModel.totalResults} verses found"
                         ),
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurfaceVariant
@@ -299,62 +305,18 @@ private fun SearchResultRow(
 
 @Composable
 private fun SearchHints(onSuggestion: (String) -> Unit) {
-    val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp)
-            .padding(top = 34.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Surface(
-            shape = CircleShape,
-            color = colors.surfaceVariant,
-            border = BorderStroke(1.dp, colors.outlineVariant)
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_search),
-                contentDescription = null,
-                tint = colors.onSurfaceVariant,
-                modifier = Modifier
-                    .padding(16.dp)
-                    .size(24.dp)
-            )
-        }
-        Spacer(Modifier.height(18.dp))
-        Text(
-            text = text.s("Temukan ayat dengan tenang", "Find verses with calm"),
-            style = MaterialTheme.typography.headlineSmall,
-            color = colors.onBackground,
-            textAlign = TextAlign.Center
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+        .padding(horizontal = 20.dp).padding(top = 12.dp, bottom = LocalDockPadding.current)) {
+        EditorialHeading(
+            title = text.s("Coba pencarian", "Try a search"),
+            subtitle = text.s("Cari kata dalam teks Arab atau terjemahan Indonesia Kemenag.",
+                "Search the Arabic text or the Indonesian Ministry of Religious Affairs translation.")
         )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = text.s(
-                "Cari teks Arab, terjemahan Kementerian Agama RI, atau ketik referensi seperti 2:255.",
-                "Search Arabic text, the Indonesian Ministry of Religious Affairs translation, or type a reference such as 2:255."
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(24.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Allah", "rahmat", "2:255").forEach { suggestion ->
-                Surface(
-                    onClick = { onSuggestion(suggestion) },
-                    shape = CircleShape,
-                    color = Color.Transparent,
-                    contentColor = colors.onBackground,
-                    border = BorderStroke(1.dp, colors.outline)
-                ) {
-                    Text(
-                        text = suggestion,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("2:255", "Allah", "رَحْمَة").forEach { suggestion ->
+                EditorialPill(text = suggestion, onClick = { onSuggestion(suggestion) })
             }
         }
     }

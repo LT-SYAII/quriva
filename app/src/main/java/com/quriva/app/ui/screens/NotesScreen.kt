@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -33,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,7 +61,7 @@ fun NotesScreen(
     val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
     val notes = prefs.notes
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     val visible = remember(notes, query) { notes.filter { query.isBlank() || it.surahName.contains(query, true) || it.text.contains(query, true) } }
 
     Surface(modifier = Modifier.fillMaxSize(), color = colors.background.fade(0f)) {
@@ -76,6 +76,7 @@ fun NotesScreen(
                 )
         ) {
             FeatureTopBar(
+                FeatureArea.PERSONAL,
                 text.s("Catatan pribadi", "Personal notes"),
                 if (notes.isEmpty()) text.s("Belum ada catatan", "No notes yet") else text.s(notes.size.toString() + " catatan", notes.size.toString() + " notes"),
                 onBack
@@ -90,17 +91,24 @@ fun NotesScreen(
                 )
             }
 
-            if (notes.isEmpty()) {
-                EmptyStatePanel(
-                    icon = R.drawable.ic_book_open,
-                    title = text.s("Tulis refleksi Anda", "Write your reflection"),
-                    message = text.s("Buka ayat di pembaca lalu gunakan fitur catatan untuk menyimpan refleksi pribadi pada ayat tertentu.", "Open a verse in the reader and use notes to save a personal reflection for it."),
-                    modifier = Modifier
-                        .padding(horizontal = 20.dp)
-                        .padding(top = 32.dp)
-                )
-            } else {
-                LazyColumn(modifier = Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(bottom = LocalDockPadding.current)) {
+            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = LocalDockPadding.current)) {
+                if (notes.isEmpty()) {
+                    item(key = "empty-library") {
+                        EmptyStatePanel(
+                            icon = R.drawable.ic_note,
+                            title = text.s("Tulis refleksi Anda", "Write your reflection"),
+                            message = text.s("Ketuk ikon catatan pada ayat aktif untuk menulis refleksi.", "Tap the note icon on the active verse to write a reflection."),
+                            actionLabel = text.s("Buka bacaan", "Open reader"),
+                            onAction = { onOpenAyah(prefs.lastRead?.surahNumber ?: 1, prefs.lastRead?.ayah ?: 1) },
+                            modifier = Modifier.padding(horizontal = 20.dp).padding(top = 32.dp)
+                        )
+                    }
+                } else {
+                    if (visible.isEmpty()) item {
+                        EmptyStatePanel(R.drawable.ic_search, text.s("Catatan tidak ditemukan", "No matching notes"),
+                            text.s("Coba nama surah atau kata lain.", "Try another surah name or keyword."),
+                            Modifier.padding(horizontal = 18.dp), text.s("Hapus pencarian", "Clear search"), { query = "" })
+                    }
                     itemsIndexed(visible, key = { _, note -> "${note.surahNumber}:${note.ayahNumber}" }) { index, note ->
                         AnimatedListItem(index = index, modifier = listChangeMotion()) {
                             EditorialCard(
