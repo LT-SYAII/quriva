@@ -41,6 +41,7 @@ import com.quriva.app.data.QuranRepository
 import com.quriva.app.data.SurahAudioPlayer
 import com.quriva.app.ui.screens.FridayCountdownHero
 import com.quriva.app.ui.theme.QurivaTheme
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -458,12 +459,45 @@ class FeatureNavigationTest {
         expect("VERSE 7")
         click("Close player")
         open("all-qari")
-        val directoryCount = "12 reciters with photos · Way2Quran"
+        val directoryCount = "15 reciter profiles with photos"
         expect(directoryCount)
         type("zzzz-no-such-reciter")
         expect("No reciter with a photo found")
         click("Clear search")
         expect(directoryCount)
         assertEquals("", nodes().single { it.config.contains(SemanticsActions.SetText) }.config[SemanticsProperties.EditableText].text)
+    }
+
+    @Test @Config(application = IdleDownloadsApplication::class)
+    fun quranifyProfilePlaysItsFirstRecordingAndSkipsUnrecordedSurahs() {
+        val controller = Robolectric.buildService(PlaybackService::class.java).create()
+        try {
+            val service = controller.get()
+            start("all-qari", language = "id", playbackService = service)
+            expect("15 profil qari berfoto")
+            type("Quranify")
+            expect("3 profil qari berfoto")
+            click("Jaber Al Qaytan")
+            expect("18 / 114")
+            click("Quranify ↗")
+            assertEquals("https://quranify.pro/en/reciters/jaber-al-qaytan-kw", shadowOf(activity.application).nextStartedActivity.dataString)
+            click("Putar tilawah")
+            expect("Tutup pemutar")
+            val item = requireNotNull(service.sessions.single().player.currentMediaItem)
+            val base = "https://media.quranify.pro/audio/reciter_audios/21202/100005/"
+            assertEquals(base + "17313.mp3", item.localConfiguration?.uri.toString())
+            val extras = requireNotNull(item.mediaMetadata.extras)
+            val reciter = extras.getInt(SurahAudioPlayer.EXTRA_RECITER)
+            assertEquals(2, extras.getInt(SurahAudioPlayer.EXTRA_SURAH))
+            assertEquals("quranify", extras.getString(SurahAudioPlayer.EXTRA_SOURCE))
+            assertEquals("quranify:21202:100005", extras.getString(SurahAudioPlayer.EXTRA_EDITION))
+            val next = runBlocking { service.nextChapterItems(2, reciter, extras) }.single()
+            assertEquals(base + "17261.mp3", next.localConfiguration?.uri.toString())
+            assertEquals(8, next.mediaMetadata.extras?.getInt(SurahAudioPlayer.EXTRA_SURAH))
+            assertEquals("quranify:21202:100005", next.mediaMetadata.extras?.getString(SurahAudioPlayer.EXTRA_EDITION))
+            assertTrue(runBlocking { service.nextChapterItems(96, reciter, extras) }.isEmpty())
+        } finally {
+            controller.destroy()
+        }
     }
 }

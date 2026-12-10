@@ -113,7 +113,10 @@ fun QariDetailScreen(
     val uriHandler = LocalUriHandler.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val collection = state.qari
-    val openProfile = { uriHandler.openUri(collection?.qari?.providerProfileUrl ?: "https://way2quran.com") }
+    val providerName = collection?.qari?.provenance?.providerName.orEmpty()
+    val openProfile: () -> Unit = {
+        collection?.qari?.let { uriHandler.openUri(it.providerProfileUrl ?: it.provenance.sourceUrl) }
+    }
 
     var selectedEditionId by rememberSaveable(qariId) { mutableStateOf<String?>(null) }
     var startingSurah by remember { mutableStateOf<Int?>(null) }
@@ -184,7 +187,7 @@ fun QariDetailScreen(
                 onBack = onBack
             ) {
                 if (collection != null) {
-                    TextButton(onClick = openProfile) { Text("Way2Quran ↗") }
+                    TextButton(onClick = openProfile) { Text("$providerName ↗") }
                 }
             }
 
@@ -323,21 +326,24 @@ fun QariDetailScreen(
                     }
                 }
 
-                item(key = "credit") {
-                    val providerName = recitation?.provenance?.providerName ?: "Way2Quran"
-                    val photoCredit = if (isUsableQariPhoto(collection?.qari?.portraitUrl)) {
-                        text.s("Foto & metadata qari: Way2Quran.", "Reciter photo & metadata: Way2Quran.")
+                if (collection != null) item(key = "credit") {
+                    val audioProviderName = recitation?.provenance?.providerName ?: providerName
+                    val photoCredit = if (isUsableQariPhoto(collection.qari.portraitUrl)) {
+                        text.s(
+                            "Foto & metadata qari: $providerName.",
+                            "Reciter photo & metadata: $providerName."
+                        )
                     } else {
-                        text.s("Metadata qari: Way2Quran.", "Reciter metadata: Way2Quran.")
+                        text.s("Metadata qari: $providerName.", "Reciter metadata: $providerName.")
                     }
                     Text(
-                        text = photoCredit + text.s(" Audio: ", " Audio: ") + providerName + ".",
+                        text = "$photoCredit Audio: $audioProviderName.",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant,
                         modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)
                     )
                     Text(
-                        text = text.s("Ketuk untuk membuka Way2Quran", "Tap to open Way2Quran"),
+                        text = text.s("Ketuk untuk membuka $providerName", "Tap to open $providerName"),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.onBackground,

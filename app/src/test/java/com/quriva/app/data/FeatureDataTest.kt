@@ -1,8 +1,12 @@
 package com.quriva.app.data
 
 import android.app.Application
+import android.content.ContextWrapper
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -18,6 +22,8 @@ import java.util.Calendar
 @SQLiteMode(SQLiteMode.Mode.LEGACY)
 @ConscryptMode(ConscryptMode.Mode.OFF)
 class FeatureDataTest {
+    @get:Rule val cacheFiles = TemporaryFolder()
+
     @Test fun everyBundledCollectionEntryHasBothCatalogLabels() {
         val context: Application = RuntimeEnvironment.getApplication()
         val readings = IslamicContentRepository.content(context)
@@ -30,6 +36,67 @@ class FeatureDataTest {
         }
         assertEquals("Doa Sebelum Tidur", readings.first().displayTitle(false))
         assertEquals("Before sleeping", readings.first().displayTitle(true))
+    }
+
+    @Test fun quranifyEditionsUseThePublishedRecordingIdsAndCoverage() {
+        val context: Application = RuntimeEnvironment.getApplication()
+        val catalog = QariCatalogRepository.get(context).bundled()
+        assertEquals(15, catalog.featured.size)
+        assertEquals(15, catalog.all.map { it.playbackReciterId }.distinct().size)
+        assertEquals(12, catalog.all.count { it.qari.provenance.providerName == "Way2Quran" })
+
+        fun checkEdition(id: String, moshaf: String, count: Int, vararg samples: Pair<Int, String>): Recitation {
+            val collection = requireNotNull(catalog.findById("quranify:$id"))
+            val edition = collection.recitations.single()
+            assertEquals("Quranify", collection.qari.provenance.providerName)
+            assertTrue(collection.qari.portraitUrl.orEmpty().startsWith("https://media.quranify.pro/images/reciters/$id/"))
+            assertNull(collection.quranComReciterId(edition))
+            assertEquals(count, edition.surahCount)
+            val base = "https://media.quranify.pro/audio/reciter_audios/$id/$moshaf/"
+            for ((surah, recording) in samples) assertEquals("$base$recording.mp3", edition.audioAsset(surah)?.url)
+            for (surah in edition.availability.surahNumbers) assertEquals("quranify", edition.audioAsset(surah)?.provider)
+            return edition
+        }
+        checkEdition("21206", "100007", 114, 1 to "17507", 78 to "17482", 114 to "17506")
+        checkEdition("21204", "100006", 114, 1 to "17278", 114 to "17392")
+        val jaber = checkEdition("21202", "100005", 18, 2 to "17313", 96 to "17277")
+        assertNull(jaber.audioAsset(1))
+        assertNull(jaber.audioAsset(114))
+    }
+
+    @Test fun existingWay2QuranCachesCoexistWithQuranifyProfiles() = runBlocking {
+        val context = object : ContextWrapper(RuntimeEnvironment.getApplication()) {
+            override fun getFilesDir() = cacheFiles.root
+        }
+        val repository = QariCatalogRepository(context)
+        val way2 = "way2quran:khalifa-al-taniji"
+        val photo = "https://media.way2quran.com/imgs/khalifa-al-taniji.jpg"
+        context.filesDir.resolve("qari_directory_way2quran_v1.json").writeText("""
+            {"version":1,"items":[{"id":"$way2","slug":"khalifa-al-taniji","name":"Khalifa Al Taniji","portraitUrl":"$photo"}]}
+        """.trimIndent())
+        val provenance = """{"providerId":"way2quran","providerName":"Way2Quran","sourceUrl":"https://way2quran.com"}"""
+        context.filesDir.resolve("qari_catalog_way2quran_v3.json").writeText("""
+            {"version":2,"qaris":[{
+              "qari":{"id":"$way2","providerId":1234,"name":"Khalifa Al Taniji","provenance":$provenance},
+              "recitations":[{"id":"$way2:hafs-an-asim","qariId":"$way2","riwayah":{"id":"hafs-an-asim","name":"Hafs"},
+                "availability":[2],"audioUrlTemplate":"https://media.way2quran.com/khalifa-al-taniji/hafs-an-asim/{surah}.mp3","provenance":$provenance}]
+            }]}
+        """.trimIndent())
+        val previous = QariCatalogStore.current() ?: repository.bundled()
+        try {
+            val catalog = repository.load()
+            assertFalse(catalog.stale)
+            val matches = repository.searchDirectory("Khalifa Al Taniji", 1)
+            assertFalse(matches.fromFallback)
+            assertEquals(setOf(way2, "quranify:21204"), matches.items.map { it.id }.toSet())
+            assertEquals("https://media.way2quran.com/khalifa-al-taniji/hafs-an-asim/002.mp3",
+                repository.loadDetail(way2)?.preferredRecitation?.audioAsset(2)?.url)
+            assertEquals("quranify", repository.loadDetail("quranify:21204")?.preferredRecitation?.audioAsset(2)?.provider)
+            assertEquals(3, repository.searchDirectory("Quranify", 1).totalItems)
+            assertEquals("quranify:21202", repository.searchDirectory("Джабир", 1).items.single().id)
+        } finally {
+            QariCatalogStore.publish(previous)
+        }
     }
 
     @Test fun remindersCountLocalDatesAndUseTheCalendarEventLabels() {

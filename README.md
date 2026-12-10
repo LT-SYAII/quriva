@@ -148,6 +148,12 @@ Sesuaikan Quriva dengan kenyamananmu: tema tampilan, ukuran huruf, pilihan tampi
 - **Versi:** 2.5.0
 - **Pembuat:** Bang syaii
 
+## Sumber (Sources)
+
+Terima kasih kepada [Quranify](https://quranify.pro/en/reciters) atas izin menggunakan profil, foto, dan rekaman para qarinya di Quriva. Edisi Quranify di **Semua qari** mencakup [Abdullah Al Khalaf](https://quranify.pro/en/reciters/abdullah-al-khalaf-sa) (114 surah), [Khalifa Al Taniji](https://quranify.pro/en/reciters/khalifa-al-taniji-ae) (114 surah), dan [Jaber Al Qaytan](https://quranify.pro/en/reciters/jaber-al-qaytan-kw) (18 surah). Saat mendengarkan edisi ini, kamu memutar rekaman asli dari `media.quranify.pro`.
+
+[Way2Quran](https://way2quran.com) juga menyediakan profil, foto, dan rekaman qari. Nama penyedia tertera di setiap profil sehingga kamu bisa memilih edisi yang ingin didengarkan. Quriva juga menggunakan rekaman dari [MP3Quran](https://mp3quran.net) dan [Quran.com](https://quran.com).
+
 Suara adzan: Andrewler, [Azan.ogg](https://commons.wikimedia.org/wiki/File:Azan.ogg), lisensi [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
 Foto latar pemutar (domain publik, US National Park Service): [Mesquite Flat Sand Dunes](https://commons.wikimedia.org/wiki/File:Late_afternoon_on_Mesquite_Flat_Sand_Dunes.jpg), [Lake McDonald](https://commons.wikimedia.org/wiki/File:Morning_Reflections_at_Lake_McDonald_%2818750990873%29.jpg), dan [Redwood and fog](https://commons.wikimedia.org/wiki/File:Redwood_and_fog.jpg).

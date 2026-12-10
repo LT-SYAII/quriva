@@ -18,7 +18,7 @@ android {
         applicationId = "com.quriva.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 39
+        versionCode = 40
         versionName = "2.8.0"
 
         vectorDrawables {
@@ -45,7 +45,7 @@ android {
                 isShrinkResources = false
             }
             applicationIdSuffix = ".dev"
-            versionNameSuffix = "-dev.27"
+            versionNameSuffix = "-dev.28"
             resValue("string", "app_name", "Quriva Dev")
         }
     }

@@ -187,10 +187,7 @@ private fun SurahPlayerContent(
 
     val requested = requestedSurah.takeIf { it in 1..114 }
     val activeSurah = audioPlayer.activeSurahNumber.takeIf { it in 1..114 }
-    var viewSurah by rememberSaveable { mutableIntStateOf(requested ?: activeSurah ?: 0) }
-    LaunchedEffect(requested) {
-        if (requested != null && requested != viewSurah) viewSurah = requested
-    }
+    var viewSurah by rememberSaveable(requested) { mutableIntStateOf(requested ?: activeSurah ?: 0) }
     val displayNumber = viewSurah.takeIf { it in 1..114 } ?: activeSurah ?: 0
     val listState = key(displayNumber) { rememberLazyListState() }
     val surahs = remember { QuranRepository.getSurahs(context) }
@@ -198,14 +195,16 @@ private fun SurahPlayerContent(
         surahs.firstOrNull { it.number == displayNumber }
     }
 
-    // Opening a bookmark or search result should focus that surah instead of
-    // silently keeping a different surah playing underneath.
+    // A bookmark opens its own surah; an open player follows the queue when a recording ends.
+    var lastActiveSurah by remember(requested) { mutableStateOf<Int?>(null) }
     LaunchedEffect(requested, activeSurah) {
-        if (requested != null && activeSurah != null &&
-            requested != activeSurah && audioPlayer.isPlaying
-        ) {
+        if (activeSurah == null) return@LaunchedEffect
+        if (viewSurah == lastActiveSurah || viewSurah == 0) {
+            viewSurah = activeSurah
+        } else if (lastActiveSurah == null && viewSurah != activeSurah && audioPlayer.isPlaying) {
             audioPlayer.pause()
         }
+        lastActiveSurah = activeSurah
     }
 
     var detail by remember(displayNumber) { mutableStateOf<SurahDetail?>(null) }
@@ -614,14 +613,15 @@ private fun SurahPlayerContent(
         )
     }
     val audioProvider = when {
-        isPlayingThisSurah && audioPlayer.ayahTimings.isNotEmpty() -> "Quran.com"
+        isPlayingThisSurah && audioPlayer.activeSource == "quran.com" -> "Quran.com"
         catalogRecitation != null -> catalogRecitation.provenance.providerName
         else -> "Quran.com"
     }
     val photoCredit = if (qariCollection != null &&
         isUsableQariPhoto(qariCollection.qari.portraitUrl)
     ) {
-        text.s(" Foto: Way2Quran.", " Photo: Way2Quran.")
+        val provider = qariCollection.qari.provenance.providerName
+        text.s(" Foto: $provider.", " Photo: $provider.")
     } else {
         ""
     }

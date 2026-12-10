@@ -69,9 +69,8 @@ import java.text.NumberFormat
 import java.util.Locale
 
 /**
- * Searchable directory over the full Way2Quran reciter list. Only reciters
- * whose provider entry has a real portrait are shown; the full photo-bearing
- * list is cached for a day and searched locally.
+ * Searchable provider profiles with real portraits. The same reciter can have
+ * different editions on each provider.
  */
 @Composable
 fun AllQariScreen(
@@ -98,9 +97,13 @@ fun AllQariScreen(
                 FeatureArea.LISTEN,
                 title = text.s("Semua qari", "All reciters"),
                 subtitle = if (state.totalItems > 0) {
-                    formatDirectoryCount(state.totalItems, text.english) + text.s(" qari berfoto · Way2Quran", " reciters with photos · Way2Quran")
+                    val count = formatDirectoryCount(state.totalItems, text.english)
+                    text.s(
+                        "$count profil qari berfoto",
+                        if (state.totalItems == 1) "1 reciter profile with a photo" else "$count reciter profiles with photos"
+                    )
                 } else {
-                    text.s("Direktori foto Way2Quran", "Way2Quran photo directory")
+                    text.s("Direktori qari", "Reciter directory")
                 },
                 onBack = onBack
             )
@@ -118,12 +121,12 @@ fun AllQariScreen(
                     EditorialSearchField(
                         value = state.query,
                         onValueChange = viewModel::setQuery,
-                        placeholder = text.s("Cari nama qari", "Search reciter names"),
+                        placeholder = text.s("Cari qari atau penyedia", "Search reciters or providers"),
                         onSearch = { focusManager.clearFocus() }
                     )
                     if (state.fromFallback) {
                         Text(
-                            text = text.s("Menampilkan 12 qari pilihan dari data tersimpan. Direktori lengkap memerlukan koneksi.", "Showing 12 featured reciters from saved data. The full directory requires an internet connection."),
+                            text = text.s("Menampilkan profil qari yang tersimpan. Direktori lengkap memerlukan koneksi.", "Showing saved reciter profiles. The full directory requires an internet connection."),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceVariant,
                             modifier = Modifier.padding(top = 10.dp)
@@ -225,7 +228,7 @@ fun AllQariScreen(
                             modifier = Modifier.padding(top = 22.dp)
                         )
                         Text(
-                            text = text.s("Data & foto: Way2Quran", "Data & photos: Way2Quran"),
+                            text = text.s("Data & foto: Way2Quran dan Quranify", "Data & photos: Way2Quran and Quranify"),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceVariant,
                             modifier = Modifier.padding(top = 3.dp, bottom = 6.dp)
@@ -248,6 +251,7 @@ private fun DirectoryRow(qari: QariSummary, onClick: () -> Unit, modifier: Modif
     val meta = buildList {
         if (flag != null) add(flag)
         if (country != null) add(country)
+        add(qari.provenance.providerName)
     }.joinToString(" · ")
 
     EditorialCard(
@@ -280,22 +284,19 @@ private fun DirectoryRow(qari: QariSummary, onClick: () -> Unit, modifier: Modif
                     overflow = TextOverflow.Ellipsis
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (meta.isNotBlank()) {
-                        Text(
-                            text = meta,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.onSurfaceVariant,
-                            maxLines = 1
-                        )
-                    }
+                    Text(
+                        text = meta,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                     qari.arabicName?.let { arabic ->
-                        if (meta.isNotBlank()) {
-                            Text(
-                                text = "  ·  ",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.onSurfaceVariant
-                            )
-                        }
+                        Text(
+                            text = "  ·  ",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onSurfaceVariant
+                        )
                         Text(
                             text = arabic,
                             style = MaterialTheme.typography.labelMedium,

@@ -185,7 +185,7 @@ fun HomeScreen(
                 }
             } else {
                 item(key = "qari_shelf") {
-                    QariShelf(qaris = qaris.take(12), onOpenQari = onOpenQari)
+                    QariShelf(qaris = qaris, onOpenQari = onOpenQari)
                 }
             }
 
@@ -207,9 +207,7 @@ fun HomeScreen(
                 HomeCredit(
                     stale = qariState.stale,
                     errorMessage = qariState.errorMessage,
-                    onOpenProvider = {
-                        uriHandler.openUri("https://way2quran.com")
-                    }
+                    onOpenProvider = uriHandler::openUri
                 )
             }
         }
@@ -662,7 +660,7 @@ private fun QariEmptyCard(
 private fun HomeCredit(
     stale: Boolean,
     errorMessage: String?,
-    onOpenProvider: () -> Unit
+    onOpenProvider: (String) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
@@ -683,20 +681,22 @@ private fun HomeCredit(
             )
             Spacer(Modifier.height(8.dp))
         }
-        Text(
-            text = text.s("Data & foto qari: Way2Quran", "Reciter data & photos: Way2Quran"),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.onSurfaceVariant,
-            modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .interactiveClickable(onClick = onOpenProvider)
-                .padding(vertical = 3.dp)
-        )
+        for ((name, url) in listOf("Way2Quran" to "https://way2quran.com", "Quranify" to "https://quranify.pro")) {
+            Text(
+                text = text.s("Data & foto qari: $name", "Reciter data & photos: $name"),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .interactiveClickable { onOpenProvider(url) }
+                    .padding(vertical = 3.dp)
+            )
+        }
         Text(
             text = text.s(
-                "Audio dialirkan dari Way2Quran dan MP3Quran. Ketuk untuk membuka sumber.",
-                "Audio streams from Way2Quran and MP3Quran. Tap to open the source."
+                "Sumber audio: Way2Quran, MP3Quran, Quran.com, dan Quranify.",
+                "Audio sources: Way2Quran, MP3Quran, Quran.com, and Quranify."
             ),
             style = MaterialTheme.typography.labelSmall,
             color = colors.onSurfaceVariant

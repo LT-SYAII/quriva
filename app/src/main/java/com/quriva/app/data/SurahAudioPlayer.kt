@@ -78,6 +78,7 @@ class SurahAudioPlayer(context: Context) {
         private set
     var ayahTimings by mutableStateOf<List<AyahTiming>>(emptyList())
         private set
+    private var timedChapter: Pair<String, List<AyahTiming>>? = null
 
     var repeatMode by mutableStateOf(RepeatMode.OFF)
         private set
@@ -173,7 +174,7 @@ class SurahAudioPlayer(context: Context) {
         if (ayahs.isEmpty()) return
         val action: (MediaController) -> Unit = { c ->
             errorMessage = null
-            ayahTimings = emptyList()
+            timedChapter = null
             val items = ayahs.map { a ->
                 buildAyahItem(
                     surahNumber,
@@ -208,27 +209,8 @@ class SurahAudioPlayer(context: Context) {
     ) {
         val action: (MediaController) -> Unit = { c ->
             errorMessage = null
-            ayahTimings = timings
-            val extras = Bundle().apply {
-                putInt(EXTRA_SURAH, surahNumber)
-                putString(EXTRA_SURAH_NAME, surahName)
-                putInt(EXTRA_RECITER, reciterId)
-                putString(EXTRA_RECITER_NAME, reciterName)
-                putString(EXTRA_SOURCE, source)
-                putString(EXTRA_EDITION, editionId)
-                putInt(EXTRA_AYAH, 0)
-            }
-            val item = MediaItem.Builder()
-                .setUri(url)
-                .setMediaId("$surahNumber:$reciterId:0")
-                .setMediaMetadata(
-                    MediaMetadata.Builder()
-                        .setTitle("$surahName · $reciterName")
-                        .setArtist("Quriva · Murottal")
-                        .setExtras(extras)
-                        .build()
-                )
-                .build()
+            val item = buildChapterItem(surahNumber, surahName, reciterId, reciterName, url, source, editionId)
+            timedChapter = if (timings.isEmpty()) null else item.mediaId to timings
             c.setMediaItem(item)
             if (startPositionMs > 0L) c.seekTo(startPositionMs)
             applyPlayerModes(c)
@@ -252,6 +234,7 @@ class SurahAudioPlayer(context: Context) {
         activeEditionId = null
         activeAyahNumber = 0
         playlistSize = 0
+        timedChapter = null
         ayahTimings = emptyList()
     }
 
@@ -374,6 +357,7 @@ class SurahAudioPlayer(context: Context) {
         playbackSpeed = c.playbackParameters.speed
 
         val item = c.currentMediaItem
+        ayahTimings = timedChapter?.takeIf { it.first == item?.mediaId }?.second.orEmpty()
         currentTitle = item?.mediaMetadata?.title?.toString()
         val extras = item?.mediaMetadata?.extras
         activeSurahNumber = extras?.getInt(EXTRA_SURAH, 0) ?: 0
@@ -485,6 +469,38 @@ class SurahAudioPlayer(context: Context) {
             File(marker.absolutePath + ".part").delete()
         }
     }
+}
+
+internal fun buildChapterItem(
+    surahNumber: Int,
+    surahName: String,
+    reciterId: Int,
+    reciterName: String,
+    url: String,
+    source: String = "quran.com",
+    editionId: String? = null
+): MediaItem {
+    val extras = Bundle().apply {
+        putInt(SurahAudioPlayer.EXTRA_SURAH, surahNumber)
+        putString(SurahAudioPlayer.EXTRA_SURAH_NAME, surahName)
+        putInt(SurahAudioPlayer.EXTRA_RECITER, reciterId)
+        putString(SurahAudioPlayer.EXTRA_RECITER_NAME, reciterName)
+        putString(SurahAudioPlayer.EXTRA_SOURCE, source)
+        putString(SurahAudioPlayer.EXTRA_EDITION, editionId)
+        putInt(SurahAudioPlayer.EXTRA_AYAH, 0)
+    }
+    return MediaItem.Builder()
+        .setUri(url)
+        .setMediaId("$surahNumber:$reciterId:0")
+        .setMediaMetadata(
+            MediaMetadata.Builder()
+                .setTitle("$surahName · $reciterName")
+                .setArtist("Quriva · Murottal")
+                .setAlbumTitle("Surah $surahName")
+                .setExtras(extras)
+                .build()
+        )
+        .build()
 }
 
 fun formatDuration(ms: Long): String {

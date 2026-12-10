@@ -17,6 +17,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.quriva.app.MainActivity
 import com.quriva.app.R
+import com.quriva.app.model.SurahMeta
 import com.quriva.app.ui.island.FloatingIslandController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -115,7 +116,8 @@ class PlaybackService : MediaSessionService() {
 
     private fun continueWithNextSurah(player: Player) {
         if (player.repeatMode != Player.REPEAT_MODE_OFF || autoAdvanceInProgress) return
-        val extras = player.currentMediaItem?.mediaMetadata?.extras ?: return
+        val current = player.currentMediaItem ?: return
+        val extras = current.mediaMetadata.extras ?: return
         val surah = extras.getInt(SurahAudioPlayer.EXTRA_SURAH, 0)
         val reciter = extras.getInt(SurahAudioPlayer.EXTRA_RECITER, 0)
         if (surah !in 1..113 || reciter <= 0) return
@@ -123,61 +125,20 @@ class PlaybackService : MediaSessionService() {
         autoAdvanceInProgress = true
         serviceScope.launch {
             try {
-                val nextSurah = surah + 1
-                val meta = withContext(Dispatchers.IO) {
-                    QuranRepository.getSurahs(this@PlaybackService)
-                        .firstOrNull { it.number == nextSurah }
-                } ?: return@launch
-                val reciterName = Reciters.byId(reciter).name
-                val useVerifiedDownload = withContext(Dispatchers.IO) {
-                    SurahAudioPlayer.isSurahDownloaded(
-                        this@PlaybackService,
-                        nextSurah,
-                        reciter,
-                        meta.ayahCount
-                    )
-                }
-                val ayahAudio = if (useVerifiedDownload) {
-                    (1..meta.ayahCount).map { ayah ->
-                        AyahAudio(ayah, "$nextSurah:$ayah", "")
-                    }
-                } else {
-                    try {
-                        QuranApi.ayahAudioList(reciter, nextSurah)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Throwable) {
-                        emptyList()
-                    }
-                }
-
-                val currentExtras = player.currentMediaItem?.mediaMetadata?.extras
-                val stillWaitingForNext = player.playbackState == Player.STATE_ENDED &&
-                    player.repeatMode == Player.REPEAT_MODE_OFF &&
-                    currentExtras?.getInt(SurahAudioPlayer.EXTRA_SURAH, 0) == surah
-                if (!stillWaitingForNext) return@launch
-
-                if (ayahAudio.isNotEmpty()) {
-                    val items = ayahAudio.map { audio ->
-                        buildAyahItem(
-                            surahNumber = nextSurah,
-                            surahName = meta.latinName,
-                            reciterId = reciter,
-                            reciterName = reciterName,
-                            audio = audio,
-                            useVerifiedDownload = useVerifiedDownload
-                        )
-                    }
-                    player.setMediaItems(items, true)
-                } else {
-                    val url = QuranApi.chapterAudioUrl(reciter, nextSurah)
-                    player.setMediaItem(
-                        buildChapterItem(nextSurah, meta.latinName, reciter, reciterName, url)
-                    )
-                }
+                val items = nextChapterItems(surah, reciter, extras)
+                if (items.isEmpty() || player.currentMediaItem != current ||
+                    player.playbackState != Player.STATE_ENDED || player.repeatMode != Player.REPEAT_MODE_OFF
+                ) return@launch
+                val next = requireNotNull(items.first().mediaMetadata.extras)
+                player.setMediaItems(items, true)
                 player.prepare()
                 player.play()
-                preferences.saveLastAudio(nextSurah, 1, reciter, 0L)
+                preferences.saveLastAudio(
+                    next.getInt(SurahAudioPlayer.EXTRA_SURAH), 1, reciter, 0L,
+                    reciterName = next.getString(SurahAudioPlayer.EXTRA_RECITER_NAME).orEmpty(),
+                    source = next.getString(SurahAudioPlayer.EXTRA_SOURCE) ?: "quran.com",
+                    surahName = next.getString(SurahAudioPlayer.EXTRA_SURAH_NAME).orEmpty()
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Throwable) {
@@ -186,6 +147,51 @@ class PlaybackService : MediaSessionService() {
                 autoAdvanceInProgress = false
             }
         }
+    }
+
+    internal suspend fun nextChapterItems(surah: Int, reciter: Int, extras: Bundle): List<MediaItem> = withContext(Dispatchers.IO) {
+        val surahs = QuranRepository.getSurahs(this@PlaybackService)
+        if (QariCollection.isCatalogReciterId(reciter)) {
+            val collection = QariCatalogStore.findByPlaybackId(reciter)
+                ?: QariCatalogRepository.get(this@PlaybackService).bundled().findByPlaybackId(reciter)
+                ?: return@withContext emptyList()
+            val editionId = extras.getString(SurahAudioPlayer.EXTRA_EDITION)
+            val edition = collection.recitations.firstOrNull { it.id == editionId } ?: return@withContext emptyList()
+            val source = extras.getString(SurahAudioPlayer.EXTRA_SOURCE)
+            val timingId = if (source == "quran.com") collection.quranComReciterId(edition) else null
+            val number = if (timingId != null) surah + 1 else {
+                edition.availability.surahNumbers.filter { it > surah }.minOrNull() ?: return@withContext emptyList()
+            }
+            val meta = surahs.firstOrNull { it.number == number } ?: return@withContext emptyList()
+            val url = if (timingId != null) QuranApi.chapterAudioUrl(timingId, number) else {
+                edition.audioAsset(number)?.url ?: return@withContext emptyList()
+            }
+            val provider = if (timingId == null) edition.provenance.providerId else "quran.com"
+            return@withContext listOf(buildChapterItem(number, meta.latinName, reciter, collection.qari.name, url, provider, edition.id))
+        }
+        val next = surahs.firstOrNull { it.number == surah + 1 } ?: return@withContext emptyList()
+        nextQuranComItems(next, reciter)
+    }
+
+    private suspend fun nextQuranComItems(next: SurahMeta, reciter: Int): List<MediaItem> {
+        val name = Reciters.byId(reciter).name
+        val downloaded = SurahAudioPlayer.isSurahDownloaded(this, next.number, reciter, next.ayahCount)
+        val ayahs = if (downloaded) {
+            (1..next.ayahCount).map { ayah -> AyahAudio(ayah, "${next.number}:$ayah", "") }
+        } else {
+            try {
+                QuranApi.ayahAudioList(reciter, next.number)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+        if (ayahs.isEmpty()) {
+            val url = QuranApi.chapterAudioUrl(reciter, next.number)
+            return listOf(buildChapterItem(next.number, next.latinName, reciter, name, url))
+        }
+        return ayahs.map { buildAyahItem(next.number, next.latinName, reciter, name, it, downloaded) }
     }
 
     private fun buildAyahItem(
@@ -200,6 +206,8 @@ class PlaybackService : MediaSessionService() {
             putInt(SurahAudioPlayer.EXTRA_SURAH, surahNumber)
             putString(SurahAudioPlayer.EXTRA_SURAH_NAME, surahName)
             putInt(SurahAudioPlayer.EXTRA_RECITER, reciterId)
+            putString(SurahAudioPlayer.EXTRA_RECITER_NAME, reciterName)
+            putString(SurahAudioPlayer.EXTRA_SOURCE, "quran.com")
             putInt(SurahAudioPlayer.EXTRA_AYAH, audio.ayahNumber)
             putString(SurahAudioPlayer.EXTRA_VERSE_KEY, audio.verseKey)
         }
@@ -218,33 +226,6 @@ class PlaybackService : MediaSessionService() {
             .setMediaMetadata(
                 MediaMetadata.Builder()
                     .setTitle("$surahName $surahNumber:${audio.ayahNumber} · $reciterName")
-                    .setArtist("Quriva · Murottal")
-                    .setAlbumTitle("Surah $surahName")
-                    .setExtras(extras)
-                    .build()
-            )
-            .build()
-    }
-
-    private fun buildChapterItem(
-        surahNumber: Int,
-        surahName: String,
-        reciterId: Int,
-        reciterName: String,
-        url: String
-    ): MediaItem {
-        val extras = Bundle().apply {
-            putInt(SurahAudioPlayer.EXTRA_SURAH, surahNumber)
-            putString(SurahAudioPlayer.EXTRA_SURAH_NAME, surahName)
-            putInt(SurahAudioPlayer.EXTRA_RECITER, reciterId)
-            putInt(SurahAudioPlayer.EXTRA_AYAH, 0)
-        }
-        return MediaItem.Builder()
-            .setUri(url)
-            .setMediaId("$surahNumber:$reciterId:0")
-            .setMediaMetadata(
-                MediaMetadata.Builder()
-                    .setTitle("$surahName · $reciterName")
                     .setArtist("Quriva · Murottal")
                     .setAlbumTitle("Surah $surahName")
                     .setExtras(extras)
