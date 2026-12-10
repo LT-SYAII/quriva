@@ -9,9 +9,11 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -55,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -95,6 +99,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 private const val PREVIEW_BISMILLAH = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ"
+private const val KOFI_URL = "https://ko-fi.com/quriva_official"
 
 private enum class NotificationPermissionAction { ENABLE_REMINDER, SEND_TEST }
 
@@ -109,6 +114,7 @@ fun SettingsScreen(
     val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
 
     var checkingUpdate by remember { mutableStateOf(false) }
@@ -918,6 +924,30 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant
                         )
+                        Spacer(Modifier.height(8.dp))
+                        TextButton(
+                            onClick = {
+                                try {
+                                    uriHandler.openUri(KOFI_URL)
+                                } catch (_: IllegalArgumentException) {
+                                    val message = text.s("Buka $KOFI_URL di browser.", "Open $KOFI_URL in a browser.")
+                                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(text.s("Dukung Quriva di Ko-fi", "Support Quriva on Ko-fi"), textAlign = TextAlign.Center)
+                                Image(
+                                    painter = painterResource(R.drawable.support_me_on_kofi_dark),
+                                    contentDescription = null,
+                                    modifier = Modifier.widthIn(max = 200.dp)
+                                )
+                            }
+                        }
                         Spacer(Modifier.height(12.dp))
                         OutlinedButton(
                             onClick = { checkUpdateNow() },

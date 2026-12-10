@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quriva.app.R
@@ -126,6 +127,7 @@ internal fun <T : Enum<T>> SectionedList(
     selected: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    bottomContentPadding: Dp = LocalDockPadding.current,
     content: LazyListScope.(T) -> Unit
 ) {
     val saved = rememberSaveableStateHolder()
@@ -134,7 +136,7 @@ internal fun <T : Enum<T>> SectionedList(
         PaneSwitch(selected, Modifier.weight(1f).fillMaxWidth().clipToBounds()) { section ->
             saved.SaveableStateProvider(section.name) {
                 LazyColumn(modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 18.dp, top = 10.dp, end = 18.dp, bottom = LocalDockPadding.current)) {
+                    contentPadding = PaddingValues(start = 18.dp, top = 10.dp, end = 18.dp, bottom = bottomContentPadding)) {
                     content(section)
                 }
             }

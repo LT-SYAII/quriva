@@ -2,14 +2,23 @@ package com.quriva.app.ui
 
 import android.app.Application
 import android.content.ComponentName
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
 import android.os.Looper
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -17,12 +26,21 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.core.view.descendants
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.session.MediaSessionService
 import androidx.work.Configuration
 import com.quriva.app.data.AppPreferences
 import com.quriva.app.data.PlaybackService
 import com.quriva.app.data.QuranNavigationRepository
 import com.quriva.app.data.QuranRepository
+import com.quriva.app.data.SurahAudioPlayer
+import com.quriva.app.ui.screens.FridayCountdownHero
+import com.quriva.app.ui.theme.QurivaTheme
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -37,6 +55,7 @@ import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowToast
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Proxy
@@ -67,9 +86,17 @@ class FeatureNavigationTest {
 
     @After fun restoreNetwork() = ProxySelector.setDefault(originalProxySelector)
 
-    private fun start(route: String, language: String = "en", reduced: Boolean = true) {
+    private fun start(
+        route: String, language: String = "en", reduced: Boolean = true, playbackService: PlaybackService? = null
+    ) {
         activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().windowFocusChanged(true).get()
-        shadowOf(activity.application).declareComponentUnbindable(ComponentName(activity, PlaybackService::class.java))
+        val component = ComponentName(activity, PlaybackService::class.java)
+        val app = shadowOf(activity.application)
+        if (playbackService == null) {
+            app.declareComponentUnbindable(component)
+        } else {
+            app.setComponentNameAndServiceForBindService(component, playbackService.onBind(Intent(MediaSessionService.SERVICE_INTERFACE)))
+        }
         prefs = AppPreferences(activity)
         prefs.updateUiLanguage(language)
         prefs.updateAccessibility(reduceMotion = reduced, highContrast = true)
@@ -234,6 +261,35 @@ class FeatureNavigationTest {
         assertTrue(nodes().none { "Mode tampilan" in it.labels() })
     }
 
+    @Test fun aboutOpensQurivasKofiPageInBothLanguages() {
+        start("settings")
+        click("App", Role.Tab)
+        scrollTo(3) // About card
+        val app = shadowOf(activity.application)
+        val url = "https://ko-fi.com/quriva_official"
+        assertNull(app.peekNextStartedActivity())
+
+        fun checkLink(label: String) {
+            click(label, Role.Button)
+            val intent = requireNotNull(app.nextStartedActivity)
+            assertEquals(Intent.ACTION_VIEW, intent.action)
+            assertEquals(url, intent.dataString)
+        }
+        checkLink("Support Quriva on Ko-fi")
+        prefs.updateUiLanguage("id")
+        advance()
+        checkLink("Dukung Quriva di Ko-fi")
+
+        // No browser is installed in the test image. Enforce intent resolution for the failure path.
+        app.checkActivities(true)
+        try {
+            click("Dukung Quriva di Ko-fi", Role.Button)
+            assertEquals("Buka $url di browser.", ShadowToast.getTextOfLatestToast())
+        } finally {
+            app.checkActivities(false)
+        }
+    }
+
     @Test fun worshipSectionsAndFridayReading() {
         start("home")
         click("Open Islamic calendar")
@@ -254,6 +310,103 @@ class FeatureNavigationTest {
         click("Recite Surah Al-Kahf")
         expect("VERSE 1")
         assertEquals(18, prefs.lastRead?.surahNumber)
+    }
+
+    @Test fun fridayCountdownCentersEachValueAndUnitAtNormalAndLargeTextSizes() {
+        activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().windowFocusChanged(true).get()
+        val large = mutableStateOf(false)
+        val english = mutableStateOf(true)
+        activity.setContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(
+                LocalAppText provides AppText(english.value),
+                LocalDensity provides Density(density, if (large.value) 2f else 1f)
+            ) {
+                QurivaTheme(darkTheme = true, largeText = large.value) {
+                    Box(Modifier.fillMaxSize()) {
+                        // The Friday list has 18 dp margins on a 411 dp or 320 dp phone.
+                        Box(Modifier.width(if (large.value) 284.dp else 375.dp)) {
+                            if (large.value) FridayCountdownHero(0, 1, 1) else FridayCountdownHero(1, 11, 54)
+                        }
+                    }
+                }
+            }
+        }
+
+        fun checkTiles(vararg pairs: Pair<String, String>) = pairs.map { (value, unit) ->
+            val tile = expect(unit)
+            assertEquals(listOf(value, unit), tile.labels())
+            val bounds = tile.boundsInRoot
+            val parts = roots().flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false) }
+                .filter { it.config.contains(SemanticsActions.GetTextLayoutResult) && bounds.contains(it.boundsInRoot.center) }
+            assertEquals(listOf(value, unit), parts.flatMap { it.labels() })
+            for (part in parts) {
+                val results = mutableListOf<TextLayoutResult>()
+                assertTrue(part.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(results))
+                val layout = results.single()
+                assertEquals("Lines of ${part.labels()} in $bounds", 1, layout.lineCount)
+                assertFalse("${part.labels()} overflows ${part.boundsInRoot}", layout.hasVisualOverflow)
+                val textCenter = part.positionInRoot.x + (layout.getLineLeft(0) + layout.getLineRight(0)) / 2f
+                assertEquals("${part.labels()} in $bounds", bounds.center.x, textCenter, 1f)
+            }
+            bounds
+        }
+
+        advance()
+        val (day, hour, minute) = checkTiles("1" to "day", "11" to "hours", "54" to "minutes")
+        assertEquals(day.top, minute.top, 1f)
+        assertEquals(day.width, hour.width, 1f)
+        assertEquals(day.width, minute.width, 1f)
+        assertTrue(day.right < hour.left && hour.right < minute.left)
+        large.value = true
+        advance()
+        val compact = checkTiles("0" to "days", "01" to "hour", "01" to "minute")
+        assertTrue("Tiles should wrap before their labels do", compact.last().top >= compact.first().bottom)
+        english.value = false
+        advance()
+        checkTiles("0" to "hari", "01" to "jam", "01" to "menit")
+    }
+
+    @Test @Config(qualifiers = "en-rUS-w360dp-h740dp-port-night-mdpi", application = IdleDownloadsApplication::class)
+    fun fridayPracticesStayAboveMiniPlayer() {
+        val service = Robolectric.buildService(PlaybackService::class.java).create()
+        try {
+            start("friday", playbackService = service.get())
+            prefs.updateAccessibility(highContrast = false)
+            advance()
+            fun listBottom() = nodes().single { it.config.contains(SemanticsProperties.VerticalScrollAxisRange) }.boundsInRoot.bottom
+            val dockOnlyBottom = listBottom()
+            // Queue metadata without preparing audio; the app shows its normal paused mini-player.
+            val metadata = MediaMetadata.Builder().setExtras(Bundle().apply {
+                putInt(SurahAudioPlayer.EXTRA_SURAH, 18)
+                putInt(SurahAudioPlayer.EXTRA_RECITER, 1)
+                putString(SurahAudioPlayer.EXTRA_SURAH_NAME, "Al-Kahf")
+            }).build()
+            service.get().sessions.single().player.setMediaItem(
+                MediaItem.Builder().setUri(Uri.EMPTY).setMediaMetadata(metadata).build()
+            )
+            val playerTop = expect("Al-Kahf").boundsInRoot.top
+            val viewportBottom = listBottom()
+            val dp = activity.resources.displayMetrics.density
+            assertTrue("List bottom $viewportBottom, mini-player top $playerTop", viewportBottom + 8 * dp <= playerTop)
+            scrollTo(5)
+            val practice = "Prepare for Friday prayer"
+            val lastRow = expect(practice)
+            assertEquals(lastRow.size.height.toFloat(), lastRow.boundsInRoot.height, 1f)
+            assertTrue("Gap below last practice", viewportBottom - lastRow.boundsInRoot.bottom in 0f..16 * dp)
+            click(practice)
+            assertTrue("Done" in expect(practice).labels())
+            click("Reminders", Role.Tab)
+            expect("Friday morning")
+            click("Practices", Role.Tab)
+            assertTrue("Done" in expect(practice).labels())
+            click(practice)
+            assertTrue("Mark" in expect(practice).labels())
+            click("Close player")
+            assertEquals(dockOnlyBottom, listBottom(), 1f)
+        } finally {
+            service.destroy()
+        }
     }
 
     // The navigation test inspects an idle download queue without running background jobs.

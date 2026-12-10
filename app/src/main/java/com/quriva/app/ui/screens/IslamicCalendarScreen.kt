@@ -12,17 +12,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -55,7 +58,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -446,21 +451,24 @@ fun FridayScreen(prefs: AppPreferences, onBack: () -> Unit, onOpenKahf: () -> Un
         ) { padding ->
             SectionedList(
                 tabs = listOf(FridayTab.PRACTICES to text.s("Amalan", "Practices"), FridayTab.REMINDERS to text.s("Pengingat", "Reminders")),
-                selected = tab, onSelect = { tab = it }, modifier = Modifier.padding(top = padding.calculateTopPadding())
+                selected = tab,
+                onSelect = { tab = it },
+                modifier = Modifier.padding(top = padding.calculateTopPadding(), bottom = LocalDockPadding.current),
+                bottomContentPadding = 0.dp
             ) { section ->
                 if (section == FridayTab.PRACTICES) item(key = "friday-countdown") {
                     FridayCountdownHero(days = days, hours = hours, minutes = minutes)
                     Spacer(Modifier.height(13.dp))
                     Button(
                         onClick = onOpenKahf,
-                        modifier = Modifier.fillMaxWidth().height(54.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                         shape = CircleShape
                     ) {
                         Icon(painterResource(R.drawable.ic_book_open), null, Modifier.size(19.dp))
                         Spacer(Modifier.width(9.dp))
-                        Text(text.s("Baca Surah Al-Kahf", "Recite Surah Al-Kahf"))
+                        Text(text.s("Baca Surah Al-Kahf", "Recite Surah Al-Kahf"), textAlign = TextAlign.Center)
                     }
-                    Spacer(Modifier.height(26.dp))
+                    Spacer(Modifier.height(20.dp))
                 }
 
                 if (section == FridayTab.PRACTICES) item(key = "practice-heading") {
@@ -565,7 +573,7 @@ fun FridayScreen(prefs: AppPreferences, onBack: () -> Unit, onOpenKahf: () -> Un
                                 )
                             }
                         },
-                        modifier = Modifier.fillMaxWidth().height(50.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                         shape = CircleShape
                     ) {
                         Icon(painterResource(R.drawable.ic_notification), null, Modifier.size(18.dp))
@@ -579,7 +587,7 @@ fun FridayScreen(prefs: AppPreferences, onBack: () -> Unit, onOpenKahf: () -> Un
 }
 
 @Composable
-private fun FridayCountdownHero(days: Long, hours: Long, minutes: Long) {
+internal fun FridayCountdownHero(days: Long, hours: Long, minutes: Long) {
     val colors = MaterialTheme.colorScheme
     val text = LocalAppText.current
     EditorialCard(
@@ -587,17 +595,29 @@ private fun FridayCountdownHero(days: Long, hours: Long, minutes: Long) {
         radius = 28.dp,
         tint = 0.18f
     ) {
-        Column(Modifier.padding(21.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text.s("JUMAT BERIKUTNYA", "NEXT FRIDAY"), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp, color = colors.onSurfaceVariant)
-            Spacer(Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                CountdownMetric(days.toString(), text.s("hari", "days"), Modifier.weight(1f))
-                CountdownMetric(hours.toString().padStart(2, '0'), text.s("jam", "hours"), Modifier.weight(1f))
-                CountdownMetric(minutes.toString().padStart(2, '0'), text.s("menit", "minutes"), Modifier.weight(1f))
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Text(
+                text.s("JUMAT BERIKUTNYA", "NEXT FRIDAY"), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+                letterSpacing = 1.3.sp, color = colors.onSurfaceVariant
+            )
+            Spacer(Modifier.height(12.dp))
+            val unitSize = with(LocalDensity.current) { MaterialTheme.typography.labelSmall.fontSize.toDp() }
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // Leave room for “minutes” plus the tile's side padding as the font grows.
+                val tile = Modifier.weight(1f).widthIn(min = unitSize * 4.5f + 12.dp)
+                CountdownMetric(days.toString(), text.s("hari", if (days == 1L) "day" else "days"), tile)
+                CountdownMetric(hours.toString().padStart(2, '0'), text.s("jam", if (hours == 1L) "hour" else "hours"), tile)
+                CountdownMetric(minutes.toString().padStart(2, '0'), text.s("menit", if (minutes == 1L) "minute" else "minutes"), tile)
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
             Text(
                 text.s("Siapkan ruang untuk Al-Kahf, selawat, dan doa.", "Make room for Al-Kahf, salawat, and du'a."),
+                modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -609,10 +629,16 @@ private fun FridayCountdownHero(days: Long, hours: Long, minutes: Long) {
 @Composable
 private fun CountdownMetric(value: String, label: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    EditorialCard(modifier = modifier, radius = 18.dp, tint = 0.06f) {
-        Column(Modifier.padding(vertical = 13.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+    EditorialCard(modifier = modifier.semantics(mergeDescendants = true) {}, radius = 18.dp, tint = 0.06f) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp)) {
+            Text(
+                value, Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = colors.onSurface
+            )
+            Text(
+                label, Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant
+            )
         }
     }
 }
@@ -627,7 +653,7 @@ private fun FridayPracticeCard(text: String, checked: Boolean, onClick: () -> Un
         tint = if (checked) 0.24f else 0.06f,
         modifier = Modifier.fillMaxWidth().animateSectionSize()
     ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier.size(34.dp).background(
                     colors.onBackground.fade(.10f),
@@ -639,7 +665,13 @@ private fun FridayPracticeCard(text: String, checked: Boolean, onClick: () -> Un
                 else Box(Modifier.size(9.dp).background(colors.outline, CircleShape))
             }
             Spacer(Modifier.width(12.dp))
-            Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = colors.onBackground, modifier = Modifier.weight(1f))
+            Text(
+                text = text,
+                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = colors.onBackground
+            )
             Text(
                 if (checked) appText.s("Selesai", "Done") else appText.s("Tandai", "Mark"),
                 style = MaterialTheme.typography.labelSmall,
