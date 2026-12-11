@@ -459,10 +459,10 @@ class FeatureNavigationTest {
         expect("VERSE 7")
         click("Close player")
         open("all-qari")
-        val directoryCount = "15 reciter profiles with photos"
+        val directoryCount = "104 reciter profiles"
         expect(directoryCount)
         type("zzzz-no-such-reciter")
-        expect("No reciter with a photo found")
+        expect("No matching reciters")
         click("Clear search")
         expect(directoryCount)
         assertEquals("", nodes().single { it.config.contains(SemanticsActions.SetText) }.config[SemanticsProperties.EditableText].text)
@@ -474,9 +474,10 @@ class FeatureNavigationTest {
         try {
             val service = controller.get()
             start("all-qari", language = "id", playbackService = service)
-            expect("15 profil qari berfoto")
+            expect("104 profil qari")
             type("Quranify")
-            expect("3 profil qari berfoto")
+            expect("92 profil qari")
+            type("Jaber Al Qaytan")
             click("Jaber Al Qaytan")
             expect("18 / 114")
             click("Quranify ↗")
@@ -499,5 +500,22 @@ class FeatureNavigationTest {
         } finally {
             controller.destroy()
         }
+    }
+
+    @Test fun fullDirectoryOpensReciterBiographyAndProviderSocialLink() {
+        start("all-qari")
+        type("Mishary Rashid Alafasy")
+        click("Mishary Rashid Alafasy")
+        click("About this reciter", Role.Button)
+        expect("Biography")
+        assertEquals(true, expect("English", Role.Tab).config[SemanticsProperties.Selected])
+        click("Arabic", Role.Tab)
+        assertEquals(true, expect("Arabic", Role.Tab).config[SemanticsProperties.Selected])
+        assertTrue(nodes().any { node -> node.labels().any { it.startsWith("مشاري راشد العفاسي واحد") } })
+        click("English", Role.Tab)
+        click("instagram · @alafasy ↗", Role.Button)
+        assertEquals("https://www.instagram.com/alafasy/?hl=ru", shadowOf(activity.application).nextStartedActivity.dataString)
+        click("Hide reciter details", Role.Button)
+        expect("About this reciter", Role.Button)
     }
 }

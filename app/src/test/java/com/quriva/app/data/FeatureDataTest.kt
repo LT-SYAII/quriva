@@ -41,8 +41,15 @@ class FeatureDataTest {
     @Test fun quranifyEditionsUseThePublishedRecordingIdsAndCoverage() {
         val context: Application = RuntimeEnvironment.getApplication()
         val catalog = QariCatalogRepository.get(context).bundled()
-        assertEquals(15, catalog.featured.size)
-        assertEquals(15, catalog.all.map { it.playbackReciterId }.distinct().size)
+        val profiles = catalog.all.filter { it.qari.provenance.providerId == "quranify" }
+        val editions = profiles.flatMap { it.recitations }
+        assertEquals(92, profiles.size)
+        assertEquals(92, editions.size)
+        assertEquals(9366, editions.sumOf { it.surahCount })
+        assertEquals(69, editions.count { it.availability.isComplete })
+        assertEquals(setOf("quranify:21202", "quranify:21204", "quranify:21206"),
+            catalog.featured.filter { it.qari.provenance.providerId == "quranify" }.map { it.qari.id }.toSet())
+        assertEquals(catalog.all.size, catalog.all.distinctBy { it.playbackReciterId }.size)
         assertEquals(12, catalog.all.count { it.qari.provenance.providerName == "Way2Quran" })
 
         fun checkEdition(id: String, moshaf: String, count: Int, vararg samples: Pair<Int, String>): Recitation {
@@ -62,6 +69,17 @@ class FeatureDataTest {
         val jaber = checkEdition("21202", "100005", 18, 2 to "17313", 96 to "17277")
         assertNull(jaber.audioAsset(1))
         assertNull(jaber.audioAsset(114))
+        checkEdition("123", "123", 114, 1 to "9159", 114 to "9274")
+        val warsh = checkEdition("51", "52", 114, 1 to "3581")
+        assertEquals("warsh-an-nafi", warsh.riwayah.id)
+        val duri = checkEdition("138", "138", 114, 1 to "1634")
+        assertEquals("ad-duri-an-abu-amr", duri.riwayah.id)
+        assertTrue(catalog.findById("quranify:1039")?.qari?.biographies?.get("en").orEmpty().startsWith("Alaa Aqel is"))
+        val mishary = requireNotNull(catalog.findById("quranify:123")).qari
+        assertEquals(setOf("en", "ar", "ru"), mishary.biographies.keys)
+        assertTrue(mishary.biographies.getValue("ar").startsWith("مشاري راشد العفاسي"))
+        assertTrue(mishary.biographies.getValue("ru").startsWith("Мишари Рашид"))
+        assertEquals("@alafasy", mishary.socialLinks.single { it.platform == "instagram" }.label)
     }
 
     @Test fun existingWay2QuranCachesCoexistWithQuranifyProfiles() = runBlocking {
@@ -92,8 +110,9 @@ class FeatureDataTest {
             assertEquals("https://media.way2quran.com/khalifa-al-taniji/hafs-an-asim/002.mp3",
                 repository.loadDetail(way2)?.preferredRecitation?.audioAsset(2)?.url)
             assertEquals("quranify", repository.loadDetail("quranify:21204")?.preferredRecitation?.audioAsset(2)?.provider)
-            assertEquals(3, repository.searchDirectory("Quranify", 1).totalItems)
-            assertEquals("quranify:21202", repository.searchDirectory("Джабир", 1).items.single().id)
+            val providerIds = catalog.all.filter { it.qari.provenance.providerId == "quranify" }.map { it.qari.id }.toSet()
+            assertEquals(providerIds, repository.searchDirectory("Quranify", 1).items.map { it.id }.toSet())
+            assertEquals("quranify:21202", repository.searchDirectory("Джабир Аль-Кайтан", 1).items.single().id)
         } finally {
             QariCatalogStore.publish(previous)
         }

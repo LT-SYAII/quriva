@@ -1,6 +1,7 @@
 package com.quriva.app.ui.screens
 
 import android.app.Application
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -60,6 +61,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.quriva.app.R
+import com.quriva.app.data.Qari
 import com.quriva.app.data.QariCollection
 import com.quriva.app.data.QuranApi
 import com.quriva.app.data.Recitation
@@ -86,6 +88,7 @@ import com.quriva.app.ui.theme.DisplaySerifStyle
 import com.quriva.app.ui.theme.fade
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 /**
  * One qari, every published edition, and the full 114-surah index. Surah rows
@@ -114,8 +117,15 @@ fun QariDetailScreen(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val collection = state.qari
     val providerName = collection?.qari?.provenance?.providerName.orEmpty()
+    fun openLink(url: String) {
+        try {
+            uriHandler.openUri(url)
+        } catch (_: IllegalArgumentException) {
+            Toast.makeText(context, text.s("Buka $url di browser.", "Open $url in a browser."), Toast.LENGTH_LONG).show()
+        }
+    }
     val openProfile: () -> Unit = {
-        collection?.qari?.let { uriHandler.openUri(it.providerProfileUrl ?: it.provenance.sourceUrl) }
+        collection?.qari?.let { openLink(it.providerProfileUrl ?: it.provenance.sourceUrl) }
     }
 
     var selectedEditionId by rememberSaveable(qariId) { mutableStateOf<String?>(null) }
@@ -252,6 +262,10 @@ fun QariDetailScreen(
                     }
                 }
 
+                if (collection != null && (collection.qari.biographies.isNotEmpty() || collection.qari.socialLinks.isNotEmpty())) {
+                    item(key = "about") { ReciterBiography(collection.qari, ::openLink) }
+                }
+
                 if (collection != null && collection.recitations.isNotEmpty()) {
                     item(key = "editions") {
                         EditionSection(
@@ -353,6 +367,39 @@ fun QariDetailScreen(
                             .padding(vertical = 3.dp)
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReciterBiography(qari: Qari, openLink: (String) -> Unit) {
+    val text = LocalAppText.current
+    var expanded by rememberSaveable(qari.id) { mutableStateOf(false) }
+    Column {
+        TextButton(onClick = { expanded = !expanded }) {
+            Text(if (expanded) text.s("Tutup info qari", "Hide reciter details") else text.s("Tentang qari", "About this reciter"))
+        }
+        if (expanded) {
+            val biographies = qari.biographies
+            if (biographies.isNotEmpty()) {
+                val uiLanguage = text.s("id", "en")
+                var preferredLanguage by rememberSaveable(qari.id, uiLanguage) { mutableStateOf(uiLanguage) }
+                val language = preferredLanguage.takeIf { it in biographies } ?: biographies.keys.first()
+                val languages = remember(biographies, uiLanguage) {
+                    val displayLocale = Locale.forLanguageTag(uiLanguage)
+                    biographies.keys.map { it to Locale.forLanguageTag(it).getDisplayLanguage(displayLocale) }
+                }
+                Text(text.s("Biografi", "Biography"), style = MaterialTheme.typography.labelLarge)
+                if (languages.size > 1) {
+                    SectionTabs(languages, language) { preferredLanguage = it }
+                } else {
+                    Text(languages.single().second, style = MaterialTheme.typography.labelSmall)
+                }
+                Text(biographies.getValue(language), modifier = Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyMedium)
+            }
+            qari.socialLinks.forEach { link ->
+                TextButton(onClick = { openLink(link.url) }) { Text("${link.platform} · ${link.label} ↗") }
             }
         }
     }

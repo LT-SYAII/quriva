@@ -89,7 +89,7 @@ internal fun FeatureTopBar(
 
 /** Text tabs leave the full row available for longer labels and larger accessibility fonts. */
 @Composable
-internal fun <T : Enum<T>> SectionTabs(tabs: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+internal fun <T : Any> SectionTabs(tabs: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val list = rememberLazyListState()
     val reduce = LocalReduceMotion.current
@@ -103,7 +103,7 @@ internal fun <T : Enum<T>> SectionTabs(tabs: List<Pair<T, String>>, selected: T,
     }
     LazyRow(state = list, modifier = Modifier.fillMaxWidth().selectableGroup(),
         contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        items(tabs, key = { it.first.name }) { (tab, label) ->
+        items(tabs, key = { it.first.toString() }) { (tab, label) ->
             val active = tab == selected
             val underline = animateFloatAsState(if (active) 1f else 0f, motionTween(180), label = "tabUnderline")
             Box(Modifier.clip(RoundedCornerShape(8.dp)).selectable(active, role = Role.Tab, onClick = { onSelect(tab) })

@@ -10,10 +10,12 @@ import com.quriva.app.data.QariCatalogRepository
 import com.quriva.app.data.QariCatalogStore
 import com.quriva.app.data.QariCollection
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class QariUiState(
     val featured: List<QariCollection> = emptyList(),
@@ -33,22 +35,10 @@ data class QariUiState(
 class HomeViewModel(application: Application, private val english: Boolean = false) : AndroidViewModel(application) {
 
     private val repository = QariCatalogRepository.get(application)
-    private val seed = repository.bundled()
-
-    private val _qariState = MutableStateFlow(
-        QariUiState(
-            featured = seed.featured,
-            all = seed.all,
-            provenance = seed.provenance,
-            loading = true,
-            remoteAvailable = false,
-            stale = true
-        )
-    )
+    private val _qariState = MutableStateFlow(QariUiState())
     val qariState: StateFlow<QariUiState> = _qariState.asStateFlow()
 
     init {
-        QariCatalogStore.publish(seed)
         refreshQariCatalog()
     }
 
@@ -56,6 +46,11 @@ class HomeViewModel(application: Application, private val english: Boolean = fal
         viewModelScope.launch {
             _qariState.value = _qariState.value.copy(loading = true, errorMessage = null)
             try {
+                if (_qariState.value.all.isEmpty()) {
+                    val seed = withContext(Dispatchers.IO) { repository.bundled() }
+                    QariCatalogStore.publish(seed)
+                    _qariState.value = QariUiState(featured = seed.featured, all = seed.all, provenance = seed.provenance)
+                }
                 val result = repository.load(forceRefresh = force, english = english)
                 _qariState.value = QariUiState(
                     featured = result.featured,

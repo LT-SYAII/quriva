@@ -150,7 +150,11 @@ Sesuaikan Quriva dengan kenyamananmu: tema tampilan, ukuran huruf, pilihan tampi
 
 ## Sumber (Sources)
 
-Terima kasih kepada [Quranify](https://quranify.pro/en/reciters) atas izin menggunakan profil, foto, dan rekaman para qarinya di Quriva. Edisi Quranify di **Semua qari** mencakup [Abdullah Al Khalaf](https://quranify.pro/en/reciters/abdullah-al-khalaf-sa) (114 surah), [Khalifa Al Taniji](https://quranify.pro/en/reciters/khalifa-al-taniji-ae) (114 surah), dan [Jaber Al Qaytan](https://quranify.pro/en/reciters/jaber-al-qaytan-kw) (18 surah). Saat mendengarkan edisi ini, kamu memutar rekaman asli dari `media.quranify.pro`.
+Terima kasih kepada [Quranify](https://quranify.pro/en/reciters) atas izin menggunakan seluruh katalog qarinya di Quriva. Di **Beranda → Lihat semua**, cari **Quranify** untuk menemukan 92 profil. Buka **Tentang qari** untuk membaca biografi dalam bahasa Inggris, Arab, atau Rusia dan melihat tautan media sosial jika tersedia.
+
+Katalog ini memuat 9.366 rekaman dari 92 edisi: 69 edisi lengkap (114 surah) dan 23 edisi yang mencakup sebagian surah. Profil dan daftar surah tersedia offline. Foto dan rekaman asli dimuat langsung dari `media.quranify.pro`.
+
+Misalnya, [Mishary Rashid Alafasy](https://quranify.pro/en/reciters/mishary-rashid-alafasy-kw), [Abdullah Al Khalaf](https://quranify.pro/en/reciters/abdullah-al-khalaf-sa), dan [Khalifa Al Taniji](https://quranify.pro/en/reciters/khalifa-al-taniji-ae) masing-masing menyediakan 114 surah. Edisi [Jaber Al Qaytan](https://quranify.pro/en/reciters/jaber-al-qaytan-kw) memuat 18 surah, mulai dari Al-Baqarah.
 
 [Way2Quran](https://way2quran.com) juga menyediakan profil, foto, dan rekaman qari. Nama penyedia tertera di setiap profil sehingga kamu bisa memilih edisi yang ingin didengarkan. Quriva juga menggunakan rekaman dari [MP3Quran](https://mp3quran.net) dan [Quran.com](https://quran.com).
 

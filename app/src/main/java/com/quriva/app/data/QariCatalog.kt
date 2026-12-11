@@ -48,8 +48,14 @@ data class Qari(
     val countryCode: String? = null,
     val providerProfileUrl: String? = null,
     val aliases: List<String> = emptyList(),
-    val provenance: ContentProvenance
+    val provenance: ContentProvenance,
+    val biographies: Map<String, String> = emptyMap(),
+    val socialLinks: List<QariSocialLink> = emptyList(),
+    val isNew: Boolean = false
 )
+
+@Immutable
+data class QariSocialLink(val platform: String, val label: String, val url: String)
 
 @Immutable
 data class Riwayah(
@@ -360,7 +366,7 @@ internal val RIWAYAH_HAFS = Riwayah(
     arabicName = "حفص عن عاصم"
 )
 
-private fun riwayahForSlug(slug: String): Riwayah = when (slug) {
+internal fun riwayahForSlug(slug: String): Riwayah = when (slug) {
     "hafs-an-asim" -> RIWAYAH_HAFS
     "warsh-an-nafi" -> Riwayah(slug, "Warsh 'an Nafi'", "ورش عن نافع")
     "qalun-an-nafi" -> Riwayah(slug, "Qalun 'an Nafi'", "قالون عن نافع")
@@ -411,7 +417,7 @@ private fun JSONArray.toSurahSet(): Set<Int> {
     return result
 }
 
-private fun JSONObject.stringOrNull(key: String): String? =
+internal fun JSONObject.stringOrNull(key: String): String? =
     if (isNull(key)) null else optString(key).trim().takeIf { it.isNotBlank() }
 
 private fun JSONObject.intOrNull(key: String): Int? =
@@ -1064,12 +1070,13 @@ class QariCatalogRepository internal constructor(context: Context) {
     private val mp3quran = Mp3QuranQariProvider()
     private val bundled = BundledQariProvider
     private val quranify by lazy { readQuranifyCatalog(context.assets) }
-    private val quranifyDirectory by lazy {
-        quranify.map { it.toSummary() }.filter { isUsableQariPhoto(it.portraitUrl) }
-    }
+    private val quranifyDirectory by lazy { quranify.map { it.toSummary() } }
 
     // Merge after reading the Way2Quran cache so upgrades always use the packaged recording IDs.
-    private fun QariCatalogResult.withQuranify() = copy(featured = featured + quranify, all = all + quranify)
+    private fun QariCatalogResult.withQuranify() = copy(
+        featured = featured + quranify.filter { it.qari.isNew },
+        all = all + quranify
+    )
 
     suspend fun load(forceRefresh: Boolean = false, english: Boolean = false): QariCatalogResult = withContext(Dispatchers.IO) {
         loadWay2Quran(forceRefresh, english).withQuranify().also(QariCatalogStore::publish)

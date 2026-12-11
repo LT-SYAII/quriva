@@ -69,7 +69,7 @@ import java.text.NumberFormat
 import java.util.Locale
 
 /**
- * Searchable provider profiles with real portraits. The same reciter can have
+ * Searchable provider profiles. The same reciter can have
  * different editions on each provider.
  */
 @Composable
@@ -99,8 +99,8 @@ fun AllQariScreen(
                 subtitle = if (state.totalItems > 0) {
                     val count = formatDirectoryCount(state.totalItems, text.english)
                     text.s(
-                        "$count profil qari berfoto",
-                        if (state.totalItems == 1) "1 reciter profile with a photo" else "$count reciter profiles with photos"
+                        "$count profil qari",
+                        if (state.totalItems == 1) "1 reciter profile" else "$count reciter profiles"
                     )
                 } else {
                     text.s("Direktori qari", "Reciter directory")
@@ -126,7 +126,7 @@ fun AllQariScreen(
                     )
                     if (state.fromFallback) {
                         Text(
-                            text = text.s("Menampilkan profil qari yang tersimpan. Direktori lengkap memerlukan koneksi.", "Showing saved reciter profiles. The full directory requires an internet connection."),
+                            text = text.s("Menampilkan katalog Quranify dan profil Way2Quran yang tersimpan.", "Showing the Quranify catalog and saved Way2Quran profiles."),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceVariant,
                             modifier = Modifier.padding(top = 10.dp)
@@ -159,11 +159,11 @@ fun AllQariScreen(
                             icon = R.drawable.ic_search,
                             title = when {
                                 state.error != null -> text.s("Direktori gagal dimuat", "Failed to load directory")
-                                state.query.isNotBlank() -> text.s("Qari berfoto tidak ditemukan", "No reciter with a photo found")
-                                else -> text.s("Belum ada qari berfoto", "No reciters with photos yet")
+                                state.query.isNotBlank() -> text.s("Qari tidak ditemukan", "No matching reciters")
+                                else -> text.s("Belum ada profil qari", "No reciter profiles yet")
                             },
                             message = localizeErrorMessage(state.error, text.english) ?: if (state.query.isNotBlank()) {
-                                text.s("Qari tanpa foto asli tidak ditampilkan. Coba nama lain.", "Reciters without an original photo are hidden. Try another name.")
+                                text.s("Coba nama qari atau penyedia lain.", "Try another reciter or provider name.")
                             } else {
                                 text.s("Coba muat ulang direktori.", "Try reloading the directory.")
                             },
@@ -222,16 +222,10 @@ fun AllQariScreen(
                             )
                         }
                         Text(
-                            text = text.s("Hanya qari dengan foto asli yang ditampilkan.", "Only reciters with an original photo are shown."),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 22.dp)
-                        )
-                        Text(
                             text = text.s("Data & foto: Way2Quran dan Quranify", "Data & photos: Way2Quran and Quranify"),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 3.dp, bottom = 6.dp)
+                            modifier = Modifier.padding(top = 22.dp, bottom = 6.dp)
                         )
                     }
                 }

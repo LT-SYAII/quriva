@@ -25,17 +25,31 @@ internal fun readQuranifyCatalog(assets: AssetManager): List<QariCollection> {
         val names = row.getJSONArray("name_other_languages")
         val aliases = List(names.length()) { names.getString(it) }
         val name = row.getString("name")
+        val links = row.getJSONArray("social_links")
+        val biographies = buildMap {
+            row.stringOrNull("bio")?.let { put("en", it) }
+            val translations = row.getJSONObject("translations")
+            for (locale in translations.keys()) {
+                translations.getJSONObject(locale).stringOrNull("bio")?.let { put(locale, it) }
+            }
+        }
         val qari = Qari(
             id = "quranify:$providerId",
             providerId = providerId,
             name = name,
             arabicName = aliases.firstOrNull { alias -> alias.any { it in '\u0600'..'\u06ff' } },
             providerSlug = profile.substringAfterLast('/'),
-            portraitUrl = row.getString("photo_url"),
-            countryCode = row.getString("country_code"),
+            portraitUrl = row.stringOrNull("photo_url"),
+            countryCode = row.stringOrNull("country_code"),
             providerProfileUrl = profile,
             aliases = aliases.filter { it != name },
-            provenance = provenance
+            provenance = provenance,
+            biographies = biographies,
+            socialLinks = List(links.length()) { index ->
+                val link = links.getJSONObject(index)
+                QariSocialLink(link.getString("platform"), link.getString("label"), link.getString("url"))
+            },
+            isNew = row.getBoolean("is_new")
         )
         val moshafs = row.getJSONArray("moshaf")
         val editions = List(moshafs.length()) { edition -> readMoshaf(moshafs.getJSONObject(edition), qari) }
@@ -48,15 +62,17 @@ private fun readMoshaf(moshaf: JSONObject, qari: Qari): Recitation {
     val title = moshaf.getString("name")
     val recordings = moshaf.getJSONObject("recordings")
     val ids = recordings.keys().asSequence().associate { it.toInt() to recordings.getString(it) }
+    val riwayah = when (moshaf.getInt("moshaf_type")) {
+        11 -> RIWAYAH_HAFS
+        21 -> riwayahForSlug("warsh-an-nafi")
+        131 -> riwayahForSlug("ad-duri-an-abu-amr")
+        else -> Riwayah("quranify:$id", title)
+    }
     return Recitation(
         id = "${qari.id}:$id",
         qariId = qari.id,
         title = title,
-        riwayah = if (title == "Rewayat Hafs A'n Assem") {
-            RIWAYAH_HAFS.copy(name = title)
-        } else {
-            Riwayah("quranify:$id", title)
-        },
+        riwayah = riwayah.copy(name = title),
         style = RecitationStyle.OTHER,
         availability = SurahAvailability(ids.keys),
         baseUrl = moshaf.getString("server"),
